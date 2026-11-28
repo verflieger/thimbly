@@ -146,7 +146,10 @@ from an imported older backup) is appended to the notes.
 ### 3.5 Photos
 
 - Projects and patterns have any number of photos. The photo row and the viewer show the newest photo first (the order they were added) and the row ends with one "Add
-  photo" tile, which offers "Take photo" or "From gallery". Tap opens the full-screen viewer (swipe, pinch zoom), whose top bar has "Use as cover"
+  photo" tile, which offers "Take photo" or "From gallery" (the Photo Picker, several photos at once). The system
+  camera returns one photo per launch (no CAMERA permission, §1), so after a camera photo is stored the snackbar says
+  "Photo added" with the action "Another photo", which opens the camera again (2026-11-28); a failed photo shows the
+  error instead. Tap opens the full-screen viewer (swipe, pinch zoom), whose top bar has "Use as cover"
   (projects and patterns; the star is filled while the shown photo is the pinned cover, tap again to choose automatically) and
   delete (with Undo); long-press in the row offers the same as a shortcut.
 - Share (2026-11-26): the viewer's top bar also has share (every viewer, also "From projects", §4.1). A copy of the

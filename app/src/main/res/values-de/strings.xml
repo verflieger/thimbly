@@ -33,6 +33,8 @@
     <string name="photo_share_failed">Foto konnte nicht geteilt werden</string>
     <string name="photo_delete">Foto löschen</string>
     <string name="photo_deleted">Foto gelöscht</string>
+    <string name="photo_added">Foto hinzugefügt</string>
+    <string name="photo_another">Noch ein Foto</string>
     <string name="picker_create_new">„%1$s“ anlegen</string>
     <string name="picker_choose_person">Person wählen</string>
     <string name="picker_choose_pattern">Schnittmuster wählen</string>

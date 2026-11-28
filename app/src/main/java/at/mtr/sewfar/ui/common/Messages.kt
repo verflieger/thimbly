@@ -33,13 +33,16 @@ class Messages(
      * Shows [text] with an Undo action that runs [undo]; for changes that are not deletions (a person removed). It
      * replaces the bar on screen instead of queueing behind it, and closes before the purge (SPEC 6).
      */
-    fun showUndo(text: String, undo: suspend () -> Unit) {
+    fun showUndo(text: String, undo: suspend () -> Unit) = showAction(text, undoLabel, undo)
+
+    /** Shows [text] with [actionLabel] that runs [action] ("Photo added · Another photo"), as long as an Undo bar. */
+    fun showAction(text: String, actionLabel: String, action: suspend () -> Unit) {
         host.currentSnackbarData?.dismiss()
         scope.launch {
             val result = withTimeoutOrNull(undoShownMillis) {
-                host.showSnackbar(text, actionLabel = undoLabel, duration = SnackbarDuration.Indefinite)
+                host.showSnackbar(text, actionLabel = actionLabel, duration = SnackbarDuration.Indefinite)
             }
-            if (result == SnackbarResult.ActionPerformed) undo()
+            if (result == SnackbarResult.ActionPerformed) action()
         }
     }
 

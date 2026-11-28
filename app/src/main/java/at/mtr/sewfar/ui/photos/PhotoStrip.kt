@@ -27,6 +27,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.DisposableEffect
+import java.util.concurrent.atomic.AtomicBoolean
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -64,8 +66,19 @@ fun PhotoStrip(
     val failedText = stringResource(R.string.photo_import_failed)
     val deletedText = stringResource(R.string.photo_deleted)
     val scope = rememberCoroutineScope()
+    val addedText = stringResource(R.string.photo_added)
+    val anotherText = stringResource(R.string.photo_another)
     val addAll: suspend (List<ImageSource>) -> Unit = { if (add(it) > 0) messages.show(failedText) }
-    val takePhoto = rememberTakePhoto { addAll(listOf(it)) }
+    // The snackbar outlives this row; its action may only reopen the camera while this row's launcher is registered.
+    // shortcut: after a rotation the old bar's action does nothing; tap "Add photo" again.
+    val alive = remember { AtomicBoolean(true) }
+    DisposableEffect(Unit) { onDispose { alive.set(false) } }
+    lateinit var takePhoto: () -> Unit
+    // The system camera returns one photo per launch, so offer the next one (SPEC 3.5).
+    takePhoto = rememberTakePhoto { photo ->
+        if (add(listOf(photo)) > 0) messages.show(failedText)
+        else messages.showAction(addedText, anotherText) { if (alive.get()) takePhoto() }
+    }
     val pickPhotos = rememberPickPhotos(multiple = true) { addAll(it) }
     val px = with(LocalDensity.current) { 192.dp.roundToPx() }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
