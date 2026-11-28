@@ -10,6 +10,18 @@ order. Nothing here is decided in detail. Every addition must keep the project p
 - Data guarantee: every update migrates the database and reads all older backups.
 - No ads, no shop content, no "premium".
 
+## Usability (from the 2026-11-28 comparison with other sewing trackers)
+
+- Make the "Add" row discoverable: a heading such as "Add details", and empty states that say what Thimbly
+  remembers (pattern, size, machine settings, measurements); maybe one hint on a Done project without patterns or
+  settings.
+- Fewer dialogs when filling in a project afterwards: a taller or full-screen notes editor (long notes are cramped
+  in a dialog) without giving up the one way of editing (SPEC 2).
+- Home buttons: the two full-width buttons take room and give Library the same weight as "New project".
+- Purchases are a cost log, not a library record; consider moving them out of the Library (e.g. into Statistics).
+- Statuses On hold / Abandoned (Stash Hub has them); new enum entries are allowed, but every status grouping needs
+  updating.
+
 ## v1.x — small additions
 
 - **Sew again** (next; builds on what only Thimbly records: settings, size and measurements per project). A Done

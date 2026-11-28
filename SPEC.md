@@ -34,7 +34,9 @@ screens, fields and tabs).
 - **Home = project list** (§3.1). No bottom bar.
 - Top bar: search and a **Settings** icon. At the bottom: **Library** and **+ New project**.
 - **Library:** one screen with four tabs (Patterns, People, Machines, Purchases; opens on Patterns; the tab row scrolls
-  if the labels don't fit), each a list with a "+" button. Patterns,
+  if the labels don't fit), each a list with a "+" button. A search icon in the top bar (2026-11-28) turns the title
+  into a field, as on home, that filters the open tab: patterns by name, designer and type, people, machines and
+  purchases by name (the purchase totals follow the search, like the category chips); the text stays when switching tabs, and back closes the search; no match shows "Nothing found.", as on home. Patterns,
   machines, settings and people can also be created right from a project, so for them the Library is only needed to
   edit or delete them; purchases live only in the Library.
 - **Creating (one rule since 2026-11-28):** "+" (and "Create “…”" in a picker) opens one "New …" dialog with the
@@ -67,17 +69,24 @@ screens, fields and tabs).
 
 ### 3.1 List and creation
 
-- Sections **In progress, Planned, Done** (collapsible; Done starts collapsed). Inside a section the project with a
-  running timer comes first, then by last activity (any change to the project or its links, time or photos).
+- Sections **In progress, Planned, Done** (collapsible; Done starts collapsed, then each section stays as the user
+  left it). Inside a section the project with a running timer comes first, then by last activity (any change to the
+  project or its links, time or photos).
 - A card shows the cover photo, name, first pattern and person, total time, and a start/stop timer button.
+- **Done as a gallery (2026-11-28):** Done projects show as a two-column grid of tiles instead of cards: the cover
+  photo (square, cropped; a garment icon without one), below it the name and "person · finish month" (e.g.
+  "Anna · Mar 2026"). A tap opens the project; tiles have no timer. Also while searching.
 - Search matches name, person, pattern names, tags, size, fabric and notes. While the search field is empty it shows
   the tags and people of the projects as chips ("Labels", "People"); a tap searches for one, so filtering is the search
-  (no separate filter row, 2026-11-27).
+  (no separate filter row, 2026-11-27). No match shows "Nothing found."; back closes the search.
 - "New project" asks for the name, creates a Planned project and opens it.
 
 ### 3.2 Project page
 
 One scrolling page. The top bar shows the name with ✎ (rename dialog) and delete (with Undo).
+
+Above the sections, the cover photo (§3.5) fills the width at 4:3 (cropped) once the project has a photo
+(2026-11-28); a tap opens it in the viewer. A project without photos starts with the status.
 
 1. Status: Planned · In progress · Done (segmented buttons).
 2. Time (§3.3).

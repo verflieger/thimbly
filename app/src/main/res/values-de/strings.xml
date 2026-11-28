@@ -145,6 +145,7 @@
     <string name="project_started_on">Begonnen am %1$s</string>
     <string name="project_time">Zeit</string>
     <string name="project_untitled">Projekt ohne Namen</string>
+    <string name="search_nothing_found">Nichts gefunden.</string>
     <string name="projects_empty">Noch keine Projekte. Tippe auf „Neues Projekt“, um zu beginnen.</string>
     <string name="removed">Entfernt</string>
     <string name="setup_deleted">Einstellung gelöscht</string>

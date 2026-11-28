@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui.library
 
+import at.mtr.sewfar.domain.SearchText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -69,7 +70,7 @@ import java.util.Currency
  * the list and every sum. [purchases] come newest first.
  */
 @Composable
-fun PurchaseList(purchases: List<PurchaseEntity>, currency: Currency, padding: PaddingValues, onOpen: (PurchaseEntity) -> Unit) {
+fun PurchaseList(purchases: List<PurchaseEntity>, currency: Currency, padding: PaddingValues, query: String, onOpen: (PurchaseEntity) -> Unit) {
     if (purchases.isEmpty()) {
         EmptyState(stringResource(R.string.purchases_empty), padding)
         return
@@ -77,7 +78,8 @@ fun PurchaseList(purchases: List<PurchaseEntity>, currency: Currency, padding: P
     var filter by rememberSaveable { mutableStateOf<PurchaseCategory?>(null) }
     val locale = currentLocale
     fun money(cents: Long) = formatMoney(cents, currency, locale)
-    val shown = purchases.filter { filter == null || it.category == filter }
+    // The totals follow the category chips and the Library search (SPEC 2, 4.3).
+    val shown = purchases.filter { (filter == null || it.category == filter) && SearchText.matches(query, listOf(it.name)) }
     LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 88.dp)) {
         item(key = "filter") {
             Row(
@@ -98,6 +100,14 @@ fun PurchaseList(purchases: List<PurchaseEntity>, currency: Currency, padding: P
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.purchases_total), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Text(money(shown.sumOf { it.priceCents }), style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("total"))
+            }
+        }
+        if (shown.isEmpty() && query.isNotBlank()) {
+            item(key = "nothing") {
+                Text(
+                    stringResource(R.string.search_nothing_found), style = MaterialTheme.typography.bodyLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp),
+                )
             }
         }
         shown.groupBy { it.boughtOn.year }.forEach { (year, rows) ->

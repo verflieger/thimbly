@@ -14,6 +14,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import java.time.LocalDate
 
 /** One row of the project list (SPEC 3.1). */
 data class ProjectSummary(
@@ -26,6 +27,8 @@ data class ProjectSummary(
     val timeMillis: Long,
     val runningSince: Long?,
     val coverPhotoId: String?,
+    /** Shown on a Done tile (SPEC 3.1). */
+    val finishedOn: LocalDate? = null,
     val tags: List<String> = emptyList(),
     /** Everything search looks at (SPEC 3.1). */
     val searchFields: List<String> = emptyList(),
@@ -68,6 +71,7 @@ class ProjectListViewModel(private val container: AppContainer) : ViewModel() {
                 timeMillis = Durations.total(entries.filter { it.endedAt != null }.map { it.startedAt to it.endedAt }, 0),
                 runningSince = entries.firstOrNull { it.endedAt == null }?.startedAt,
                 coverPhotoId = coverOf(photosByProject[p.id].orEmpty(), p.coverPhotoId),
+                finishedOn = p.finishedOn,
                 tags = projectTags,
                 searchFields = listOfNotNull(p.name, personName, p.size, p.fabric, p.notes) + patternNames[p.id].orEmpty() + projectTags,
             )

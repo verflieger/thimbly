@@ -13,8 +13,20 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import at.mtr.sewfar.domain.ProjectStatus
+import at.mtr.sewfar.ui.common.currentLocale
+import at.mtr.sewfar.ui.photos.PhotoImage
+import java.time.format.DateTimeFormatter
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Add
@@ -42,7 +54,11 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -86,11 +102,13 @@ fun ProjectsScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val query by viewModel.query.collectAsStateWithLifecycle()
     var searching by rememberSaveable { mutableStateOf(false) }
+    val focus = remember { FocusRequester() }
     var naming by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val anyRunning = state.sections.values.any { list -> list.any { it.runningSince != null } }
     val now = rememberNow(anyRunning)
     val stacked = LocalDensity.current.fontScale > StackFontScale
+    BackHandler(enabled = searching) { searching = false; viewModel.query.value = "" }
 
     Scaffold(
         floatingActionButtonPosition = FabPosition.Center,
@@ -105,8 +123,10 @@ fun ProjectsScreen(
                             colors = TextFieldDefaults.colors(
                                 focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
                             ),
-                            modifier = Modifier.fillMaxWidth().testTag("search"),
+                            modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("search"),
                         )
+                        // Typing starts at once; not again when coming back to a search already typed.
+                        LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
                     } else {
                         Text(stringResource(R.string.app_name))
                     }
@@ -157,13 +177,21 @@ fun ProjectsScreen(
             EmptyState(stringResource(R.string.projects_empty), padding)
             return@Scaffold
         }
+        if (query.isNotBlank() && state.sections.values.all { it.isEmpty() }) {
+            EmptyState(stringResource(R.string.search_nothing_found), padding)
+            return@Scaffold
+        }
         // Room for the buttons below the last card: one row of 56 dp buttons, or two when stacked.
-        LazyColumn(
+        // Done is a two-column gallery (SPEC 3.1); everything else spans the full width.
+        val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = if (stacked) 168.dp else 96.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (searching && query.isBlank()) {
-                item(key = "suggestions") {
+                item(key = "suggestions", span = full) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         SearchSuggestions(stringResource(R.string.project_tags), state.suggestedTags) { viewModel.query.value = it }
                         SearchSuggestions(stringResource(R.string.library_people), state.suggestedPeople) { viewModel.query.value = it }
@@ -174,11 +202,14 @@ fun ProjectsScreen(
                 val projects = state.sections[status].orEmpty()
                 if (projects.isEmpty()) return@forEach
                 val collapsed = status in state.collapsed
-                item(key = "header-$status") {
+                item(key = "header-$status", span = full) {
                     GroupHeader(stringResource(status.label), projects.size, collapsed) { viewModel.setCollapsed(status, !collapsed) }
                 }
-                if (!collapsed) {
-                    items(projects, key = { it.id }) { project ->
+                if (collapsed) return@forEach
+                if (status == ProjectStatus.DONE) {
+                    items(projects, key = { it.id }) { project -> DoneTile(project, onOpen = { onOpenProject(project.id) }) }
+                } else {
+                    items(projects, key = { it.id }, span = { GridItemSpan(maxLineSpan) }) { project ->
                         ProjectCard(
                             project, now, trackTime,
                             onOpen = { onOpenProject(project.id) },
@@ -197,6 +228,37 @@ fun ProjectsScreen(
             },
             onDismiss = { naming = false },
         )
+    }
+}
+
+/** A finished project in the gallery (SPEC 3.1): square cover, name, "person · finish month". */
+@Composable
+private fun DoneTile(project: ProjectSummary, onOpen: () -> Unit) {
+    Card(Modifier.fillMaxWidth().clickable(onClick = onOpen)) {
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().aspectRatio(1f).background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            val px = with(LocalDensity.current) { maxWidth.roundToPx() }
+            if (project.coverPhotoId != null) {
+                PhotoImage(project.coverPhotoId, minEdgePx = px, modifier = Modifier.fillMaxSize(), contentDescription = null)
+            } else {
+                Icon(Icons.Outlined.Checkroom, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(
+                project.name.ifBlank { stringResource(R.string.project_untitled) },
+                style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+            val month = project.finishedOn?.format(DateTimeFormatter.ofPattern("LLL yyyy", currentLocale))
+            // Always one line, even empty, so tiles in a row keep the same height.
+            Text(
+                listOfNotNull(project.personName, month).joinToString(" · "),
+                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1, overflow = TextOverflow.Ellipsis,
+            )
+        }
     }
 }
 
@@ -241,7 +303,7 @@ private fun ProjectCard(project: ProjectSummary, now: Long, trackTime: Boolean, 
                     )
                 }
             }
-            if ((trackTime && project.status != at.mtr.sewfar.domain.ProjectStatus.DONE) || project.runningSince != null) {
+            if ((trackTime && project.status != ProjectStatus.DONE) || project.runningSince != null) {
                 IconButton(onClick = onTimer, modifier = Modifier.testTag("timer-${project.id}")) {
                     if (project.runningSince != null) Icon(Icons.Outlined.Stop, stringResource(R.string.timer_stop), tint = MaterialTheme.colorScheme.primary)
                     else Icon(Icons.Outlined.PlayArrow, stringResource(R.string.timer_start))

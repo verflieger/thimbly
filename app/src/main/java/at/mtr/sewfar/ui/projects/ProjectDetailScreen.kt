@@ -1,6 +1,12 @@
 package at.mtr.sewfar.ui.projects
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import at.mtr.sewfar.ui.photos.PhotoImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -136,6 +142,15 @@ fun ProjectDetailScreen(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
+            // The cover on top once there is a photo (SPEC 3.2); a new project starts with the status.
+            state.coverPhotoId?.let { cover ->
+                BoxWithConstraints(
+                    Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(12.dp))
+                        .clickable { onOpenPhoto(cover) }.testTag("cover"),
+                ) {
+                    PhotoImage(cover, minEdgePx = with(LocalDensity.current) { maxHeight.roundToPx() }, modifier = Modifier.fillMaxSize())
+                }
+            }
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                 ProjectStatus.entries.forEachIndexed { i, status ->
                     SegmentedButton(
