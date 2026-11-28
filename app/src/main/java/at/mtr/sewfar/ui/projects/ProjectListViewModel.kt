@@ -42,7 +42,13 @@ data class ProjectListState(
     /** Shown while the search field is empty (SPEC 3.1): tags and people of the projects, a tap searches for one. */
     val suggestedTags: List<String> = emptyList(),
     val suggestedPeople: List<String> = emptyList(),
+    /** The "Back up automatically?" card (SPEC 8.2). */
+    val backupReminder: Boolean = false,
 )
+
+/** SPEC 8.2: the reminder shows from this many projects on, and "Not now" hides it this long. */
+const val BackupReminderMinProjects = 3
+const val BackupReminderSnoozeMillis = 30L * 24 * 60 * 60 * 1000
 
 /** Sections in the order shown (SPEC 3.1). */
 val SectionOrder = listOf(ProjectStatus.IN_PROGRESS, ProjectStatus.PLANNED, ProjectStatus.DONE)
@@ -78,7 +84,13 @@ class ProjectListViewModel(private val container: AppContainer) : ViewModel() {
         }
     }
 
-    val state: StateFlow<ProjectListState> = combine(summaries, query, container.settings.collapsedSections) { all, q, collapsed ->
+    private val backupReminderDue = combine(
+        container.settings.autoBackupFolder, container.settings.backupReminderOff, container.settings.backupReminderSnoozedUntil,
+    ) { folder, off, snoozedUntil -> folder == null && !off && container.time.nowMillis() >= snoozedUntil }
+
+    val state: StateFlow<ProjectListState> = combine(
+        summaries, query, container.settings.collapsedSections, backupReminderDue,
+    ) { all, q, collapsed, reminderDue ->
         val matching = all.filter { SearchText.matches(q, it.searchFields) }
         ProjectListState(
             loaded = true,
@@ -88,12 +100,23 @@ class ProjectListViewModel(private val container: AppContainer) : ViewModel() {
             isEmpty = all.isEmpty(),
             suggestedTags = all.flatMap { it.tags }.distinctBy { SearchText.fold(it) }.sortedBy { SearchText.fold(it) },
             suggestedPeople = all.mapNotNull { it.personName?.takeIf(String::isNotBlank) }.distinct().sortedBy { SearchText.fold(it) },
+            backupReminder = reminderDue && all.size >= BackupReminderMinProjects,
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProjectListState())
 
     fun setCollapsed(status: ProjectStatus, collapsed: Boolean) {
         container.appScope.launch { container.settings.setSectionCollapsed(status, collapsed) }
     }
+
+    fun snoozeBackupReminder() {
+        container.appScope.launch { container.settings.snoozeBackupReminder(container.time.nowMillis() + BackupReminderSnoozeMillis) }
+    }
+
+    fun turnOffBackupReminder() {
+        container.appScope.launch { container.settings.setBackupReminderOff(true) }
+    }
+
+    suspend fun useBackupFolder(folder: android.net.Uri): Boolean = container.useAutoBackupFolder(folder)
 
     suspend fun create(name: String): String = container.runInApp { container.projects.create(name) }
 

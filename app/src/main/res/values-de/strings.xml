@@ -70,6 +70,12 @@
     <string name="backup_error_newer">Diese Sicherung stammt von einer neueren Thimbly-Version. Aktualisiere zuerst die App.</string>
     <string name="backup_phone_switch">Die Android-eigene Sicherung ist aus. Für ein neues Handy speichere eine Sicherung und stelle sie dort wieder her.</string>
     <string name="auto_backup">Wöchentliche automatische Sicherung</string>
+    <string name="backup_reminder_title">Automatisch sichern?</string>
+    <string name="backup_reminder_text">Deine Projekte und Fotos sind nur auf diesem Handy.</string>
+    <string name="backup_reminder_never">Nicht mehr fragen</string>
+    <string name="backup_reminder_later">Später</string>
+    <string name="backup_reminder_set_up">Einrichten</string>
+    <string name="backup_reminder_on">Automatische Sicherung an (wöchentlich)</string>
     <string name="auto_backup_folder">Ordner: %1$s</string>
     <string name="auto_backup_last">Letzte Sicherung: %1$s</string>
     <string name="auto_backup_never">Noch keine automatische Sicherung</string>

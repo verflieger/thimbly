@@ -14,9 +14,10 @@ order. Nothing here is decided in detail. Every addition must keep the project p
 
 - **Delete safety:** deleting a project (and a pattern with photos) is one tap, Undo shows for 6 s and the rows are
   gone after 60 s. Add a confirmation for these, or a trash that keeps deleted records for 30 days.
-- **Phone transfer and backup nudge:** `allowBackup=false` also blocks Android's device-to-device transfer, so a new
+- **Phone transfer:** `allowBackup=false` also blocks Android's device-to-device transfer, so a new
   phone starts empty unless a backup was exported. Allow device-to-device transfer while keeping cloud backup off
-  (`dataExtractionRules`, nothing goes to Google), and suggest the automatic backup once (e.g. after the 5th project).
+  (`dataExtractionRules`, nothing goes to Google). Not needed for now (2026-11-28); the backup reminder (SPEC 8.2)
+  covers the worst case.
 - **Back keeps typed text:** back in a text dialog discards silently (long notes get lost), while back in a form
   saves. Back in a dialog should save, or ask when the text changed.
 - **Keep the finish date:** leaving Done clears the finish date without Undo; going back to Done sets today and

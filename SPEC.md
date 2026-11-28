@@ -320,6 +320,12 @@ are rejected with their own message.
   (§8.1); the safety export holds the previous settings, so "Undo last restore" brings them back too.
 - **Automatic backup:** optional, weekly, into a folder the user picks once (`thimbly-auto-*.zip`, newest 5 kept,
   nothing else touched). Errors (e.g. folder gone) are shown in Settings with "Choose folder again".
+- **Reminder (2026-11-28):** while the automatic backup is off and there are at least 3 projects, the home list
+  starts with a card "Back up automatically? Your projects and photos are only on this phone." with three buttons:
+  "Don't ask again", "Not now" (hides it for 30 days) and "Set up", which opens the folder picker directly; once a
+  folder is chosen the backup is on, the card goes and a message says "Automatic backup on (weekly)". Not shown while
+  searching. The reminder's state stays on the phone (not in the backup), so a restored phone, whose automatic backup
+  is off, asks again.
 
 ## 9. Settings
 

@@ -42,7 +42,6 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -104,17 +103,7 @@ fun BackupSection(container: AppContainer) {
         if (uri != null) work(null) { plan = backup.prepareImport(context.contentResolver.openInputStream(uri)!!) }
     }
     val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
-        if (uri != null) {
-            scope.launch {
-                container.runInApp {
-                    SafBackupFolder.persist(context, uri)
-                    val previous = settings.autoBackupFolder.first()
-                    settings.setAutoBackupFolder(uri.toString())
-                    previous?.let { Uri.parse(it) }?.takeIf { it != uri }?.let { SafBackupFolder.release(context, it) }
-                }
-                AutoBackupWorker.schedule(context, enabled = true)
-            }
-        }
+        if (uri != null) scope.launch { if (!container.useAutoBackupFolder(uri)) messages.show(failedText) }
     }
 
     Column {

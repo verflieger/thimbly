@@ -102,7 +102,22 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         }
     }
 
+    // ---- Backup reminder on home (SPEC 8.2); stays on the phone, not in the backup ----
+
+    val backupReminderOff: Flow<Boolean> = store.data.map { it[BackupReminderOff] ?: false }
+    val backupReminderSnoozedUntil: Flow<Long> = store.data.map { it[BackupReminderSnoozedUntil] ?: 0L }
+
+    suspend fun snoozeBackupReminder(until: Long) {
+        store.edit { it[BackupReminderSnoozedUntil] = until }
+    }
+
+    suspend fun setBackupReminderOff(off: Boolean) {
+        store.edit { it[BackupReminderOff] = off }
+    }
+
     companion object {
+        private val BackupReminderOff = booleanPreferencesKey("backup_reminder_off")
+        private val BackupReminderSnoozedUntil = longPreferencesKey("backup_reminder_snoozed_until")
         private val AutoBackupFolder = stringPreferencesKey("auto_backup_folder")
         private val LastAutoBackupAt = longPreferencesKey("last_auto_backup_at")
         private val LastAutoBackupError = stringPreferencesKey("last_auto_backup_error")

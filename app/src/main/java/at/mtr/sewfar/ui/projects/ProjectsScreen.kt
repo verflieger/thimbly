@@ -53,6 +53,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.outlined.FolderCopy
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.TextButton
+import at.mtr.sewfar.ui.common.LocalMessages
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.TooltipAnchorPosition
@@ -107,6 +113,23 @@ fun ProjectsScreen(
     // "New project" shrinks to "+" once the list is scrolled, so it covers less (SPEC 2).
     val fabExpanded by remember { derivedStateOf { gridState.firstVisibleItemIndex == 0 } }
     BackHandler(enabled = searching) { searching = false; viewModel.query.value = "" }
+    // The card is inserted above the first card and a lazy list keeps its first visible item, which left the card
+    // behind the top bar. When it appears near the top, show it, once: coming back to home keeps the position.
+    val reminderVisible = state.backupReminder && !searching
+    var reminderShown by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(reminderVisible) {
+        if (!reminderVisible) reminderShown = false
+        else if (!reminderShown) {
+            if (gridState.firstVisibleItemIndex <= 1) gridState.requestScrollToItem(0)
+            reminderShown = true
+        }
+    }
+    val messages = LocalMessages.current
+    val backupOnText = stringResource(R.string.backup_reminder_on)
+    val backupFailedText = stringResource(R.string.backup_failed)
+    val chooseBackupFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+        if (uri != null) scope.launch { messages.show(if (viewModel.useBackupFolder(uri)) backupOnText else backupFailedText) }
+    }
 
     Scaffold(
         topBar = {
@@ -184,6 +207,15 @@ fun ProjectsScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             state = gridState,
         ) {
+            if (reminderVisible) {
+                item(key = "backupReminder", span = full) {
+                    BackupReminder(
+                        onNever = viewModel::turnOffBackupReminder,
+                        onLater = viewModel::snoozeBackupReminder,
+                        onSetUp = { chooseBackupFolder.launch(null) },
+                    )
+                }
+            }
             if (searching && query.isBlank()) {
                 item(key = "suggestions", span = full) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -222,6 +254,32 @@ fun ProjectsScreen(
             },
             onDismiss = { naming = false },
         )
+    }
+}
+
+/** SPEC 8.2: "Back up automatically?" while the automatic backup is off; three buttons that wrap when narrow. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun BackupReminder(onNever: () -> Unit, onLater: () -> Unit, onSetUp: () -> Unit) {
+    Card(Modifier.fillMaxWidth().testTag("backupReminder")) {
+        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 16.dp, bottom = 8.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Outlined.FolderCopy, null, tint = MaterialTheme.colorScheme.primary)
+                Text(
+                    stringResource(R.string.backup_reminder_title), style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(start = 12.dp),
+                )
+            }
+            Text(
+                stringResource(R.string.backup_reminder_text), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, end = 8.dp),
+            )
+            FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
+                TextButton(onClick = onNever, modifier = Modifier.testTag("backupReminderNever")) { Text(stringResource(R.string.backup_reminder_never)) }
+                TextButton(onClick = onLater, modifier = Modifier.testTag("backupReminderLater")) { Text(stringResource(R.string.backup_reminder_later)) }
+                FilledTonalButton(onClick = onSetUp, modifier = Modifier.testTag("backupReminderSetUp")) { Text(stringResource(R.string.backup_reminder_set_up)) }
+            }
+        }
     }
 }
 

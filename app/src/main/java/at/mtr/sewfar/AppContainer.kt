@@ -1,6 +1,8 @@
 package at.mtr.sewfar
 
 import android.content.Context
+import android.net.Uri
+import android.util.Log
 import at.mtr.sewfar.data.MachineRepository
 import at.mtr.sewfar.data.PatternRepository
 import at.mtr.sewfar.data.PersonRepository
@@ -10,7 +12,9 @@ import at.mtr.sewfar.data.ProjectRepository
 import at.mtr.sewfar.data.PurchaseRepository
 import at.mtr.sewfar.data.SettingsRepository
 import at.mtr.sewfar.data.TimeSource
+import at.mtr.sewfar.data.backup.AutoBackupWorker
 import at.mtr.sewfar.data.backup.BackupRepository
+import at.mtr.sewfar.data.backup.SafBackupFolder
 import at.mtr.sewfar.data.db.SewFarDatabase
 import at.mtr.sewfar.data.db.DeletionToken
 import at.mtr.sewfar.data.db.SoftDeleter
@@ -72,12 +76,26 @@ class AppContainer(private val context: Context) {
      */
     suspend fun <T> runInApp(block: suspend () -> T): T = appScope.async { block() }.await()
 
+    /**
+     * Turns the automatic backup on with [folder] (SPEC 8.2): from Settings or the home reminder. False if Android
+     * refused the folder; the caller shows an error instead of crashing.
+     */
+    suspend fun useAutoBackupFolder(folder: Uri): Boolean = runCatching {
+        runInApp {
+            SafBackupFolder.persist(context, folder)
+            val previous = settings.autoBackupFolder.first()
+            settings.setAutoBackupFolder(folder.toString())
+            previous?.let(Uri::parse)?.takeIf { it != folder }?.let { SafBackupFolder.release(context, it) }
+            AutoBackupWorker.schedule(context, enabled = true) // in appScope: leaving the screen doesn't skip it
+        }
+    }.onFailure { Log.w("SewFar", "Could not use the backup folder", it) }.isSuccess
+
     /** Re-applies the weekly auto-backup schedule on start (KEEP: an existing schedule stays as it is). */
     fun keepAutoBackupScheduled() {
         appScope.launch {
             val folder = settings.autoBackupFolder.first()
             // A start-up chore must never crash the app (e.g. WorkManager not initialised in tests).
-            runCatching { at.mtr.sewfar.data.backup.AutoBackupWorker.schedule(context, enabled = folder != null) }
+            runCatching { AutoBackupWorker.schedule(context, enabled = folder != null) }
                 .onFailure { android.util.Log.w("SewFar", "Could not schedule automatic backup", it) }
         }
     }
