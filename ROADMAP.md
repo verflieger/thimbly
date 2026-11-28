@@ -10,6 +10,20 @@ order. Nothing here is decided in detail. Every addition must keep the project p
 - Data guarantee: every update migrates the database and reads all older backups.
 - No ads, no shop content, no "premium".
 
+## Data safety (first; from the 2026-11-28 SPEC review, the app has real users now)
+
+- **Delete safety:** deleting a project (and a pattern with photos) is one tap, Undo shows for 6 s and the rows are
+  gone after 60 s. Add a confirmation for these, or a trash that keeps deleted records for 30 days.
+- **Phone transfer and backup nudge:** `allowBackup=false` also blocks Android's device-to-device transfer, so a new
+  phone starts empty unless a backup was exported. Allow device-to-device transfer while keeping cloud backup off
+  (`dataExtractionRules`, nothing goes to Google), and suggest the automatic backup once (e.g. after the 5th project).
+- **Back keeps typed text:** back in a text dialog discards silently (long notes get lost), while back in a form
+  saves. Back in a dialog should save, or ask when the text changed.
+- **Keep the finish date:** leaving Done clears the finish date without Undo; going back to Done sets today and
+  shifts the measurements shown (SPEC 3.2). Keep the date while the status goes back and forth.
+- Decided against (2026-11-28): keeping camera originals or "Fine photos" by default; 2048 px is enough for garment
+  photos.
+
 ## Usability (from the 2026-11-28 comparison with other sewing trackers)
 
 - Make the "Add" row discoverable: a heading such as "Add details", and empty states that say what Thimbly
