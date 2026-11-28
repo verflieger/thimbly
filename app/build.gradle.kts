@@ -8,6 +8,17 @@ plugins {
     alias(libs.plugins.ksp)
 }
 
+// Debug builds show which commit they came from: "0.4.0-3-b737fc4" = 3 commits after tag v0.4.0, commit b737fc4;
+// "-dirty" with uncommitted changes. Empty without git or a tag.
+val gitVersionSuffix: String = runCatching {
+    val described = providers.exec {
+        commandLine("git", "describe", "--tags", "--long", "--dirty", "--match", "v*")
+        isIgnoreExitValue = true
+    }.standardOutput.asText.get().trim()
+    Regex("""-(\d+)-g([0-9a-f]+)(-dirty)?$""").find(described)
+        ?.let { m -> "-${m.groupValues[1]}-${m.groupValues[2]}${m.groupValues[3]}" }
+}.getOrNull().orEmpty()
+
 android {
     namespace = "at.mtr.sewfar"
     compileSdk = 37
@@ -35,6 +46,9 @@ android {
     }
 
     buildTypes {
+        debug {
+            versionNameSuffix = gitVersionSuffix
+        }
         release {
             isMinifyEnabled = true
             isShrinkResources = true
