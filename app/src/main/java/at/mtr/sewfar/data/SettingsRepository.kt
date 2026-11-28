@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.map
 
 private val Context.dataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
-/** User preferences (SPEC 9). Not part of the backup (SPEC 8.1). */
+/** User preferences (SPEC 9). In the backup except the automatic backup's folder and status (SPEC 8.1). */
 class SettingsRepository(private val store: DataStore<Preferences>) {
     /** Material You colours from the wallpaper instead of SewFar's own scheme (SPEC 1). */
     val dynamicColor: Flow<Boolean> = store.data.map { it[DynamicColor] ?: false }
@@ -56,6 +56,24 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setCurrency(code: String) {
         store.edit { it[Currency] = code }
+    }
+
+    /** Back to "the phone's currency" (a restored backup that had no explicit one, SPEC 8.1). */
+    suspend fun clearCurrency() {
+        store.edit { it.remove(Currency) }
+    }
+
+    /** Applies the settings a restored backup carried (SPEC 8.1); null keeps the current value. */
+    suspend fun restore(
+        dynamicColor: Boolean?, currency: String?, trackTime: Boolean?, finePhotos: Boolean?, collapsedSections: Set<ProjectStatus>?,
+    ) {
+        store.edit { prefs ->
+            dynamicColor?.let { prefs[DynamicColor] = it }
+            currency?.let { prefs[Currency] = it }
+            trackTime?.let { prefs[TrackTime] = it }
+            finePhotos?.let { prefs[FinePhotos] = it }
+            collapsedSections?.let { set -> prefs[CollapsedSections] = set.map { it.name }.toSet() }
+        }
     }
 
     // ---- Automatic backup (SPEC 8.2) ----

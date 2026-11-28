@@ -2,11 +2,13 @@ package at.mtr.sewfar.data.backup
 
 import android.database.Cursor
 import androidx.room.withTransaction
+import at.mtr.sewfar.data.SettingsRepository
 import at.mtr.sewfar.data.TimeSource
 import at.mtr.sewfar.data.db.SewFarDatabase
 import at.mtr.sewfar.data.db.SoftDeleter
 import at.mtr.sewfar.data.photos.PhotoFiles
 import at.mtr.sewfar.data.syncToStorage
+import at.mtr.sewfar.domain.ProjectStatus
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -16,6 +18,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -44,7 +47,7 @@ private val PhotoEntry = Regex("""^photos/[A-Za-z0-9-]+\.jpg$""")
 
 /**
  * Backup zip (SPEC 8): `backup.json` with the live rows of every table plus `deletion_log`, and `photos/<id>.jpg` for
- * every live photo. Rows still inside the Undo window are left out, as if already purged. Tables are copied column by
+ * every live photo, plus the settings (format 6). Rows still inside the Undo window are left out, as if already purged. Tables are copied column by
  * column, so the format follows the Room schema without per-entity code.
  */
 class BackupRepository(
@@ -54,6 +57,7 @@ class BackupRepository(
     private val cacheDir: File,
     private val time: TimeSource,
     private val appVersion: String,
+    private val settings: SettingsRepository,
 ) {
     private val json = Json { prettyPrint = false }
 
@@ -73,13 +77,16 @@ class BackupRepository(
             },
         )
         val livePhotoIds = livePhotoIds(JsonObject(tables))
+        // An unreadable settings file must not block backups (and so restores): the backup then has no settings.
+        val settingsJson = runCatching { settingsJson() }.getOrNull()
         val root = JsonObject(
-            mapOf(
+            listOfNotNull(
                 "format" to JsonPrimitive(FORMAT),
                 "appVersion" to JsonPrimitive(appVersion),
                 "exportedAt" to JsonPrimitive(Instant.ofEpochMilli(time.nowMillis()).toString()),
                 "tables" to JsonObject(tables),
-            ),
+                settingsJson?.let { "settings" to it },
+            ).toMap(),
         )
         ZipOutputStream(out.buffered()).use { zip ->
             zip.putNextEntry(ZipEntry(JSON_ENTRY))
@@ -196,6 +203,10 @@ class BackupRepository(
 
         // 7. Swap the photo folders.
         finishSwap()
+
+        // 8. The backup's settings; the safety export holds the previous ones (SPEC 8.1, 8.2). The data is already
+        // restored, so a failure here keeps the old settings instead of reporting a failed restore.
+        runCatching { applySettings(backup["settings"] as? JsonObject) }
         plan.file.takeIf { it.parentFile?.canonicalPath == cacheDir.canonicalPath }?.delete()
     }
 
@@ -256,6 +267,31 @@ class BackupRepository(
             }
             db.projectDao().foldLearnedIntoNotes(time.nowMillis())
         }
+    }
+
+    /** Every choice of SPEC 9 and the collapsed sections; not the automatic backup's folder (bound to the phone). */
+    private suspend fun settingsJson(): JsonObject = JsonObject(
+        buildMap {
+            put("dynamicColor", JsonPrimitive(settings.dynamicColor.first()))
+            put("currency", JsonPrimitive(settings.currency.first())) // null = the phone's currency
+            put("trackTime", JsonPrimitive(settings.trackTime.first()))
+            put("finePhotos", JsonPrimitive(settings.finePhotos.first()))
+            put("collapsedSections", JsonArray(settings.collapsedSections.first().sortedBy { it.ordinal }.map { JsonPrimitive(it.name) }))
+        },
+    )
+
+    /** A missing or unreadable value keeps the current one; no `settings` at all (formats 1–5) changes nothing. */
+    private suspend fun applySettings(values: JsonObject?) {
+        if (values == null) return
+        fun flag(key: String) = (values[key] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
+        val currencyValue = values["currency"]
+        val currency = (currencyValue as? JsonPrimitive)?.takeIf { it.isString }?.content
+            ?.takeIf { code -> runCatching { java.util.Currency.getInstance(code) }.isSuccess }
+        if (currencyValue is JsonNull) settings.clearCurrency() // back to the phone's, e.g. "Undo last restore"
+        val collapsed = (values["collapsedSections"] as? JsonArray)?.mapNotNull { name ->
+            ProjectStatus.entries.firstOrNull { it.name == (name as? JsonPrimitive)?.contentOrNull }
+        }?.toSet()
+        settings.restore(flag("dynamicColor"), currency, flag("trackTime"), flag("finePhotos"), collapsed)
     }
 
     private fun livePhotoIds(tables: JsonObject): List<String> = tables["photo"]?.jsonArray.orEmpty().mapNotNull { row ->
@@ -331,9 +367,9 @@ class BackupRepository(
          * Backup format version (SPEC 8.1); newer apps must read every older format. 1: v0.1. 2: `pattern.coverPhotoId`
          * (older backups restore without a pinned pattern cover, as missing columns keep their default). 3:
          * `pattern.garmentType` and the `project_tag` table (older backups restore without types and tags). 4: the `purchase` table (older backups restore without purchases). 5: `purchase.notes` (older purchases restore
-         * without notes, from the column default).
+         * without notes, from the column default). 6: `settings` (older backups keep the current settings).
          */
-        const val FORMAT = 5
+        const val FORMAT = 6
         private const val LogTable = "deletion_log"
 
         /** Tables in a backup, in restore order. */

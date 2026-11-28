@@ -291,14 +291,21 @@ Version 2 adds `pattern.coverPhotoId`, version 3 `pattern.garmentType` and `proj
 
 ### 8.1 Format
 
-A zip with `backup.json` (`{ "format": 5, "appVersion", "exportedAt", "tables": { "<table>": [rows] } }`, read in
+A zip with `backup.json` (`{ "format": 6, "appVersion", "exportedAt", "tables": { "<table>": [rows] }, "settings": {…} }`, read in
 one transaction) and `photos/<photoId>.jpg` for every live photo. Tables hold live rows only (rows inside the Undo
 window are left out, references to them cleared) plus `deletion_log`; importing an older backup drops its deleted
-rows the same way. Preferences are not
-included. Format 1 is frozen since v0.1, format 2 adds `pattern.coverPhotoId`
+rows the same way.
+
+**Settings (2026-11-28, format 6):** `settings` holds every choice of §9 and the collapsed home sections (§3.1):
+`dynamicColor`, `currency` (null while it is "the phone's"), `trackTime`, `finePhotos`, `collapsedSections`
+(status names). Not included: the automatic backup's folder and its last run or error, because Android's permission
+for that folder belongs to the phone. Restoring a backup takes its settings, so a new phone looks like the old one;
+a missing or unreadable value keeps the phone's current one, and a backup without `settings` (formats 1–5, or a phone whose
+settings could not be read) leaves all settings as they are. A restore interrupted after the data was replaced may
+keep the previous settings. Format 1 is frozen since v0.1, format 2 adds `pattern.coverPhotoId`
 (a format 1 backup restores without pinned pattern covers), format 3 `pattern.garmentType` and `project_tag` (older
 backups restore without types and tags), format 4 `purchase` (older backups restore without purchases), format 5 `purchase.notes` (older
-backups restore purchases without notes); every app version reads every older format; each format has a fixture in
+backups restore purchases without notes), format 6 `settings` (older backups keep the current settings); every app version reads every older format; each format has a fixture in
 `src/test/resources/backup/format<n>.zip`. Backups of the discarded 1.0 prototype (also "format 1", but other tables)
 are rejected with their own message.
 
@@ -309,13 +316,15 @@ are rejected with their own message.
   extracted, other entries are ignored (no zip slip); validate one `backup.json`; confirm with counts;
   write a safety export (restorable via "Undo last restore"); extract photos to `photos.new`; replace all tables in
   one transaction once the safety export, the extracted photos and the marker are forced to storage; swap the photo folders, guarded by a marker file so an interrupted swap is completed or rolled back
-  on the next start. Photo rows without a file are accepted.
+  on the next start. Photo rows without a file are accepted. After the tables, the backup's settings are applied
+  (§8.1); the safety export holds the previous settings, so "Undo last restore" brings them back too.
 - **Automatic backup:** optional, weekly, into a folder the user picks once (`thimbly-auto-*.zip`, newest 5 kept,
   nothing else touched). Errors (e.g. folder gone) are shown in Settings with "Choose folder again".
 
 ## 9. Settings
 
-Appearance (dynamic colour), Purchases ("Currency", §4.3: a list of common currencies plus the phone's), Time ("Time tracking", §3.3), Photos ("Fine photos": new photos at up to 4096 px, §3.5), Backup (§8.2, plus the note that switching phones needs a manual backup), About
+Appearance (dynamic colour), Purchases ("Currency", §4.3: a list of common currencies plus the phone's), Time ("Time tracking", §3.3), Photos ("Fine photos": new photos at up to 4096 px, §3.5), Backup (§8.2, plus the note that switching phones needs a manual backup; the backup includes these settings, except the
+automatic backup's folder, §8.1), About
 (version, licence).
 
 ## 10. Quality

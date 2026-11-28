@@ -56,7 +56,7 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
   groups of values (measurements, setting values) use a form (`DetailScaffold` editing mode, `RecordScreen` draft
   map); state changes (status, timer, links, photos) are written at once.
 - **Frozen formats** (SPEC 7, 8): database schemas 1–5 and backup formats 1–5 are released (v0.1, v0.1.3, v0.2.0, v0.3.0,
-  v0.4.0; testers use real data). A schema change needs a new `SewFarDatabase.VERSION`, a migration in `SewFarDatabase.MIGRATIONS` and
+  v0.4.0; testers use real data). Backup format 6 (`settings`) is not released yet. A schema change needs a new `SewFarDatabase.VERSION`, a migration in `SewFarDatabase.MIGRATIONS` and
   a case in `MigrationTest` (`SchemaFreezeTest` pins the v1 hash and requires an exported schema and a migration for
   every step); never edit a released schema or drop the database. A backup format change needs a new `BackupRepository.FORMAT`, reading
   of all older formats, and a new fixture.

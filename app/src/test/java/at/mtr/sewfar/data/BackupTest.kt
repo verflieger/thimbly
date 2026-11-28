@@ -5,6 +5,12 @@ import at.mtr.sewfar.data.backup.BackupException
 import at.mtr.sewfar.data.backup.BackupFolder
 import at.mtr.sewfar.data.backup.BackupRepository
 import at.mtr.sewfar.domain.PhotoOwner
+import at.mtr.sewfar.domain.ProjectStatus
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -41,24 +47,26 @@ class BackupTest {
     private lateinit var t: TestDb
     private lateinit var backup: BackupRepository
     private lateinit var base: File
+    private lateinit var settings: SettingsRepository
+    private val settingsScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val image = TestDb.jpeg(40, 30)
 
     @Before fun setUp() = runTest {
         t = TestDb()
         base = t.photoFiles.dir.parentFile!!.apply { mkdirs() }
         val cache = File(base, "cache").apply { mkdirs() }
-        backup = BackupRepository(t.db, t.photoFiles, base, cache, t.time, "test")
+        settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = settingsScope) { File(base, "settings.preferences_pb") })
+        backup = BackupRepository(t.db, t.photoFiles, base, cache, t.time, "test", settings)
     }
 
-    @After fun tearDown() { t.close(); base.deleteRecursively() }
+    @After fun tearDown() { settingsScope.cancel(); t.close(); base.deleteRecursively() }
 
     private suspend fun exportBytes(): ByteArray = ByteArrayOutputStream().also { backup.export(it) }.toByteArray()
 
     /** backup.json of an export: compares complete table contents. */
     private fun tablesJson(zip: ByteArray): String = ZipInputStream(zip.inputStream()).use { z ->
         generateSequence { z.nextEntry }.first { it.name == "backup.json" }
-        val text = z.readBytes().decodeToString()
-        text.substringAfter("\"tables\":")
+        Json.parseToJsonElement(z.readBytes().decodeToString()).jsonObject.getValue("tables").toString()
     }
 
     private suspend fun sampleData(): Pair<String, String> {
@@ -119,7 +127,7 @@ class BackupTest {
         t.deleter.purge()
         t.persons.delete(person) // still inside the Undo window: left out, and the project no longer points at it
 
-        val tables = Json.parseToJsonElement(tablesJson(exportBytes()).substringBeforeLast("}")).jsonObject
+        val tables = Json.parseToJsonElement(tablesJson(exportBytes())).jsonObject
         assertEquals(0, tables.getValue("time_entry").jsonArray.size)
         assertEquals(0, tables.getValue("person").jsonArray.size)
         assertEquals(JsonNull, tables.getValue("project").jsonArray.single().jsonObject["personId"])
@@ -254,6 +262,65 @@ class BackupTest {
         val fixture = javaClass.classLoader!!.getResourceAsStream("backup/format5.zip")!!
         backup.import(backup.prepareImport(fixture))
         assertEquals("Fixture note", t.purchases.observeAll().first().single().notes)
+    }
+
+    /** Format 6 adds the settings (SPEC 8.1). */
+    @Test
+    fun formatSixFixtureRestoresSettings() = runTest {
+        val fixture = javaClass.classLoader!!.getResourceAsStream("backup/format6.zip")!!
+        backup.import(backup.prepareImport(fixture))
+        assertEquals("Fixture note", t.purchases.observeAll().first().single().notes)
+        assertEquals(listOf(true, "CHF", false, true, setOf(ProjectStatus.PLANNED)), currentSettings())
+    }
+
+    private suspend fun currentSettings() = listOf(
+        settings.dynamicColor.first(), settings.currency.first(), settings.trackTime.first(), settings.finePhotos.first(),
+        settings.collapsedSections.first(),
+    )
+
+    /** SPEC 8.1: the settings travel with the backup, the automatic backup's folder stays with the phone. */
+    @Test
+    fun settingsRoundTripWithoutTheBackupFolder() = runTest {
+        sampleData()
+        settings.restore(true, "GBP", false, true, setOf(ProjectStatus.IN_PROGRESS))
+        settings.setAutoBackupFolder("content://old-phone")
+        val zip = exportBytes()
+        settings.restore(false, "EUR", true, false, emptySet())
+        settings.setAutoBackupFolder("content://this-phone")
+        backup.import(backup.prepareImport(zip.inputStream()))
+        assertEquals(listOf(true, "GBP", false, true, setOf(ProjectStatus.IN_PROGRESS)), currentSettings())
+        assertEquals("content://this-phone", settings.autoBackupFolder.first())
+    }
+
+    /** SPEC 8.2: "Undo last restore" brings the settings from before the restore back. */
+    @Test
+    fun undoLastRestoreBringsBackTheSettings() = runTest {
+        sampleData()
+        settings.restore(true, "GBP", false, true, setOf(ProjectStatus.IN_PROGRESS))
+        val zip = exportBytes()
+        settings.restore(false, "EUR", true, false, emptySet())
+        backup.import(backup.prepareImport(zip.inputStream()))
+        backup.import(backup.prepareSafetyRestore())
+        assertEquals(listOf(false, "EUR", true, false, emptySet<ProjectStatus>()), currentSettings())
+
+        // Never chose a currency ("the phone's"): Undo goes back to that, not to the backup's.
+        settings.clearCurrency()
+        backup.import(backup.prepareImport(zip.inputStream()))
+        assertEquals("GBP", settings.currency.first())
+        backup.import(backup.prepareSafetyRestore())
+        assertEquals(null, settings.currency.first())
+    }
+
+    /** SPEC 8.1: older formats keep every setting; a missing or unreadable value keeps the current one. */
+    @Test
+    fun olderBackupsAndBadValuesKeepCurrentSettings() = runTest {
+        settings.restore(false, "EUR", false, false, setOf(ProjectStatus.DONE))
+        backup.import(backup.prepareImport(javaClass.classLoader!!.getResourceAsStream("backup/format5.zip")!!))
+        assertEquals(listOf(false, "EUR", false, false, setOf(ProjectStatus.DONE)), currentSettings())
+
+        val json = """{"format":6,"tables":{},"settings":{"dynamicColor":true,"currency":"NOPE","trackTime":"yes","collapsedSections":"DONE"}}"""
+        backup.import(backup.prepareImport(zipOf("backup.json" to json.toByteArray()).inputStream()))
+        assertEquals(listOf(true, "EUR", false, false, setOf(ProjectStatus.DONE)), currentSettings())
     }
 
     @Test

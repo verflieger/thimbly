@@ -53,7 +53,7 @@ class AppContainer(private val context: Context) {
 
     val backup: BackupRepository by lazy {
         BackupRepository(
-            database, photoFiles, context.filesDir, context.cacheDir, time, versionName,
+            database, photoFiles, context.filesDir, context.cacheDir, time, versionName, settings,
         )
     }
 
