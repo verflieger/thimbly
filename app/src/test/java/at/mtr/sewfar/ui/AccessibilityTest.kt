@@ -44,17 +44,9 @@ class AccessibilityTest {
     }
 
     @Test
-    fun homeButtonsFitAtDoubleFontSize() {
-        // German has the longer labels.
+    fun newProjectButtonFitsAtDoubleFontSize() {
+        // German has the longer label.
         assertFalse(compose.onNodeWithText("Neues Projekt", useUnmergedTree = true).overflows())
-        assertFalse(compose.onNodeWithText("Bibliothek", useUnmergedTree = true).overflows())
-    }
-
-    @Test
-    @Config(qualifiers = "de-w411dp", fontScale = 1.15f)
-    fun homeButtonsStaySideBySideAtLargeFont() {
-        assertFalse(compose.onNodeWithText("Neues Projekt", useUnmergedTree = true).overflows())
-        assertEquals(compose.onNodeWithTag("newProject").getBoundsInRoot().top, compose.onNodeWithTag("library").getBoundsInRoot().top)
     }
 
     @Test

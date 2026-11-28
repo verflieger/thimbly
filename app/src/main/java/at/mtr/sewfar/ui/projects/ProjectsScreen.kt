@@ -8,9 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.FabPosition
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.activity.compose.BackHandler
@@ -36,7 +33,6 @@ import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.Card
-import androidx.compose.material.icons.outlined.LocalLibrary
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
@@ -57,6 +53,14 @@ import androidx.compose.ui.Alignment
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.material3.PlainTooltip
+import androidx.compose.material3.TooltipAnchorPosition
+import androidx.compose.material3.TooltipBox
+import androidx.compose.material3.TooltipDefaults
+import androidx.compose.material3.rememberTooltipState
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -80,16 +84,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/**
- * Above this font scale the two home buttons stack: on a 411 dp wide phone "Neues Projekt" fits side by side at
- * Android's "Large" (1.15) but not at 1.3 (AccessibilityTest).
- * shortcut: ignores the screen width, so on a 360 dp phone at "Large" the German label is cut off; measure the labels
- * against the width (TextMeasurer) if that shows up.
- */
-private const val StackFontScale = 1.2f
-
 /** Home screen (SPEC 2, 3.1): projects grouped by status, search, quick timer, "New project". */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ProjectsScreen(
     viewModel: ProjectListViewModel,
@@ -107,11 +103,12 @@ fun ProjectsScreen(
     val scope = rememberCoroutineScope()
     val anyRunning = state.sections.values.any { list -> list.any { it.runningSince != null } }
     val now = rememberNow(anyRunning)
-    val stacked = LocalDensity.current.fontScale > StackFontScale
+    val gridState = rememberLazyGridState()
+    // "New project" shrinks to "+" once the list is scrolled, so it covers less (SPEC 2).
+    val fabExpanded by remember { derivedStateOf { gridState.firstVisibleItemIndex == 0 } }
     BackHandler(enabled = searching) { searching = false; viewModel.query.value = "" }
 
     Scaffold(
-        floatingActionButtonPosition = FabPosition.Center,
         topBar = {
             TopAppBar(
                 title = {
@@ -140,7 +137,19 @@ fun ProjectsScreen(
                 },
                 actions = {
                     if (!searching) {
-                        IconButton(onClick = { searching = true }) { Icon(Icons.Outlined.Search, stringResource(R.string.action_search)) }
+                        // The suggestions row appears above the first card; without the jump it stays hidden there.
+                        IconButton(onClick = { searching = true; gridState.requestScrollToItem(0) }) { Icon(Icons.Outlined.Search, stringResource(R.string.action_search)) }
+                    }
+                    // A new name behind an unlabeled icon: a long press shows it (SPEC 2).
+                    val sewingRoom = stringResource(R.string.library_title)
+                    TooltipBox(
+                        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
+                        tooltip = { PlainTooltip { Text(sewingRoom) } },
+                        state = rememberTooltipState(),
+                    ) {
+                        IconButton(onClick = onOpenLibrary, modifier = Modifier.testTag("library")) {
+                            Icon(painterResource(R.drawable.ic_sewing_room), sewingRoom)
+                        }
                     }
                     IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("settings")) {
                         Icon(Icons.Outlined.Settings, stringResource(R.string.settings_title))
@@ -149,28 +158,13 @@ fun ProjectsScreen(
             )
         },
         floatingActionButton = {
-            // Two equal buttons across the full width (FabPosition.Center, so the row starts at the left edge); at a
-            // large font size they stack, so "Neues Projekt" isn't cut off (SPEC 10).
-            FlowRow(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
-                maxItemsInEachRow = if (stacked) 1 else 2,
-            ) {
-                ExtendedFloatingActionButton(onClick = { naming = true }, modifier = Modifier.weight(1f).testTag("newProject")) {
-                    Icon(Icons.Outlined.Add, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.project_new))
-                }
-                ExtendedFloatingActionButton(
-                    onClick = onOpenLibrary,
-                    containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                    modifier = Modifier.weight(1f).testTag("library"),
-                ) {
-                    Icon(Icons.Outlined.LocalLibrary, null)
-                    Spacer(Modifier.width(8.dp))
-                    Text(stringResource(R.string.library_title))
-                }
-            }
+            ExtendedFloatingActionButton(
+                text = { Text(stringResource(R.string.project_new)) },
+                icon = { Icon(Icons.Outlined.Add, if (fabExpanded) null else stringResource(R.string.project_new)) }, // collapsed: TalkBack label
+                expanded = fabExpanded,
+                onClick = { naming = true },
+                modifier = Modifier.testTag("newProject"),
+            )
         },
     ) { padding ->
         if (state.loaded && state.isEmpty) {
@@ -181,14 +175,14 @@ fun ProjectsScreen(
             EmptyState(stringResource(R.string.search_nothing_found), padding)
             return@Scaffold
         }
-        // Room for the buttons below the last card: one row of 56 dp buttons, or two when stacked.
         // Done is a two-column gallery (SPEC 3.1); everything else spans the full width.
         val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
         LazyVerticalGrid(
             columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = if (stacked) 168.dp else 96.dp),
+            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 88.dp), // room for "New project" (above the nav bar)
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            state = gridState,
         ) {
             if (searching && query.isBlank()) {
                 item(key = "suggestions", span = full) {

@@ -1,6 +1,12 @@
 package at.mtr.sewfar.ui
 
 import androidx.compose.ui.test.getBoundsInRoot
+import kotlinx.coroutines.runBlocking
+import at.mtr.sewfar.SewFarApp
+import androidx.compose.ui.test.onAllNodesWithContentDescription
+import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.hasScrollAction
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.onRoot
 import org.junit.Assert.assertEquals
@@ -41,14 +47,24 @@ class NavigationTest {
     }
 
     @Test
-    fun newProjectAndLibraryShareTheBottomRow() {
+    fun sewingRoomIconOnTopNewProjectBottomRight() {
+        // SPEC 2: the Sewing room is a named top-bar icon, "New project" the one button at the bottom right.
+        val sewingRoom = compose.onNodeWithContentDescription("Sewing room").getBoundsInRoot()
         val newProject = compose.onNodeWithTag("newProject").getBoundsInRoot()
-        val library = compose.onNodeWithTag("library").getBoundsInRoot()
-        val width = compose.onRoot().getBoundsInRoot().right
-        assertTrue(newProject.right < library.left) // New project on the left
-        assertEquals((newProject.right - newProject.left).value, (library.right - library.left).value, 1f)
-        assertEquals(16f, newProject.left.value, 1f)
-        assertEquals(width.value - 16f, library.right.value, 1f)
+        val root = compose.onRoot().getBoundsInRoot()
+        assertTrue(sewingRoom.bottom < root.bottom / 4)
+        assertEquals(root.right.value - 16f, newProject.right.value, 1f)
+        assertTrue(newProject.left > root.right / 3)
+    }
+
+    @Test
+    fun collapsedNewProjectButtonKeepsItsLabel() {
+        // SPEC 2, 10: scrolled down, "New project" shrinks to "+", which TalkBack still reads as "New project".
+        val c = (compose.activity.application as SewFarApp).container
+        runBlocking { repeat(12) { c.projects.create("Project $it") } }
+        compose.waitFor("Project 11") // newest first
+        compose.onNode(hasScrollAction()).performScrollToIndex(8)
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("New project").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test

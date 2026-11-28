@@ -32,13 +32,15 @@ screens, fields and tabs).
 ## 2. Navigation
 
 - **Home = project list** (§3.1). No bottom bar.
-- Top bar: search and a **Settings** icon. At the bottom: **Library** and **+ New project**.
-- **Library:** one screen with four tabs (Patterns, People, Machines, Purchases; opens on Patterns; the tab row scrolls
+- Top bar: search, **Sewing room** (a dress form; a long press shows its name) and **Settings** icons. At the bottom right one **+ New project** button, which shrinks to "+" once the
+  list is scrolled down (2026-11-28; before, two full-width buttons "New project" and "Library" covered the list).
+- **Sewing room** ("Nähzimmer"; "Library" until 2026-11-28, renamed because it also holds people and
+  purchases): one screen with four tabs (Patterns, People, Machines, Purchases; opens on Patterns; the tab row scrolls
   if the labels don't fit), each a list with a "+" button. A search icon in the top bar (2026-11-28) turns the title
   into a field, as on home, that filters the open tab: patterns by name, designer and type, people, machines and
   purchases by name (the purchase totals follow the search, like the category chips); the text stays when switching tabs, and back closes the search; no match shows "Nothing found.", as on home. Patterns,
-  machines, settings and people can also be created right from a project, so for them the Library is only needed to
-  edit or delete them; purchases live only in the Library.
+  machines, settings and people can also be created right from a project, so for them the Sewing room is only needed to
+  edit or delete them; purchases live only in the Sewing room.
 - **Creating (one rule since 2026-11-28):** "+" (and "Create “…”" in a picker) opens one "New …" dialog with the
   record's most important fields; only some of them are required, and Save waits for those. Today: projects, people
   and settings: the name (required); pattern: name (required) and type (optional chips); machine: name and type (both
@@ -156,7 +158,7 @@ from an imported older backup) is appended to the notes.
   stored JPEG (`thimbly-<id prefix>.jpg`, at most 2048/4096 px, no EXIF) goes to the Android share sheet via the cache's
   share folder, like a shared backup (§8.2); no permission needed.
 - Cover: the pinned photo, otherwise the newest one. A pattern's cover is the pinned photo, otherwise its oldest one,
-  usually the envelope taken first (2026-11-26); it shows as a thumbnail in the Library pattern list and the pattern
+  usually the envelope taken first (2026-11-26); it shows as a thumbnail in the Sewing room's pattern list and the pattern
   picker.
 - Pipeline: decode, apply EXIF orientation, downscale to at most 2048 px on the long edge (4096 px
   with the "Fine photos" setting, §9; photos already stored keep their size), flatten transparency onto white, re-encode as JPEG 85 (drops
@@ -165,7 +167,7 @@ from an imported older backup) is appended to the notes.
   seconds later left the row with an empty or missing file). A deleted photo's file is removed with its row after the 60 s Undo window (§6); files without a row
   (e.g. after a crash) are removed once older than that window.
 
-## 4. Library: patterns, people, purchases
+## 4. Sewing room: patterns, people, purchases
 
 ### 4.1 Patterns
 
@@ -177,7 +179,7 @@ projects (with Undo).
 accessories), other; who it is for comes from the person. Optional: the "New pattern" dialog (from "+" and
 from a project's "Create “…”") shows the type chips under the name, none preselected, a second tap deselects
 (2026-11-28); without one the page shows "Tap to add". Shown read-only, a tap or ✎ opens the choice dialog
-"What is it?"; it can be changed any time but not cleared. The Library pattern list is grouped by
+"What is it?"; it can be changed any time but not cleared. The Sewing room's pattern list is grouped by
 type like the home list by status ("Dress (3)", not collapsible) once any pattern has a type; patterns without one come
 last under "No type". A project shows it in its pattern chip.
 
@@ -206,7 +208,7 @@ machines. Not linked to projects.
 - "+" opens one dialog with the required fields: name, price (numbers with comma or dot, at most two decimals; the field shows
   the currency), category (chips, Fabric preselected) and date (today, a tap opens the date picker). Save is disabled
   while the name is blank or the price is not a number. Save opens the new purchase's page; tapping a purchase in the
-  list opens it too, like any library record: price, category, date and notes read-only ("Tap to add" while notes
+  list opens it too, like any Sewing room record: price, category, date and notes read-only ("Tap to add" while notes
   are empty), a tap edits one (price dialog, category choice, date picker, notes dialog), ✎ renames, the trash icon
   deletes (Undo, §6).
 - The list shows the total on top, then the purchases by year, newest first, each year with its sum. Category chips
@@ -323,9 +325,9 @@ Appearance (dynamic colour), Purchases ("Currency", §4.3: a list of common curr
   interrupted swaps, schema migrations, auto-backup pruning, duration and price parsing, search, purchases.
 - Compose UI tests: navigation, creating a project with a pattern (New pattern dialog with type) and a machine
   setting (New machine dialog) inline, a tag from the suggestions filtering the search, a pattern type grouping the
-  Library (picked, changed, deselected), adding a purchase, filtering the totals by category and editing and deleting
+  Sewing room (picked, changed, deselected), adding a purchase, filtering the totals by category and editing and deleting
   it on its page, timer, delete and undo, German strings.
 - Every string exists in both languages (`StringsCompletenessTest`).
-- Accessibility (2026-11-25, `AccessibilityTest`): text follows the system font size; at 200 % the home buttons
-  stack instead of cutting off their labels (side by side up to Android's "Large", 115 %); a link chip's × is a
+- Accessibility (2026-11-25, `AccessibilityTest`): text follows the system font size; at 200 % the "New project"
+  button keeps its whole label; a link chip's × is a
   48 dp target; the "Add photo" tile's label grows up to 130 % so "Foto hinzufügen" never breaks mid-word; every icon button has a label for TalkBack.

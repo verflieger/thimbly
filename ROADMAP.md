@@ -17,8 +17,6 @@ order. Nothing here is decided in detail. Every addition must keep the project p
   settings.
 - Fewer dialogs when filling in a project afterwards: a taller or full-screen notes editor (long notes are cramped
   in a dialog) without giving up the one way of editing (SPEC 2).
-- Home buttons: the two full-width buttons take room and give Library the same weight as "New project".
-- Purchases are a cost log, not a library record; consider moving them out of the Library (e.g. into Statistics).
 - Statuses On hold / Abandoned (Stash Hub has them); new enum entries are allowed, but every status grouping needs
   updating.
 
@@ -31,7 +29,10 @@ order. Nothing here is decided in detail. Every addition must keep the project p
   pattern for that person ("Last time: 122, height 118 cm (March 2026); now 127 cm") with a link to it. It is
   computed from existing links and measurements, so it also works for projects created by hand and needs no schema
   or backup change. It only shows the numbers and does not suggest a size (that is "Size suggestion" below).
-- Fabrics (see v2) are the next big step: they become a Library tab (Patterns, Fabrics, People, Machines, Purchases);
+- Fabrics (see v2) are the next big step. With them the Sewing room's tabs would overflow (EN/DE), so it becomes an
+  overview page (decided 2026-11-28, UI/UX review): groups "Stash" (Patterns, Fabrics, later Notions), "People &
+  Machines", "Spending" (Purchases, later Shopping list), each row with a count ("2026: €312") opening today's list
+  with its "+" and search. Everything stays in one place; no tabs inside groups;
   home stays the project list.
 - Costs per project.
 - Statistics: time and projects per month/year, most-sewn patterns.

@@ -16,7 +16,7 @@ per-app language setting. The full specification is in [SPEC.md](SPEC.md), later
   overlocker, coverstitch, embroidery), linked to every project that used it.
 - **Quick start:** "New project" opens the project directly; patterns, people, machines and settings are created
   right from the project by typing a name.
-- **Library** (button at the bottom of the project list): patterns grouped by type, with their photos and the
+- **Sewing room** (dress-form icon in the top bar of the project list): patterns grouped by type, with their photos and the
   photos of every project sewn from them; people with dated measurements; machines with their settings. Each shows
   the projects that used it. Plus a purchases log (fabric, notions, tools …) with totals per year, to see what the
   hobby costs.
