@@ -174,7 +174,7 @@ fun ProjectDetailScreen(
                 coverId = state.coverPhotoId, pinnedId = project.coverPhotoId, setCover = viewModel::setCover,
             )
 
-            // Empty sections fold into one "Add" row below the filled ones (SPEC 3.2).
+            // Empty sections fold into one "Add details" row below the filled ones (SPEC 3.2).
             val addChips = mutableListOf<@Composable () -> Unit>()
 
             if (state.patterns.isNotEmpty()) {
@@ -231,7 +231,7 @@ fun ProjectDetailScreen(
 
             if (addChips.isNotEmpty()) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    SectionLabel(stringResource(R.string.action_add))
+                    SectionLabel(stringResource(R.string.project_add_details))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         addChips.forEach { it() }
                     }
@@ -271,6 +271,8 @@ fun ProjectDetailScreen(
                 onPick = { id -> id?.let(viewModel::addPattern); picking = null },
                 onCreate = { name -> picking = Picking.NewPattern(name) },
                 onDismiss = { picking = null },
+                // Only when none exist at all; with every pattern linked already the general text fits.
+                emptyText = stringResource(if (choices.patterns.isEmpty()) R.string.picker_empty_pattern else R.string.picker_empty),
             )
         }
         is Picking.Tag -> {
@@ -312,6 +314,7 @@ fun ProjectDetailScreen(
             onPick = { id -> viewModel.setPerson(id); picking = null },
             onCreate = { name -> viewModel.createPerson(name); picking = null },
             onDismiss = { picking = null },
+            emptyText = stringResource(R.string.picker_empty_person),
         )
         Picking.Setup -> {
             val linked = state.setups.map { it.setupId }.toSet()
@@ -335,6 +338,7 @@ fun ProjectDetailScreen(
                 // The same name may exist on another machine, so "New setting" is always offered.
                 existingNames = emptyList(),
                 createLabel = R.string.picker_create_setup,
+                emptyText = stringResource(if (choices.setups.isEmpty()) R.string.picker_empty_setup else R.string.picker_empty),
             )
         }
         is Picking.SetupMachine -> EntityPicker(

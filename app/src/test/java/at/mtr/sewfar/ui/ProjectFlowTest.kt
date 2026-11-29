@@ -236,7 +236,7 @@ class ProjectFlowTest {
         compose.onNodeWithTag("edit-size").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("122")
         compose.onNodeWithTag("dialogSave").performClick()
-        waitFor("122") // the Size section appears and shifts the Add row; don't click while it moves
+        waitFor("122") // the Size section appears and shifts the Add details row; don't click while it moves
         compose.onNodeWithTag("edit-fabric").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("1,5 m jersey")
         compose.onNodeWithTag("dialogSave").performClick()
@@ -286,11 +286,15 @@ class ProjectFlowTest {
         compose.onNodeWithTag("dialogText").performTextInput("Apron")
         compose.onNodeWithTag("dialogSave").performClick()
         pageOpen()
-        compose.onNodeWithText("Sewn for").assertDoesNotExist() // empty person section folded into the Add row
+        compose.onNodeWithText("Sewn for").assertDoesNotExist() // empty person section folded into the Add details row
+        compose.onNodeWithText("Add details").performScrollTo().assertExists()
         compose.onNodeWithTag("edit-notes").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Pocket left")
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("Pocket left")
+        // An empty picker says what the record is good for (SPEC 2).
+        compose.onNodeWithTag("addPattern").performScrollTo().performClick()
+        waitFor("A linked pattern shows every project you sewed from it.")
     }
 
     @Test

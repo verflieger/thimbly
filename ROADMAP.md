@@ -21,9 +21,6 @@ order. Nothing here is decided in detail. Every addition must keep the project p
 
 ## Usability (from the 2026-11-28 comparison with other sewing trackers)
 
-- Make the "Add" row discoverable: a heading such as "Add details", and empty states that say what Thimbly
-  remembers (pattern, size, machine settings, measurements); maybe one hint on a Done project without patterns or
-  settings.
 - Fewer dialogs when filling in a project afterwards: a taller or full-screen notes editor (long notes are cramped
   in a dialog) without giving up the one way of editing (SPEC 2).
 - Statuses On hold / Abandoned (Stash Hub has them); new enum entries are allowed, but every status grouping needs
@@ -38,6 +35,8 @@ order. Nothing here is decided in detail. Every addition must keep the project p
   pattern for that person ("Last time: 122, height 118 cm (March 2026); now 127 cm") with a link to it. It is
   computed from existing links and measurements, so it also works for projects created by hand and needs no schema
   or backup change. It only shows the numbers and does not suggest a size (that is "Size suggestion" below).
+  With it, a Done project without patterns or settings shows one hint above the "Add details" row ("Add the pattern
+  and settings you used, so you can sew it again"; decided 2026-11-29 to come with Sew again).
 - Fabrics (see v2) are the next big step. With them the Sewing room's tabs would overflow (EN/DE), so it becomes an
   overview page (decided 2026-11-28, UI/UX review): groups "Stash" (Patterns, Fabrics, later Notions), "People &
   Machines", "Spending" (Purchases, later Shopping list), each row with a count ("2026: €312") opening today's list

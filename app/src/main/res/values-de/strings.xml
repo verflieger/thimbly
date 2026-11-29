@@ -38,7 +38,10 @@
     <string name="picker_create_new">„%1$s“ anlegen</string>
     <string name="picker_choose_person">Person wählen</string>
     <string name="picker_choose_pattern">Schnittmuster wählen</string>
-    <string name="picker_empty">Noch keine – oben einen Namen eingeben.</string>
+    <string name="picker_empty">Noch keine – tippe einen Namen ein.</string>
+    <string name="picker_empty_pattern">Noch keine Schnittmuster – tippe einen Namen ein, um eins anzulegen. Ein verknüpftes Schnittmuster zeigt alle Projekte, die du daraus genäht hast.</string>
+    <string name="picker_empty_person">Noch keine Personen – tippe einen Namen ein, um eine anzulegen. Mit ihren Maßen behält jedes Projekt die Maße, für die es genäht wurde.</string>
+    <string name="picker_empty_setup">Noch keine Einstellungen – tippe einen Namen ein, z. B. „Jersey-Saum“, um eine anzulegen. Speichere Stich, Spannung und Fuß, um die Maschine nächstes Mal gleich einzustellen.</string>
     <string name="pattern_new">Neues Schnittmuster</string>
     <string name="pattern_name">Name</string>
     <string name="pattern_designer">Designer</string>
@@ -48,6 +51,7 @@
     <string name="person_name">Name</string>
     <string name="person_deleted">Person gelöscht</string>
     <string name="action_add">Hinzufügen</string>
+    <string name="project_add_details">Details hinzufügen</string>
     <string name="action_delete">Löschen</string>
     <string name="delete_confirm">„%1$s“ löschen?</string>
     <string name="settings_track_time">Zeiterfassung</string>
@@ -118,10 +122,10 @@
     <string name="library_title">Nähzimmer</string>
     <string name="machine_notes">Notizen</string>
     <string name="machine_setups">Maschineneinstellungen</string>
-    <string name="machines_empty">Noch keine Maschinen.</string>
+    <string name="machines_empty">Noch keine Maschinen. Lege deine Maschinen an und speichere Einstellungen, die gepasst haben (Stich, Spannung, Fuß), um sie in Projekten wiederzuverwenden.</string>
     <string name="pattern_notes">Notizen</string>
-    <string name="patterns_empty">Noch keine Schnittmuster.</string>
-    <string name="people_empty">Noch keine Personen.</string>
+    <string name="patterns_empty">Noch keine Schnittmuster. Lege ein Schnittmuster mit einem Foto der Hülle an; es zeigt alle Projekte, die daraus genäht wurden.</string>
+    <string name="people_empty">Noch keine Personen. Lege an, für wen du nähst, mit Maßen; jedes Projekt behält die Maße, für die es genäht wurde.</string>
     <string name="person_notes">Notizen</string>
     <string name="measurements">Maße</string>
     <string name="measured_on">Gemessen am %1$s</string>

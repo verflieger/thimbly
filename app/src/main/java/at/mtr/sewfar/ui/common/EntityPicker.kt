@@ -65,6 +65,8 @@ fun EntityPicker(
     /** IDs with a ✎ that calls [onEdit] (renaming a label, SPEC 3.2). */
     editable: Set<String> = emptySet(),
     onEdit: (String) -> Unit = {},
+    /** Shown while there is nothing to pick and nothing typed; says what the record is good for (SPEC 2). */
+    emptyText: String = stringResource(R.string.picker_empty),
 ) {
     var query by rememberSaveable { mutableStateOf("") }
     val matches = items.filter { SearchText.matches(query, listOfNotNull(it.title, it.subtitle)) }
@@ -118,7 +120,7 @@ fun EntityPicker(
                     if (matches.isEmpty() && query.isBlank()) {
                         item {
                             Text(
-                                stringResource(R.string.picker_empty),
+                                emptyText,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(16.dp),

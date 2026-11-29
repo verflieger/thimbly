@@ -35,7 +35,7 @@ class NavigationTest {
     fun libraryTabsAndBack() {
         compose.waitFor("No projects yet.")
         compose.onNodeWithTag("library").performClick()
-        compose.waitFor("No patterns yet.") // Patterns is the first tab
+        compose.waitFor("No patterns yet. Add a pattern") // Patterns is the first tab; empty lists explain (SPEC 2)
         compose.onNodeWithTag("tab-PEOPLE").performClick()
         compose.waitFor("No people yet.")
         compose.onNodeWithTag("tab-MACHINES").performClick()

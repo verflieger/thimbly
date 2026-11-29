@@ -40,6 +40,10 @@
     <string name="picker_choose_person">Choose person</string>
     <string name="picker_choose_pattern">Choose pattern</string>
     <string name="picker_empty">None yet – type a name above.</string>
+    <!-- Empty pickers say what the record is good for (SPEC 2). -->
+    <string name="picker_empty_pattern">No patterns yet – type a name above. A linked pattern shows every project you sewed from it.</string>
+    <string name="picker_empty_person">No people yet – type a name above. With their measurements, each project keeps the measurements it was sewn for.</string>
+    <string name="picker_empty_setup">No settings yet – type a name above, e.g. “Jersey hem”. Save stitch, tension and foot to set up the machine the same way next time.</string>
     <string name="pattern_new">New pattern</string>
     <string name="pattern_name">Name</string>
     <string name="pattern_designer">Designer</string>
@@ -49,6 +53,7 @@
     <string name="person_name">Name</string>
     <string name="person_deleted">Person deleted</string>
     <string name="action_add">Add</string>
+    <string name="project_add_details">Add details</string>
     <string name="action_delete">Delete</string>
     <string name="delete_confirm">Delete “%1$s”?</string>
     <string name="settings_track_time">Time tracking</string>
@@ -119,10 +124,10 @@
     <string name="library_title">Sewing room</string>
     <string name="machine_notes">Notes</string>
     <string name="machine_setups">Machine settings</string>
-    <string name="machines_empty">No machines yet.</string>
+    <string name="machines_empty">No machines yet. Add your machines and save the settings that worked (stitch, tension, foot) to reuse them in projects.</string>
     <string name="pattern_notes">Notes</string>
-    <string name="patterns_empty">No patterns yet.</string>
-    <string name="people_empty">No people yet.</string>
+    <string name="patterns_empty">No patterns yet. Add a pattern with a photo of its envelope; it shows every project sewn from it.</string>
+    <string name="people_empty">No people yet. Add the people you sew for with their measurements; each project keeps the measurements it was sewn for.</string>
     <string name="person_notes">Notes</string>
     <string name="measurements">Measurements</string>
     <string name="measured_on">Measured on %1$s</string>

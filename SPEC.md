@@ -48,6 +48,28 @@ screens, fields and tabs).
   pre-filled). From "+", the new record's page opens, where the remaining fields (notes …) are added; from a project's
   picker the new record is linked and the project stays open (a new setting opens for its values, §5.2). Every
   record is edited on its page, the same way everywhere.
+- **Empty states say what a record is good for (2026-11-29),** so new users learn what Thimbly remembers:
+  - Pickers on a project (when nothing exists yet; other pickers keep "None yet – type a name above." /
+    "Noch keine – tippe einen Namen ein."):
+    - Pattern: "No patterns yet – type a name above. A linked pattern shows every project you sewed from it." /
+      "Noch keine Schnittmuster – tippe einen Namen ein, um eins anzulegen. Ein verknüpftes Schnittmuster zeigt alle Projekte, die du
+      daraus genäht hast."
+    - Person: "No people yet – type a name above. With their measurements, each project keeps the measurements it was
+      sewn for." / "Noch keine Personen – tippe einen Namen ein, um eine anzulegen. Mit ihren Maßen behält jedes Projekt die Maße,
+      für die es genäht wurde."
+    - Machine setting: "No settings yet – type a name above, e.g. “Jersey hem”. Save stitch, tension and foot to set
+      up the machine the same way next time." / "Noch keine Einstellungen – tippe einen Namen ein, z. B.
+      „Jersey-Saum“, um eine anzulegen. Speichere Stich, Spannung und Fuß, um die Maschine nächstes Mal gleich einzustellen."
+  - Sewing room lists:
+    - Patterns: "No patterns yet. Add a pattern with a photo of its envelope; it shows every project sewn from it." /
+      "Noch keine Schnittmuster. Lege ein Schnittmuster mit einem Foto der Hülle an; es zeigt alle Projekte, die daraus
+      genäht wurden."
+    - People: "No people yet. Add the people you sew for with their measurements; each project keeps the measurements
+      it was sewn for." / "Noch keine Personen. Lege an, für wen du nähst, mit Maßen; jedes Projekt behält die Maße,
+      für die es genäht wurde."
+    - Machines: "No machines yet. Add your machines and save the settings that worked (stitch, tension, foot) to reuse
+      them in projects." / "Noch keine Maschinen. Lege deine Maschinen an und speichere Einstellungen, die gepasst haben
+      (Stich, Spannung, Fuß), um sie in Projekten wiederzuverwenden."
 - **Deleting** a record: always the trash icon in its page's top bar, which asks "Delete “<name>”?" (Cancel /
   Delete; 2026-11-29, the icon sits next to ✎ and a project went with one tap), followed by the Undo snackbar (§6).
   Photos (viewer), links, tags and time entries are removed where they are shown, with Undo only.
@@ -115,8 +137,9 @@ Above the sections, the cover photo (§3.5) fills the width at 4:3 (cropped) onc
 9. Started / finished dates; a tap opens the date picker (2026-11-29, e.g. for a project entered afterwards). It
    offers no day after today, no start after the finish and no finish before the start.
 
-Sections 4–8 show only once filled (2026-11-25): empty ones fold into one "Add" row of chips below them (pattern,
-size, fabric, person, machine setting, tag, notes), so a new project shows little more than status and photos. A filled
+Sections 4–8 show only once filled (2026-11-25): empty ones fold into one row of chips below them (pattern,
+size, fabric, person, machine setting, tag, notes), so a new project shows little more than status and photos. The row
+is headed "Add details" / "Details hinzufügen" (2026-11-29; before "Add", which read like optional extras). A filled
 section keeps its own add chip where more can be linked (patterns, settings, tags).
 
 Removing a link, the person, a tag or a time entry offers Undo.
