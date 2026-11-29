@@ -59,6 +59,9 @@ class TimeFlowTest {
         // A timer stopped after a long run (here: reported directly) asks on whatever screen is open.
         runBlocking { projects.longStops.emit(projects.observeTime(projectId).first().single()) }
         waitFor("Shirt – really 45 min?")
+        // Rotating the phone (activity recreated) keeps the question.
+        compose.activityRule.scenario.recreate()
+        waitFor("Shirt – really 45 min?")
         setDuration("0:30")
         waitFor("30 min")
     }

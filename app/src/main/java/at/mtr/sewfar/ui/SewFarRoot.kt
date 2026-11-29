@@ -11,14 +11,11 @@ import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -64,6 +61,7 @@ import at.mtr.sewfar.ui.settings.SettingsScreen
 import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -96,8 +94,20 @@ private fun NavHostController.popFrom(entry: NavBackStackEntry) {
     if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) popBackStack()
 }
 
-private class ShellViewModel : ViewModel() {
+private class ShellViewModel(container: AppContainer) : ViewModel() {
     val snackbarHost = SnackbarHostState()
+
+    /**
+     * SPEC 3.3: a timer that ran 4 h or more may have been forgotten; the question (entry, project name) is asked on
+     * whatever screen it was stopped. Held here, so rotating the phone doesn't drop it.
+     */
+    val longStop = MutableStateFlow<Pair<TimeEntryEntity, String>?>(null)
+
+    init {
+        viewModelScope.launch {
+            container.projects.longStops.collect { entry -> longStop.value = entry to container.projects.get(entry.projectId)?.name.orEmpty() }
+        }
+    }
 }
 
 /** App shell (SPEC 2): the project list is home; everything else opens on top of it. No bottom bar. */
@@ -105,7 +115,7 @@ private class ShellViewModel : ViewModel() {
 fun SewFarRoot(container: AppContainer) {
     val nav = rememberNavController()
     // Held by the activity's ViewModel, so an Undo bar survives rotation, dark mode and language changes.
-    val shell = viewModel { ShellViewModel() }
+    val shell = viewModel { ShellViewModel(container) }
     val snackbarHost = shell.snackbarHost
     val scope = shell.viewModelScope
     val undoLabel = stringResource(R.string.action_undo)
@@ -132,11 +142,7 @@ fun SewFarRoot(container: AppContainer) {
     // null until DataStore answers: no time controls flash up for people who switched them off.
     val trackTime = container.settings.trackTime.collectAsStateWithLifecycle(initialValue = null).value == true
 
-    // SPEC 3.3: a timer that ran 4 h or more may have been forgotten; ask on whatever screen it was stopped.
-    var longStop by remember { mutableStateOf<Pair<TimeEntryEntity, String>?>(null) }
-    LaunchedEffect(Unit) {
-        container.projects.longStops.collect { entry -> longStop = entry to container.projects.get(entry.projectId)?.name.orEmpty() }
-    }
+    val longStop by shell.longStop.collectAsStateWithLifecycle()
 
     CompositionLocalProvider(LocalMessages provides messages) {
         longStop?.let { (entry, name) -> key(entry.id) {
@@ -146,8 +152,8 @@ fun SewFarRoot(container: AppContainer) {
                 stringResource(R.string.action_save),
                 initialMinutes = minutes,
                 initialDate = Instant.ofEpochMilli(entry.startedAt).atZone(ZoneId.systemDefault()).toLocalDate(),
-                onSave = { date, m -> container.appScope.launch { container.projects.editTime(entry.id, date, m) }; longStop = null },
-                onDismiss = { longStop = null },
+                onSave = { date, m -> container.appScope.launch { container.projects.editTime(entry.id, date, m) }; shell.longStop.value = null },
+                onDismiss = { shell.longStop.value = null },
             )
         } }
         // Insets are 0 on purpose: each screen has its own Scaffold that handles them.
