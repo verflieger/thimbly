@@ -5,7 +5,7 @@ package at.mtr.sewfar.domain
  * Values of keys a type doesn't list (e.g. after changing the machine type) are kept but not shown.
  */
 object MachineTemplates {
-    val fields: Map<MachineType, List<String>> = mapOf(
+    private val fields: Map<MachineType, List<String>> = mapOf(
         MachineType.SEWING_MACHINE to listOf("stitch", "stitch_length", "stitch_width", "needle_tension", "foot", "needle"),
         MachineType.OVERLOCKER to listOf(
             "threads", "tension_left_needle", "tension_right_needle", "tension_upper_looper", "tension_lower_looper",
@@ -17,8 +17,6 @@ object MachineTemplates {
     )
 
     fun of(type: MachineType): List<String> = fields.getValue(type)
-
-    val allKeys: Set<String> get() = fields.values.flatten().toSet()
 }
 
 /** Time spent on a project (SPEC 3.3). */
