@@ -20,7 +20,6 @@ import at.mtr.sewfar.MainActivity
 import at.mtr.sewfar.SewFarApp
 import kotlinx.coroutines.runBlocking
 import org.junit.After
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -118,8 +117,10 @@ class ProjectFlowTest {
                 compose.onNodeWithTag("addTag").performScrollTo().performClick()
                 compose.onNodeWithTag("pick-Alteration").performClick()
                 compose.onNodeWithTag("pick-Gift").performClick() // several in one go
-                // Ticked labels move above the others (SPEC 3.2).
-                assertTrue(compose.onNodeWithTag("pick-Gift").getBoundsInRoot().top < compose.onNodeWithTag("pick-Costume").getBoundsInRoot().top)
+                // Ticked labels move above the others (SPEC 3.2), once the tick is back from the database.
+                compose.waitUntil(5_000) {
+                    compose.onNodeWithTag("pick-Gift").getBoundsInRoot().top < compose.onNodeWithTag("pick-Costume").getBoundsInRoot().top
+                }
                 compose.onNodeWithTag("pickerDone").performClick()
                 waitFor("Labels")
                 compose.onNodeWithText("Gift").assertExists()
@@ -229,6 +230,7 @@ class ProjectFlowTest {
         compose.onNodeWithTag("edit-size").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("122")
         compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("122") // the Size section appears and shifts the Add row; don't click while it moves
         compose.onNodeWithTag("edit-fabric").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("1,5 m jersey")
         compose.onNodeWithTag("dialogSave").performClick()
