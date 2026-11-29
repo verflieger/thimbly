@@ -12,8 +12,6 @@ order. Nothing here is decided in detail. Every addition must keep the project p
 
 ## Data safety (first; from the 2026-11-28 SPEC review, the app has real users now)
 
-- **Delete safety:** deleting a project (and a pattern with photos) is one tap, Undo shows for 6 s and the rows are
-  gone after 60 s. Add a confirmation for these, or a trash that keeps deleted records for 30 days.
 - **Phone transfer:** `allowBackup=false` also blocks Android's device-to-device transfer, so a new
   phone starts empty unless a backup was exported. Allow device-to-device transfer while keeping cloud backup off
   (`dataExtractionRules`, nothing goes to Google). Not needed for now (2026-11-28); the backup reminder (SPEC 8.2)

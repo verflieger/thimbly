@@ -49,6 +49,7 @@
     <string name="person_deleted">Person gelöscht</string>
     <string name="action_add">Hinzufügen</string>
     <string name="action_delete">Löschen</string>
+    <string name="delete_confirm">„%1$s“ löschen?</string>
     <string name="settings_track_time">Zeiterfassung</string>
     <string name="settings_track_time_summary">Stoppuhr und Zeiten bei den Projekten zeigen. Bereits erfasste Zeiten bleiben erhalten.</string>
     <string name="settings_photos">Fotos</string>

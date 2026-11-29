@@ -174,7 +174,8 @@ fun <T : Enum<T>> EditableChoice(
 }
 
 /**
- * Frame of a detail page (SPEC 2). Viewing: back, [title], edit (if [onEdit]) and delete. Editing: ✕ discards and
+ * Frame of a detail page (SPEC 2). Viewing: back, [title], edit (if [onEdit]) and delete, which asks first and then
+ * calls [onDelete]. Editing: ✕ discards and
  * Save saves; back saves when [dirty] (and does nothing while the form can't be saved, so nothing typed is lost).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -192,6 +193,19 @@ fun DetailScaffold(
     content: @Composable (PaddingValues) -> Unit,
 ) {
     BackHandler(enabled = editing) { if (!dirty) onCancel() else if (canSave) onSave() }
+    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
+    if (confirmingDelete) {
+        AlertDialog(
+            onDismissRequest = { confirmingDelete = false },
+            title = { Text(stringResource(R.string.delete_confirm, title)) },
+            confirmButton = {
+                TextButton(onClick = { confirmingDelete = false; onDelete() }, modifier = Modifier.testTag("confirmDelete")) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -216,7 +230,7 @@ fun DetailScaffold(
                                 Icon(Icons.Outlined.Edit, stringResource(R.string.action_edit))
                             }
                         }
-                        IconButton(onClick = onDelete, modifier = Modifier.testTag("delete")) {
+                        IconButton(onClick = { confirmingDelete = true }, modifier = Modifier.testTag("delete")) {
                             Icon(Icons.Outlined.Delete, stringResource(R.string.action_delete))
                         }
                     }

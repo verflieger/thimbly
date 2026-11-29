@@ -84,6 +84,11 @@ class ProjectFlowTest {
         compose.onNodeWithText("Hoodie").performClick()
         pageOpen() // the project page is open, not still sliding in
         compose.onNodeWithTag("delete").performClick()
+        compose.onNodeWithText("Delete “Hoodie”?").assertExists() // asks first (SPEC 2)
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithTag("status-DONE").assertExists() // still on the page
+        compose.onNodeWithTag("delete").performClick()
+        compose.onNodeWithTag("confirmDelete").performClick()
         waitFor("Project deleted")
         compose.onNodeWithText("Undo").performClick()
         waitFor("Hoodie")
@@ -96,6 +101,7 @@ class ProjectFlowTest {
         compose.onNodeWithTag("dialogSave").performClick()
         pageOpen()
         compose.onNodeWithTag("delete").performClick()
+        compose.onNodeWithTag("confirmDelete").performClick()
         waitFor("Project deleted")
 
         compose.activityRule.scenario.recreate()

@@ -93,6 +93,7 @@ class PurchaseFlowTest {
 
         compose.onNodeWithText("Shears").performClick()
         compose.onNodeWithTag("delete").performClick()
+        compose.onNodeWithTag("confirmDelete").performClick()
         waitFor("Purchase deleted")
         compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("total").assertTextEquals("€18.50") }.isSuccess }
         compose.onNodeWithText("Undo").performClick()

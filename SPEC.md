@@ -48,8 +48,9 @@ screens, fields and tabs).
   pre-filled). From "+", the new record's page opens, where the remaining fields (notes …) are added; from a project's
   picker the new record is linked and the project stays open (a new setting opens for its values, §5.2). Every
   record is edited on its page, the same way everywhere.
-- **Deleting** a record: always the trash icon in its page's top bar, followed by the Undo snackbar (§6). Photos
-  (viewer), links, tags and time entries are removed where they are shown, also with Undo.
+- **Deleting** a record: always the trash icon in its page's top bar, which asks "Delete “<name>”?" (Cancel /
+  Delete; 2026-11-29, the icon sits next to ✎ and a project went with one tap), followed by the Undo snackbar (§6).
+  Photos (viewer), links, tags and time entries are removed where they are shown, with Undo only.
 - **Editing (2026-11-24, one way everywhere since 2026-11-25):** texts are edited in a dialog with Save; state
   changes apply at once.
   - Texts (names, notes, size, fabric, a pattern's designer) are shown read-only. Tapping one or its ✎ opens a text
@@ -254,7 +255,8 @@ list of its settings with "+ New setting" (asks for the name, then opens the set
 
 ## 6. Delete and undo
 
-- Delete = soft delete with cascade; the snackbar offers Undo, which restores exactly the rows of that deletion.
+- Delete = soft delete with cascade; a record's page asks first (§2); the snackbar offers Undo, which restores
+  exactly the rows of that deletion.
   The Undo snackbar shows for 6 s (longer with an accessibility timeout, at most 50 s, before the purge); a new one
   replaces the one on screen instead of queueing behind it.
   A deletion never contains a running timer (§3.3), so Undo needs no further checks.

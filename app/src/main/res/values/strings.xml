@@ -50,6 +50,7 @@
     <string name="person_deleted">Person deleted</string>
     <string name="action_add">Add</string>
     <string name="action_delete">Delete</string>
+    <string name="delete_confirm">Delete “%1$s”?</string>
     <string name="settings_track_time">Time tracking</string>
     <string name="settings_track_time_summary">Show the timer and times on projects. Times already recorded are kept.</string>
     <string name="settings_photos">Photos</string>
