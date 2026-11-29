@@ -207,7 +207,8 @@ sewn with. Unchanged values store nothing.
 
 **(2026-11-28)** A log of what sewing costs ("what does my hobby roughly cost?"): fabric, notions, patterns, tools,
 machines. Not linked to projects. Shown as "Expenses" / "Ausgaben" since 2026-11-29 (before: "Purchases" /
-"Einkäufe"); one entry is "an expense" / "eine Ausgabe". Code, database (`purchase`) and backup keep the name purchase.
+"Einkäufe"); one entry is "an expense" / "eine Ausgabe", its name is asked as "What for?" / "Wofür?" and
+its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backup keep the name purchase.
 
 - A purchase has a name ("Jersey 2 m"), a price, a category, a date and notes (optional, 2026-11-28, schema 5).
   Categories are a fixed list: Fabric, Notions, Patterns, Tools, Machines, Other.

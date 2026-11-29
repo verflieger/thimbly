@@ -216,9 +216,9 @@
     <!-- Purchases (SPEC 4.3) -->
     <string name="library_purchases">Ausgaben</string>
     <string name="purchase_new">Neue Ausgabe</string>
-    <string name="purchase_name">Was hast du gekauft?</string>
+    <string name="purchase_name">Wofür?</string>
     <string name="purchase_name_hint">z. B. Jersey 2 m</string>
-    <string name="purchase_price">Preis</string>
+    <string name="purchase_price">Betrag</string>
     <string name="purchase_category">Kategorie</string>
     <string name="purchase_notes">Notizen</string>
     <string name="purchase_date">Datum</string>
