@@ -326,6 +326,10 @@ are rejected with their own message.
   (§8.1); the safety export holds the previous settings, so "Undo last restore" brings them back too.
 - **Automatic backup:** optional, weekly, into a folder the user picks once (`thimbly-auto-*.zip`, newest 5 kept,
   nothing else touched). Errors (e.g. folder gone) are shown in Settings with "Choose folder again".
+- **One backup job at a time (2026-11-29):** export, share, restore and the automatic backup never run at once (they
+  share temp files and the photo folders). Settings shows a progress bar and disables its buttons while one runs, also
+  after leaving and reopening Settings; the job finishes after leaving the screen and its result appears as a message.
+  A manual job started meanwhile waits for the running one; an automatic backup that meets one tries again shortly.
 - **Reminder (2026-11-28):** while the automatic backup is off and there are at least 3 projects, the home list
   starts with a card "Back up automatically? Your projects and photos are only on this phone." with three buttons:
   "Don't ask again", "Not now" (hides it for 30 days) and "Set up", which opens the folder picker directly; once a

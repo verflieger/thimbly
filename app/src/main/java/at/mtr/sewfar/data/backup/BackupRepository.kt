@@ -18,6 +18,8 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -65,6 +67,28 @@ class BackupRepository(
     private val photosNew get() = File(filesDir, "photos.new")
     private val photosOld get() = File(filesDir, "photos.old")
     private val swapMarker get() = File(filesDir, "photo-swap.marker")
+
+    private val running = MutableStateFlow(false)
+
+    /** True while a backup job runs ([exclusive]); Settings shows progress and disables its buttons (SPEC 8.2). */
+    val busy: StateFlow<Boolean> = running
+
+    /** A validated backup waiting for "Replace all data?"; here so the dialog survives rotating and leaving Settings. */
+    val pendingImport = MutableStateFlow<ImportPlan?>(null)
+
+    /**
+     * Runs [block] as the only backup job (export, share, restore, automatic backup), so two never share the temp
+     * files and photo folders. Returns false without running [block] while another job runs.
+     */
+    suspend fun exclusive(block: suspend () -> Unit): Boolean {
+        if (!running.compareAndSet(expect = false, update = true)) return false
+        try {
+            block()
+        } finally {
+            running.value = false
+        }
+        return true
+    }
 
     // ---- Export (SPEC 8.1) ----
 

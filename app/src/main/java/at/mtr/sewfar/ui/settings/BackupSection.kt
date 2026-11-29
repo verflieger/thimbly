@@ -15,12 +15,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -32,7 +29,6 @@ import at.mtr.sewfar.data.backup.AutoBackup
 import at.mtr.sewfar.data.backup.AutoBackupWorker
 import at.mtr.sewfar.data.backup.BackupException
 import at.mtr.sewfar.data.backup.BackupRepository
-import at.mtr.sewfar.data.backup.ImportPlan
 import at.mtr.sewfar.data.backup.SafBackupFolder
 import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.currentLocale
@@ -42,6 +38,7 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
@@ -52,6 +49,8 @@ private const val NoFolder = "\u0000none"
 @Composable
 fun BackupSection(container: AppContainer) {
     val context = LocalContext.current
+    // Jobs outlive the screen: they must not hold on to (or start activities from) a destroyed activity.
+    val appContext = context.applicationContext
     val messages = LocalMessages.current
     val scope = rememberCoroutineScope()
     val backup = container.backup
@@ -63,9 +62,10 @@ fun BackupSection(container: AppContainer) {
     val lastError by settings.lastAutoBackupError.collectAsStateWithLifecycle(initialValue = null)
     val errorFolderText = stringResource(R.string.auto_backup_error_folder)
     val errorFailedText = stringResource(R.string.auto_backup_error_failed)
-    var busy by remember { mutableStateOf(false) }
-    var plan by remember { mutableStateOf<ImportPlan?>(null) }
-    var safetyExists by remember { mutableStateOf(backup.safetyExport.exists()) }
+    // Held by the repository, so leaving Settings or rotating the phone doesn't hide a running job (SPEC 8.2).
+    val busy by backup.busy.collectAsStateWithLifecycle()
+    val plan by backup.pendingImport.collectAsStateWithLifecycle()
+    val safetyExists = remember(busy) { backup.safetyExport.exists() }
     val savedText = stringResource(R.string.backup_saved)
     val restoredText = stringResource(R.string.backup_restored)
     val failedText = stringResource(R.string.backup_failed)
@@ -76,20 +76,19 @@ fun BackupSection(container: AppContainer) {
     )
     val formatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(currentLocale)
 
-    /** Runs [block] in the app scope with a busy indicator; reports errors as a snackbar. */
+    /**
+     * Runs [block] as the backup job in the app scope (after one that is already running, e.g. the automatic backup)
+     * and reports its real outcome as a snackbar, also after leaving Settings.
+     */
     fun work(successText: String?, block: suspend () -> Unit) {
-        busy = true
-        scope.launch {
+        container.appScope.launch {
             try {
-                container.runInApp { block() }
+                while (!backup.exclusive(block)) backup.busy.first { !it }
                 successText?.let(messages::show)
             } catch (e: BackupException) {
                 messages.show(errorTexts[e.reason] ?: failedText)
             } catch (e: Exception) {
                 messages.show(failedText)
-            } finally {
-                busy = false
-                safetyExists = backup.safetyExport.exists()
             }
         }
     }
@@ -97,13 +96,13 @@ fun BackupSection(container: AppContainer) {
     fun fileName() = BackupRepository.fileName("thimbly-backup", LocalDateTime.now())
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
-        if (uri != null) work(savedText) { context.contentResolver.openOutputStream(uri)!!.use { backup.export(it) } }
+        if (uri != null) work(savedText) { appContext.contentResolver.openOutputStream(uri)!!.use { backup.export(it) } }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
-        if (uri != null) work(null) { plan = backup.prepareImport(context.contentResolver.openInputStream(uri)!!) }
+        if (uri != null) work(null) { backup.pendingImport.value = backup.prepareImport(appContext.contentResolver.openInputStream(uri)!!) }
     }
     val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
-        if (uri != null) scope.launch { if (!container.useAutoBackupFolder(uri)) messages.show(failedText) }
+        if (uri != null) container.appScope.launch { if (!container.useAutoBackupFolder(uri)) messages.show(failedText) }
     }
 
     Column {
@@ -115,7 +114,7 @@ fun BackupSection(container: AppContainer) {
         ListItem(
             headlineContent = { Text(stringResource(R.string.backup_share)) },
             modifier = Modifier.clickable(enabled = !busy) {
-                work(null) { shareFile(context, fileName(), "application/zip") { backup.export(it) } }
+                work(null) { shareFile(appContext, fileName(), "application/zip") { backup.export(it) } }
             },
         )
         ListItem(
@@ -126,7 +125,7 @@ fun BackupSection(container: AppContainer) {
             ListItem(
                 headlineContent = { Text(stringResource(R.string.backup_restore_safety)) },
                 supportingContent = { Text(stringResource(R.string.backup_restore_safety_summary)) },
-                modifier = Modifier.clickable(enabled = !busy) { work(null) { plan = backup.prepareSafetyRestore() } },
+                modifier = Modifier.clickable(enabled = !busy) { work(null) { backup.pendingImport.value = backup.prepareSafetyRestore() } },
             )
         }
         if (folderSetting != Loading) ListItem(
@@ -176,15 +175,15 @@ fun BackupSection(container: AppContainer) {
 
     plan?.let { p ->
         AlertDialog(
-            onDismissRequest = { plan = null },
+            onDismissRequest = { backup.pendingImport.value = null },
             title = { Text(stringResource(R.string.backup_confirm_title)) },
             text = {
                 Text(stringResource(R.string.backup_confirm_text, p.counts["project"] ?: 0, p.counts["pattern"] ?: 0, p.counts["person"] ?: 0, p.counts["photo"] ?: 0, p.counts["purchase"] ?: 0))
             },
             confirmButton = {
-                TextButton(onClick = { plan = null; work(restoredText) { backup.import(p) } }) { Text(stringResource(R.string.backup_replace)) }
+                TextButton(onClick = { backup.pendingImport.value = null; work(restoredText) { backup.import(p) } }) { Text(stringResource(R.string.backup_replace)) }
             },
-            dismissButton = { TextButton(onClick = { plan = null }) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = { TextButton(onClick = { backup.pendingImport.value = null }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }

@@ -364,6 +364,19 @@ class BackupTest {
     }
 
     @Test
+    fun onlyOneBackupJobRunsAtATime() = runTest {
+        val ran = backup.exclusive {
+            assertTrue(backup.busy.value)
+            assertFalse("a second job must not start while one runs", backup.exclusive {})
+        }
+        assertTrue(ran)
+        assertFalse(backup.busy.value)
+        // A failed job frees the slot too.
+        runCatching { backup.exclusive { throw IOException("disk full") } }
+        assertTrue(backup.exclusive {})
+    }
+
+    @Test
     fun failedAutoBackupLeavesNoPartialFile() = runTest {
         val folder = object : BackupFolder {
             val files = mutableListOf<String>()

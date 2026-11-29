@@ -120,7 +120,11 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         val settings = container.settings
         val folder = settings.autoBackupFolder.first() ?: return Result.success()
         return try {
-            AutoBackup(container.backup).run(SafBackupFolder(applicationContext, Uri.parse(folder)), LocalDateTime.now())
+            val ran = container.backup.exclusive {
+                AutoBackup(container.backup).run(SafBackupFolder(applicationContext, Uri.parse(folder)), LocalDateTime.now())
+            }
+            // A restore or manual backup is running: try again shortly (WorkManager's backoff) instead of skipping a week.
+            if (!ran) return Result.retry()
             settings.recordAutoBackup(success = true, error = null, at = container.time.nowMillis())
             Result.success()
         } catch (e: kotlinx.coroutines.CancellationException) {
