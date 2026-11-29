@@ -3,7 +3,6 @@ package at.mtr.sewfar.data.photos
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.util.LruCache
-import kotlin.math.max
 
 /** Decodes stored photos for display, subsampled to the requested size, with a small memory cache. */
 class PhotoLoader(private val files: PhotoFiles) {
@@ -19,8 +18,8 @@ class PhotoLoader(private val files: PhotoFiles) {
         if (!file.exists()) return null
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFile(file.path, bounds)
-        var sample = 1
-        while (max(bounds.outWidth, bounds.outHeight) / (sample * 2) >= minEdgePx) sample *= 2
+        // Also caps the decode at ImageProcessor's pixel limit, e.g. for an oversized photo from a restored backup.
+        val sample = ImageProcessor.sampleSize(bounds.outWidth, bounds.outHeight, minEdgePx)
         fun decode(s: Int) = BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = s })
         // A full-size fine photo is ~50 MB; with low memory the viewer shows it at half size instead of crashing.
         val bitmap = try { decode(sample) } catch (_: OutOfMemoryError) { decode(sample * 2) } ?: return null
