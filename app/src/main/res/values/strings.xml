@@ -106,6 +106,7 @@
     <string name="field_cutting_width">Cutting width</string>
     <string name="field_needles_used">Needles used</string>
     <string name="field_looper_tension">Looper tension</string>
+    <string name="field_looper_tension_lever">Looper tension lever</string>
     <string name="field_hoop">Hoop</string>
     <string name="field_stabilizer">Stabilizer</string>
     <string name="mtype_sewing_machine">Sewing machine</string>

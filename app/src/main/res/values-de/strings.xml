@@ -104,6 +104,7 @@
     <string name="field_cutting_width">Schnittbreite</string>
     <string name="field_needles_used">Verwendete Nadeln</string>
     <string name="field_looper_tension">Greiferspannung</string>
+    <string name="field_looper_tension_lever">Greiferspannungshebel</string>
     <string name="field_hoop">Stickrahmen</string>
     <string name="field_stabilizer">Stickvlies</string>
     <string name="mtype_sewing_machine">Nähmaschine</string>

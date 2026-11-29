@@ -68,6 +68,7 @@ fun fieldLabel(key: String): Int = when (key) {
     "cutting_width" -> R.string.field_cutting_width
     "needles_used" -> R.string.field_needles_used
     "looper_tension" -> R.string.field_looper_tension
+    "looper_tension_lever" -> R.string.field_looper_tension_lever
     "hoop" -> R.string.field_hoop
     "stabilizer" -> R.string.field_stabilizer
     else -> error("Unknown field $key")

@@ -266,7 +266,9 @@ list of its settings with "+ New setting" (asks for the name, then opens the set
   - sewing machine: stitch, stitch length, stitch width, needle tension, foot, needle
   - overlocker: threads, tension left/right needle, tension upper/lower looper, differential feed, stitch length,
     cutting width
-  - coverstitch: needles used, needle tension, looper tension, differential feed, stitch length
+  - coverstitch: needles used, needle tension, looper tension, looper tension lever, differential feed, stitch length
+    (the lever since 2026-11-29: "Looper tension lever" / "Greiferspannungshebel", free text like all values, for
+    two-position levers such as Janome CoverPro's SOFT/TIGHT or FINE/STD.)
   - embroidery: hoop, needle, stabilizer
   - other: none (notes only)
   Values are free text; a blank value is removed. Values of fields the current type doesn't list are kept, not shown.

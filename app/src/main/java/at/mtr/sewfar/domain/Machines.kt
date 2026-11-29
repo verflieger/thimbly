@@ -11,7 +11,9 @@ object MachineTemplates {
             "threads", "tension_left_needle", "tension_right_needle", "tension_upper_looper", "tension_lower_looper",
             "differential_feed", "stitch_length", "cutting_width",
         ),
-        MachineType.COVERSTITCH to listOf("needles_used", "needle_tension", "looper_tension", "differential_feed", "stitch_length"),
+        MachineType.COVERSTITCH to listOf(
+            "needles_used", "needle_tension", "looper_tension", "looper_tension_lever", "differential_feed", "stitch_length",
+        ),
         MachineType.EMBROIDERY to listOf("hoop", "needle", "stabilizer"),
         MachineType.OTHER to emptyList(),
     )
