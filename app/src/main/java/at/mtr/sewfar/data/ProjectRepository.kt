@@ -62,9 +62,12 @@ class ProjectRepository(private val db: SewFarDatabase, private val deleter: Sof
      * Changes the status (SPEC 3.2): In progress sets the start date if missing, Done sets the finish date if missing
      * and stops a running timer; leaving Done keeps the finish date for when the project is Done again.
      */
-    suspend fun setStatus(id: String, status: ProjectStatus) = db.withTransaction {
-        val current = dao.get(id) ?: return@withTransaction
-        if (current.status == status) return@withTransaction
+    suspend fun setStatus(id: String, status: ProjectStatus) = report(db.withTransaction { changeStatus(id, status) })
+
+    /** [setStatus] inside a transaction; returns the long stops to report once it has committed. */
+    private suspend fun changeStatus(id: String, status: ProjectStatus): List<TimeEntryEntity> {
+        val current = dao.get(id) ?: return emptyList()
+        if (current.status == status) return emptyList()
         val now = time.nowMillis()
         val today = time.today()
         dao.update(
@@ -77,7 +80,7 @@ class ProjectRepository(private val db: SewFarDatabase, private val deleter: Sof
                 updatedAt = now, lastActivityAt = now,
             ),
         )
-        if (status == ProjectStatus.DONE) stopTimer(id)
+        return if (status == ProjectStatus.DONE) stopRunning(id, now) else emptyList()
     }
 
     /**
@@ -86,7 +89,7 @@ class ProjectRepository(private val db: SewFarDatabase, private val deleter: Sof
      */
     suspend fun delete(id: String): DeletionToken? = db.withTransaction {
         // Stopped without the "is that right?" question: the project is going away.
-        dao.running().filter { it.projectId == id }.forEach { stop(it, time.nowMillis(), report = false) }
+        stopRunning(id, time.nowMillis())
         deleter.delete("project", id)
     }
 
@@ -205,27 +208,35 @@ class ProjectRepository(private val db: SewFarDatabase, private val deleter: Sof
      * Starts the timer. Only one timer runs at a time: a timer running on another project is stopped. A Planned
      * project becomes In progress.
      */
-    suspend fun startTimer(projectId: String) = db.withTransaction {
-        val now = time.nowMillis()
-        val running = dao.running()
-        if (running.any { it.projectId == projectId }) return@withTransaction
-        running.forEach { stop(it, now) }
-        dao.insertTime(TimeEntryEntity(Ids.random(), projectId, startedAt = now, createdAt = now, updatedAt = now))
-        dao.touch(projectId, now)
-        if (dao.get(projectId)?.status == ProjectStatus.PLANNED) setStatus(projectId, ProjectStatus.IN_PROGRESS)
-    }
+    suspend fun startTimer(projectId: String) = report(
+        db.withTransaction {
+            val now = time.nowMillis()
+            val running = dao.running()
+            if (running.any { it.projectId == projectId }) return@withTransaction emptyList()
+            val longStops = running.mapNotNull { stop(it, now) }
+            dao.insertTime(TimeEntryEntity(Ids.random(), projectId, startedAt = now, createdAt = now, updatedAt = now))
+            dao.touch(projectId, now)
+            if (dao.get(projectId)?.status == ProjectStatus.PLANNED) changeStatus(projectId, ProjectStatus.IN_PROGRESS)
+            longStops
+        },
+    )
 
-    suspend fun stopTimer(projectId: String) = db.withTransaction {
-        val now = time.nowMillis()
-        dao.running().filter { it.projectId == projectId }.forEach { stop(it, now) }
-    }
+    suspend fun stopTimer(projectId: String) = report(db.withTransaction { stopRunning(projectId, time.nowMillis()) })
 
-    private suspend fun stop(entry: TimeEntryEntity, now: Long, report: Boolean = true) {
+    /** Stops the running timer of [projectId], if any; returns it if it ran long (see [stop]). */
+    private suspend fun stopRunning(projectId: String, now: Long): List<TimeEntryEntity> =
+        dao.running().filter { it.projectId == projectId }.mapNotNull { stop(it, now) }
+
+    /** Stops [entry]; returns the stopped entry if it ran [LongTimerMillis] or more, for [report]. */
+    private suspend fun stop(entry: TimeEntryEntity, now: Long): TimeEntryEntity? {
         val stopped = entry.copy(endedAt = maxOf(now, entry.startedAt), updatedAt = now)
         dao.updateTime(stopped)
         dao.touch(entry.projectId, now)
-        if (report && now - entry.startedAt >= LongTimerMillis) longStops.tryEmit(stopped)
+        return stopped.takeIf { now - entry.startedAt >= LongTimerMillis }
     }
+
+    /** Asks about long stops only after their transaction committed, so the question never shows a rolled-back stop. */
+    private fun report(stops: List<TimeEntryEntity>) = stops.forEach { longStops.tryEmit(it) }
 
     /** Adds [minutes] worked on [date] (stored as starting at noon of that day). */
     suspend fun addTime(projectId: String, date: LocalDate, minutes: Int, zone: ZoneId = ZoneId.systemDefault()) = db.withTransaction {
