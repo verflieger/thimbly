@@ -26,7 +26,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -139,7 +138,7 @@ internal fun TimeDialog(
 ) {
     var text by rememberSaveable { mutableStateOf(initialMinutes?.let { "%d:%02d".format(it / 60, it % 60) }.orEmpty()) }
     var date by rememberSaveable { mutableStateOf(initialDate) }
-    var pickingDate by remember { mutableStateOf(false) }
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
     val minutes = Durations.parseMinutes(text)
     if (pickingDate) {
         DatePickDialog(date, onPick = { date = it; pickingDate = false }, onDismiss = { pickingDate = false })
@@ -159,7 +158,7 @@ internal fun TimeDialog(
                     isError = text.isNotBlank() && minutes == null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
                 )
-                OutlinedButton(onClick = { pickingDate = true }) { Text(date.format()) }
+                OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.testTag("timeDate")) { Text(date.format()) }
             }
         },
         confirmButton = {

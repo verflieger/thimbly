@@ -146,7 +146,7 @@ fun NewPurchaseDialog(
     var price by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(PurchaseCategory.FABRIC) }
     var date by rememberSaveable { mutableStateOf(today) }
-    var pickingDate by remember { mutableStateOf(false) }
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
     val cents = Money.parseCents(price)
     // Before the early return, so coming back from the date picker doesn't run it again.

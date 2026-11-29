@@ -43,6 +43,11 @@ class TimeFlowTest {
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("addTime")).fetchSemanticsNodes().isNotEmpty() }
 
         compose.onNodeWithTag("addTime").performClick()
+        // Rotating while the date picker is open keeps the picker; Cancel returns to the time dialog.
+        compose.onNodeWithTag("timeDate").performClick()
+        compose.activityRule.scenario.recreate()
+        waitFor("Select date")
+        compose.onNodeWithText("Cancel").performClick()
         setDuration("1:30")
         waitFor("1 h 30 min")
 
