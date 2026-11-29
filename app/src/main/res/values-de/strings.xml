@@ -104,7 +104,7 @@
     <string name="field_cutting_width">Schnittbreite</string>
     <string name="field_needles_used">Verwendete Nadeln</string>
     <string name="field_looper_tension">Greiferspannung</string>
-    <string name="field_looper_tension_lever">Greiferspannungshebel</string>
+    <string name="field_looper_tension_lever">Greifer&#173;spannungs&#173;hebel</string>
     <string name="field_hoop">Stickrahmen</string>
     <string name="field_stabilizer">Stickvlies</string>
     <string name="mtype_sewing_machine">Nähmaschine</string>
@@ -166,6 +166,7 @@
     <string name="setup_new">Neue Einstellung</string>
     <string name="setup_notes">Notizen</string>
     <string name="setup_title">Name</string>
+    <string name="setup_machine">Maschine</string>
     <string name="setup_untitled">Einstellung ohne Namen</string>
     <string name="time_edit">Zeit korrigieren</string>
     <string name="time_check_title">%1$s – wirklich %2$s?</string>

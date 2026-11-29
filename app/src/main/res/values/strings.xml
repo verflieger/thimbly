@@ -168,6 +168,7 @@
     <string name="setup_new">New setting</string>
     <string name="setup_notes">Notes</string>
     <string name="setup_title">Name</string>
+    <string name="setup_machine">Machine</string>
     <string name="setup_untitled">Untitled setting</string>
     <string name="time_edit">Edit time</string>
     <string name="time_check_title">%1$s – really %2$s?</string>

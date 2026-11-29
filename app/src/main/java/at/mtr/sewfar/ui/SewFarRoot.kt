@@ -75,8 +75,7 @@ import kotlinx.serialization.Serializable
 @Serializable data class PersonRoute(val id: String)
 @Serializable data class MachineRoute(val id: String)
 @Serializable data class PurchaseRoute(val id: String)
-/** [edit]: just created, so the form opens right away for the values. */
-@Serializable data class SetupRoute(val id: String, val edit: Boolean = false)
+@Serializable data class SetupRoute(val id: String)
 /** All photos of one owner, opened at [photoId] (SPEC 3.5). [ownerType] is a [PhotoOwner] name. */
 @Serializable data class PhotoViewerRoute(val ownerType: String, val ownerId: String, val photoId: String? = null)
 
@@ -189,7 +188,6 @@ fun SewFarRoot(container: AppContainer) {
                         onOpenPattern = { nav.navigate(PatternRoute(it)) },
                         onOpenPerson = { nav.navigate(PersonRoute(it)) },
                         onOpenSetup = { nav.navigate(SetupRoute(it)) },
-                        onOpenNewSetup = { nav.navigate(SetupRoute(it, edit = true)) },
                     )
                 }
                 composable<LibraryRoute> { entry ->
@@ -230,7 +228,7 @@ fun SewFarRoot(container: AppContainer) {
                     MachineScreen(
                         viewModel = viewModel { MachineViewModel(container, route.id) },
                         onBack = { nav.popFrom(entry) },
-                        onOpenSetup = { id, edit -> nav.navigate(SetupRoute(id, edit)) },
+                        onOpenSetup = { nav.navigate(SetupRoute(it)) },
                     )
                 }
                 composable<PurchaseRoute> { entry ->
@@ -240,7 +238,7 @@ fun SewFarRoot(container: AppContainer) {
                 composable<SetupRoute> { entry ->
                     val route = entry.toRoute<SetupRoute>()
                     SetupScreen(
-                        viewModel = viewModel { SetupViewModel(container, route.id) }, startEditing = route.edit,
+                        viewModel = viewModel { SetupViewModel(container, route.id) },
                         onBack = { nav.popFrom(entry) }, onOpenProject = openProject,
                         onOpenMachine = { nav.navigate(MachineRoute(it)) },
                     )

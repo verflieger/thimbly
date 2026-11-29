@@ -209,7 +209,6 @@ fun PurchaseScreen(viewModel: PurchaseViewModel, onBack: () -> Unit) {
     var editing by rememberSaveable { mutableStateOf<String?>(null) } // "price" or "date"
     RecordScreen(
         viewModel = viewModel,
-        startEditing = false,
         deletedText = stringResource(R.string.purchase_deleted),
         onBack = onBack,
         onOpenProject = {},

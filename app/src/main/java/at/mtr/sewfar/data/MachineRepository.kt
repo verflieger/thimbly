@@ -44,11 +44,15 @@ class MachineRepository(private val db: SewFarDatabase, private val deleter: Sof
     fun observeValues(setupId: String): Flow<List<SetupValueEntity>> = dao.observeValues(setupId)
     fun observeSetupProjects(setupId: String): Flow<List<ProjectRef>> = dao.observeProjects(setupId)
 
-    suspend fun createSetup(machineId: String, title: String = ""): String {
+    /** Creates a setting with its [values] by field key (SPEC 5.2, "New setting"); blank values are left out. */
+    suspend fun createSetup(machineId: String, title: String = "", values: Map<String, String> = emptyMap()): String = db.withTransaction {
         val id = Ids.random()
         val now = time.nowMillis()
         dao.insertSetup(SetupEntity(id, machineId, title.trim(), createdAt = now, updatedAt = now))
-        return id
+        values.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }.forEach { (key, value) ->
+            dao.insertValue(SetupValueEntity(Ids.random(), id, key, value, createdAt = now, updatedAt = now))
+        }
+        id
     }
 
     suspend fun editSetup(id: String, change: (SetupEntity) -> SetupEntity) = db.withTransaction {

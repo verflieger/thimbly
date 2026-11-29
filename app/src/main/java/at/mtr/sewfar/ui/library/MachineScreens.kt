@@ -3,12 +3,14 @@ package at.mtr.sewfar.ui.library
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
@@ -19,9 +21,9 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -47,18 +49,15 @@ import at.mtr.sewfar.ui.common.EditableText
 import at.mtr.sewfar.ui.common.FormField
 import at.mtr.sewfar.ui.common.ReadOnlyField
 import at.mtr.sewfar.ui.common.SectionLabel
-import at.mtr.sewfar.ui.common.TextDialog
 import at.mtr.sewfar.ui.common.fieldLabel
 import at.mtr.sewfar.ui.common.label
-import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 // ---- Machine (SPEC 5.1) ----
 
@@ -73,16 +72,19 @@ class MachineViewModel(container: AppContainer, private val id: String) : Record
 
     fun rename(name: String) = write { repo.edit(id) { it.copy(name = name) } }
     fun setNotes(text: String) = write { repo.edit(id) { it.copy(notes = text) } }
-    suspend fun createSetup(title: String): String = container.runInApp { repo.createSetup(id, title) }
+    fun createSetup(title: String, values: Map<String, String>) = write { repo.createSetup(id, title, values) }
+
+    /** The open "New setting" dialog; here so it survives rotating the phone. */
+    val newSetup = MutableStateFlow<SetupDraft?>(null)
 }
 
 @Composable
-fun MachineScreen(viewModel: MachineViewModel, onBack: () -> Unit, onOpenSetup: (String, Boolean) -> Unit) {
+fun MachineScreen(viewModel: MachineViewModel, onBack: () -> Unit, onOpenSetup: (String) -> Unit) {
     val setups by viewModel.setups.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
-    var naming by rememberSaveable { mutableStateOf(false) }
+    val newSetup by viewModel.newSetup.collectAsStateWithLifecycle()
+    val machine = viewModel.state.collectAsStateWithLifecycle().value?.value
     RecordScreen(
-        viewModel, startEditing = false, stringResource(R.string.machine_deleted), onBack, onOpenProject = {},
+        viewModel, stringResource(R.string.machine_deleted), onBack, onOpenProject = {},
         titleOf = { it.name }, nameOf = { it.name }, nameLabel = stringResource(R.string.machine_name), onRename = viewModel::rename,
     ) { machine, _ ->
         // A machine never changes kind: the type is picked when it is created (SPEC 5.1).
@@ -94,25 +96,24 @@ fun MachineScreen(viewModel: MachineViewModel, onBack: () -> Unit, onOpenSetup: 
                 ListItem(
                     headlineContent = { Text(setup.title.ifBlank { stringResource(R.string.setup_untitled) }) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                    modifier = Modifier.clickable { onOpenSetup(setup.id, false) },
+                    modifier = Modifier.clickable { onOpenSetup(setup.id) },
                 )
             }
             AssistChip(
-                onClick = { naming = true },
+                onClick = { viewModel.newSetup.value = SetupDraft("") },
                 label = { Text(stringResource(R.string.setup_new)) },
                 leadingIcon = { Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)) },
                 modifier = Modifier.testTag("newSetup"),
             )
         }
     }
-    if (naming) {
-        TextDialog(
-            stringResource(R.string.setup_new), stringResource(R.string.setup_title), backSaves = false,
-            onSave = { title ->
-                naming = false
-                scope.launch { val id = viewModel.createSetup(title); withContext(Dispatchers.Main) { onOpenSetup(id, true) } }
-            },
-            onDismiss = { naming = false },
+    val draft = newSetup
+    val fixed = machine
+    if (draft != null && fixed != null) {
+        NewSetupDialog(
+            draft, { viewModel.newSetup.value = it }, machines = listOf(fixed), fixed = fixed, onNewMachine = {},
+            onSave = { title, _, values -> viewModel.newSetup.value = null; viewModel.createSetup(title, values) },
+            onDismiss = { viewModel.newSetup.value = null },
         )
     }
 }
@@ -144,13 +145,12 @@ private const val ValuePrefix = "v:"
 @Composable
 fun SetupScreen(
     viewModel: SetupViewModel,
-    startEditing: Boolean,
     onBack: () -> Unit,
     onOpenProject: (String) -> Unit,
     onOpenMachine: (String) -> Unit,
 ) {
     RecordScreen(
-        viewModel, startEditing, stringResource(R.string.setup_deleted), onBack, onOpenProject,
+        viewModel, stringResource(R.string.setup_deleted), onBack, onOpenProject,
         titleOf = { it.setup.title.ifBlank { stringResource(R.string.setup_untitled) } },
         nameOf = { it.setup.title }, nameLabel = stringResource(R.string.setup_title), onRename = viewModel::rename,
         fieldsOf = { d ->
@@ -158,19 +158,8 @@ fun SetupScreen(
         },
         onSave = viewModel::saveValues,
         edit = { detail, d, set ->
-            // The fields of the machine's type, two per row: most values are short numbers.
-            detail.machine?.let { MachineTemplates.of(it.type) }.orEmpty().filter { "$ValuePrefix$it" in d }
-                .chunked(2).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { key ->
-                            FormField(
-                                d.getValue("$ValuePrefix$key"), { set("$ValuePrefix$key", it) }, stringResource(fieldLabel(key)),
-                                Modifier.weight(1f), tag = "field-$key",
-                            )
-                        }
-                        if (row.size == 1) Spacer(Modifier.weight(1f))
-                    }
-                }
+            val keys = detail.machine?.let { MachineTemplates.of(it.type) }.orEmpty().filter { "$ValuePrefix$it" in d }
+            SetupFields(keys, { d.getValue("$ValuePrefix$it") }) { key, value -> set("$ValuePrefix$key", value) }
         },
     ) { detail, openForm ->
         val machine = detail.machine
@@ -178,7 +167,7 @@ fun SetupScreen(
             // The type belongs to the machine (it decides the fields here) and is changed on the machine page.
             AssistChip(
                 onClick = { onOpenMachine(machine.id) },
-                label = { Text("${machine.name.ifBlank { stringResource(R.string.untitled) }} · ${stringResource(machine.type.label)}") },
+                label = { Text(machineLabel(machine.name, machine.type)) },
                 modifier = Modifier.testTag("setupMachine"),
             )
             val keys = MachineTemplates.of(machine.type)
@@ -188,7 +177,7 @@ fun SetupScreen(
                     val filled = keys.filter { !detail.values[it].isNullOrBlank() }
                     if (filled.isEmpty()) Text(stringResource(R.string.setup_no_values), color = MaterialTheme.colorScheme.onSurfaceVariant)
                     filled.chunked(2).forEach { row ->
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
                             row.forEach { key ->
                                 Column(Modifier.weight(1f)) { ReadOnlyField(stringResource(fieldLabel(key)), detail.values.getValue(key)) }
                             }
@@ -201,6 +190,94 @@ fun SetupScreen(
         EditableText(stringResource(R.string.setup_notes), detail.setup.notes, "notes", onSave = viewModel::setNotes)
     }
 }
+
+/** The value fields of a setting for [keys], two per row: most values are short numbers (SPEC 5.2). */
+@Composable
+private fun SetupFields(keys: List<String>, valueOf: (String) -> String, onChange: (key: String, value: String) -> Unit) {
+    keys.chunked(2).forEach { row ->
+        // Bottom-aligned: a label that wraps (long German ones) doesn't push its field out of line.
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
+            row.forEach { key ->
+                FormField(valueOf(key), { onChange(key, it) }, stringResource(fieldLabel(key)), Modifier.weight(1f), tag = "field-$key")
+            }
+            if (row.size == 1) Spacer(Modifier.weight(1f))
+        }
+    }
+}
+
+/**
+ * What the "New setting" dialog holds (SPEC 5.2), kept by its caller so it survives the trip to "New machine":
+ * [machineId] is the chosen machine; null with a [newMachine] means that one, which is created only on Save. [values]
+ * by field key, kept across machine switches.
+ */
+data class SetupDraft(
+    val title: String,
+    val machineId: String? = null,
+    val newMachine: Pair<String, MachineType>? = null,
+    val values: Map<String, String> = emptyMap(),
+)
+
+/**
+ * "New setting" (SPEC 5.2): name, machine and the values of its type in one dialog. [fixed]: created on that machine's
+ * page, shown as a line instead of chips. [onSave] gets the name, the draft and the shown, non-blank values.
+ */
+@Composable
+fun NewSetupDialog(
+    draft: SetupDraft,
+    onChange: (SetupDraft) -> Unit,
+    machines: List<MachineEntity>,
+    fixed: MachineEntity? = null,
+    onNewMachine: () -> Unit,
+    onSave: (title: String, draft: SetupDraft, values: Map<String, String>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val type = fixed?.type
+        ?: draft.newMachine?.second?.takeIf { draft.machineId == null }
+        ?: machines.firstOrNull { it.id == draft.machineId }?.type
+    val keys = type?.let(MachineTemplates::of).orEmpty()
+    val focus = remember { FocusRequester() }
+    FormDialog(
+        stringResource(R.string.setup_new),
+        canSave = draft.title.isNotBlank() && type != null,
+        onSave = { onSave(draft.title.trim(), draft, draft.values.filterKeys { it in keys }) },
+        onDismiss = onDismiss,
+    ) {
+        LabeledTextField(
+            draft.title, { onChange(draft.copy(title = it)) }, stringResource(R.string.setup_title),
+            fieldModifier = Modifier.focusRequester(focus).testTag("dialogText"),
+        )
+        if (fixed != null) {
+            ReadOnlyField(stringResource(R.string.setup_machine), machineLabel(fixed.name, fixed.type))
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SectionLabel(stringResource(R.string.picker_choose_machine))
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    machines.forEach { m ->
+                        FilterChip(
+                            selected = draft.machineId == m.id, onClick = { onChange(draft.copy(machineId = m.id)) },
+                            label = { Text(m.name.ifBlank { stringResource(R.string.untitled) }) }, modifier = Modifier.testTag("machine-${m.id}"),
+                        )
+                    }
+                    draft.newMachine?.let { (name, _) ->
+                        FilterChip(
+                            selected = draft.machineId == null, onClick = { onChange(draft.copy(machineId = null)) },
+                            label = { Text(name.ifBlank { stringResource(R.string.untitled) }) }, modifier = Modifier.testTag("machine-new"),
+                        )
+                    }
+                    AssistChip(
+                        onClick = onNewMachine, label = { Text(stringResource(R.string.machine_new)) },
+                        leadingIcon = { Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)) }, modifier = Modifier.testTag("newMachine"),
+                    )
+                }
+            }
+        }
+        SetupFields(keys, { draft.values[it].orEmpty() }) { key, value -> onChange(draft.copy(values = draft.values + (key to value))) }
+    }
+    LaunchedEffect(Unit) { if (draft.title.isBlank()) runCatching { focus.requestFocus() } }
+}
+
+@Composable
+private fun machineLabel(name: String, type: MachineType) = "${name.ifBlank { stringResource(R.string.untitled) }} · ${stringResource(type.label)}"
 
 /** "New machine" (SPEC 2, 5.1): name and type in one dialog; the type decides the setting fields and is fixed. */
 @Composable

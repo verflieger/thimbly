@@ -60,6 +60,8 @@ import at.mtr.sewfar.ui.common.DatePickDialog
 import at.mtr.sewfar.ui.common.DetailScaffold
 import at.mtr.sewfar.ui.library.NewMachineDialog
 import at.mtr.sewfar.ui.library.NewPatternDialog
+import at.mtr.sewfar.ui.library.NewSetupDialog
+import at.mtr.sewfar.ui.library.SetupDraft
 import at.mtr.sewfar.ui.common.EditHeader
 import at.mtr.sewfar.ui.common.EntityPicker
 import at.mtr.sewfar.ui.common.LocalMessages
@@ -85,10 +87,10 @@ private sealed interface Picking {
     data class Tag(val atOpen: List<String>) : Picking
     /** Renaming label [name] on every project, then back to the picker [back]. */
     data class RenameTag(val name: String, val back: Tag) : Picking
-    /** A new setup named [title] needs a machine. */
-    data class SetupMachine(val title: String) : Picking
-    /** "New machine" dialog for setup [title], with the typed [machineName] filled in (SPEC 5.2). */
-    data class MachineKind(val title: String, val machineName: String) : Picking
+    /** The "New setting" dialog (SPEC 5.2). */
+    data class NewSetup(val draft: SetupDraft) : Picking
+    /** "New machine" opened from the "New setting" dialog; back to it with [draft] after (SPEC 5.2). */
+    data class SetupNewMachine(val draft: SetupDraft) : Picking
     /** "New pattern" dialog with the typed [name] filled in (SPEC 4.1). */
     data class NewPattern(val name: String) : Picking
     data object Rename : Picking
@@ -111,8 +113,6 @@ fun ProjectDetailScreen(
     onOpenPattern: (String) -> Unit,
     onOpenPerson: (String) -> Unit,
     onOpenSetup: (String) -> Unit,
-    /** A setting just created here: opens with its form for the values. */
-    onOpenNewSetup: (String) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val choices by viewModel.choices.collectAsStateWithLifecycle()
@@ -322,18 +322,8 @@ fun ProjectDetailScreen(
                 title = stringResource(R.string.picker_choose_setup),
                 items = choices.setups.filter { it.id !in linked }.map { PickerItem(it.id, setupLabel(it.title, ""), it.machineName) },
                 onPick = { id -> id?.let(viewModel::addSetup); picking = null },
-                onCreate = { title ->
-                    val only = choices.machines.singleOrNull()
-                    if (only != null) {
-                        picking = null
-                        scope.launch {
-                            val id = viewModel.createSetup(title, only.id)
-                            withContext(Dispatchers.Main) { onOpenNewSetup(id) }
-                        }
-                    } else {
-                        picking = Picking.SetupMachine(title)
-                    }
-                },
+                // Preselected only when there is exactly one machine; it stays visible and changeable (SPEC 5.2).
+                onCreate = { title -> picking = Picking.NewSetup(SetupDraft(title, machineId = choices.machines.singleOrNull()?.id)) },
                 onDismiss = { picking = null },
                 // The same name may exist on another machine, so "New setting" is always offered.
                 existingNames = emptyList(),
@@ -341,29 +331,20 @@ fun ProjectDetailScreen(
                 emptyText = stringResource(if (choices.setups.isEmpty()) R.string.picker_empty_setup else R.string.picker_empty),
             )
         }
-        is Picking.SetupMachine -> EntityPicker(
-            title = stringResource(R.string.picker_choose_machine),
-            items = choices.machines.map { PickerItem(it.id, it.name) },
-            onPick = { machineId ->
+        is Picking.NewSetup -> NewSetupDialog(
+            p.draft, { picking = Picking.NewSetup(it) }, machines = choices.machines,
+            onNewMachine = { picking = Picking.SetupNewMachine(p.draft) },
+            onSave = { title, draft, values ->
+                val pending = draft.newMachine?.takeIf { draft.machineId == null }
+                viewModel.createSetup(title, draft.machineId, pending?.first, pending?.second, values)
                 picking = null
-                if (machineId != null) scope.launch {
-                    val id = viewModel.createSetup(p.title, machineId)
-                    withContext(Dispatchers.Main) { onOpenNewSetup(id) }
-                }
             },
-            onCreate = { machineName -> picking = Picking.MachineKind(p.title, machineName) },
             onDismiss = { picking = null },
         )
-        is Picking.MachineKind -> NewMachineDialog(
-            initialName = p.machineName,
-            onSave = { name, type ->
-                picking = null
-                scope.launch {
-                    val id = viewModel.createSetup(p.title, null, name, type)
-                    withContext(Dispatchers.Main) { onOpenNewSetup(id) }
-                }
-            },
-            onDismiss = { picking = null },
+        is Picking.SetupNewMachine -> NewMachineDialog(
+            // The machine is created with the setting, so cancelling the setting leaves none behind (SPEC 5.2).
+            onSave = { name, type -> picking = Picking.NewSetup(p.draft.copy(machineId = null, newMachine = name to type)) },
+            onDismiss = { picking = Picking.NewSetup(p.draft) },
         )
         is Picking.NewPattern -> NewPatternDialog(
             initialName = p.name,

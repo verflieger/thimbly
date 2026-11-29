@@ -56,6 +56,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import at.mtr.sewfar.R
@@ -71,7 +72,9 @@ fun EmptyState(text: String, padding: PaddingValues) {
 
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {
-    Text(text, style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.primary, modifier = modifier)
+    // Hyphenated: long German labels ("Greiferspannungshebel") in a half-width field break at a syllable, not anywhere;
+    // a word it splits badly gets soft hyphens (&#173;) in strings.xml.
+    Text(text, style = MaterialTheme.typography.labelLarge.copy(hyphens = Hyphens.Auto), color = MaterialTheme.colorScheme.primary, modifier = modifier)
 }
 
 /** A section label with an ✎ button; the button's tag is `edit-<tag>`. */

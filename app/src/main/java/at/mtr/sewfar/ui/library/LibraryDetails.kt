@@ -100,12 +100,11 @@ abstract class RecordViewModel<T : Any>(protected val container: AppContainer) :
  * Frame of a library detail page (SPEC 2): [view] shows the record read-only; its texts are edited in dialogs and
  * state changes (photos, type) apply at once. ✎ in the top bar renames ([nameOf], [onRename]). Records with a group of
  * values (measurements, setting values) also have a form over a draft of [fieldsOf]: [view] opens it with `openForm`,
- * [onSave] stores it. [startEditing] opens the form right away (a setting just created to be filled in).
+ * [onSave] stores it.
  */
 @Composable
 fun <T : Any> RecordScreen(
     viewModel: RecordViewModel<T>,
-    startEditing: Boolean,
     deletedText: String,
     onBack: () -> Unit,
     onOpenProject: (String) -> Unit,
@@ -126,16 +125,8 @@ fun <T : Any> RecordScreen(
     val scope = rememberCoroutineScope()
     var draft by rememberSaveable { mutableStateOf<HashMap<String, String>?>(null) }
     var renaming by rememberSaveable { mutableStateOf(false) }
-    var autoEditDone by rememberSaveable { mutableStateOf(false) }
-    // The form opened by itself for a record just created: cancelling it leaves the page too.
-    var autoOpened by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(loaded) { if (loaded != null && loaded?.value == null) onBack() }
     val record = loaded?.value ?: return
-    if (startEditing && !autoEditDone) {
-        autoEditDone = true
-        autoOpened = true
-        draft = HashMap(fieldsOf(record))
-    }
     val current = draft
     // Fields that appear while editing (a setting's machine type changed) join the draft; typed values stay.
     val fresh = fieldsOf(record)
@@ -154,8 +145,8 @@ fun <T : Any> RecordScreen(
         editing = current != null,
         dirty = current != null && current != fieldsOf(record),
         canSave = current?.let(valid) ?: true,
-        onSave = { current?.let(onSave); draft = null; autoOpened = false },
-        onCancel = { draft = null; if (autoOpened) onBack() },
+        onSave = { current?.let(onSave); draft = null },
+        onCancel = { draft = null },
     ) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
@@ -164,7 +155,7 @@ fun <T : Any> RecordScreen(
             if (current != null) {
                 edit(record, current) { key, value -> draft = HashMap(current).apply { put(key, value) } }
             } else {
-                view(record) { autoOpened = false; draft = HashMap(fieldsOf(record)) }
+                view(record) { draft = HashMap(fieldsOf(record)) }
                 if (projects.isNotEmpty()) {
                     Column {
                         SectionLabel(stringResource(R.string.used_in))
@@ -241,7 +232,7 @@ fun PatternScreen(
     val projectPhotos by viewModel.projectPhotos.collectAsStateWithLifecycle()
     val coverId by viewModel.coverPhotoId.collectAsStateWithLifecycle()
     RecordScreen(
-        viewModel, startEditing = false, stringResource(R.string.pattern_deleted), onBack, onOpenProject,
+        viewModel, stringResource(R.string.pattern_deleted), onBack, onOpenProject,
         titleOf = { it.name }, nameOf = { it.name }, nameLabel = stringResource(R.string.pattern_name), onRename = viewModel::rename,
     ) { pattern, _ ->
         EditableChoice(
@@ -286,7 +277,7 @@ private const val MeasurePrefix = "m:"
 @Composable
 fun PersonScreen(viewModel: PersonViewModel, onBack: () -> Unit, onOpenProject: (String) -> Unit) {
     RecordScreen(
-        viewModel, startEditing = false, stringResource(R.string.person_deleted), onBack, onOpenProject,
+        viewModel, stringResource(R.string.person_deleted), onBack, onOpenProject,
         titleOf = { it.person.name }, nameOf = { it.person.name }, nameLabel = stringResource(R.string.person_name),
         onRename = viewModel::rename,
         fieldsOf = { d -> MeasurementFields.associate { "$MeasurePrefix$it" to (d.measurements?.valuesCm?.get(it)?.let(::formatCm) ?: "") } },

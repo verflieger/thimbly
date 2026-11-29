@@ -58,7 +58,12 @@ class ProjectPageTest {
     @Test
     fun createSetupOnANewMachineCreatesMachineSettingAndLink() = runTest {
         val project = t.projects.create("Shirt")
-        val setup = t.projectPage.createSetup(project, "Jersey seam", machineId = null, newMachineName = "Overlock", newMachineType = MachineType.OVERLOCKER)
+        val setup = t.projectPage.createSetup(
+            project, "Jersey seam", machineId = null, newMachineName = "Overlock", newMachineType = MachineType.OVERLOCKER,
+            values = mapOf("differential_feed" to " 1.3 ", "threads" to " "),
+        )
+        // Values come with the setting (SPEC 5.2): trimmed, blank ones left out.
+        assertEquals(mapOf("differential_feed" to "1.3"), t.machines.observeValues(setup).first().associate { it.key to it.value })
 
         assertEquals(MachineType.OVERLOCKER, t.machines.observeAll().first().single().type)
         val linked = state(project).setups.single()

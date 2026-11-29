@@ -42,12 +42,13 @@ screens, fields and tabs).
   machines, settings and people can also be created right from a project, so for them the Sewing room is only needed to
   edit or delete them; expenses live only in the Sewing room.
 - **Creating (one rule since 2026-11-28):** "+" (and "Create “…”" in a picker) opens one "New …" dialog with the
-  record's most important fields; only some of them are required, and Save waits for those. Today: projects, people
-  and settings: the name (required); pattern: name (required) and type (optional chips); machine: name and type (both
-  required, the type never changes); purchase: name, price, category and date (all required, category and date
+  record's most important fields; only some of them are required, and Save waits for those. Today: projects and
+  people: the name (required); pattern: name (required) and type (optional chips); machine: name and type (both
+  required, the type never changes); setting: name and machine (required) and the values of the machine's type
+  (optional; 2026-11-29, §5.2); purchase: name, price, category and date (all required, category and date
   pre-filled). From "+", the new record's page opens, where the remaining fields (notes …) are added; from a project's
-  picker the new record is linked and the project stays open (a new setting opens for its values, §5.2). Every
-  record is edited on its page, the same way everywhere.
+  picker the new record is linked and the project stays open; a setting created on its machine's page leaves that
+  page open. Every record is edited on its page, the same way everywhere.
 - **Empty states say what a record is good for (2026-11-29),** so new users learn what Thimbly remembers:
   - Pickers on a project (when nothing exists yet; other pickers keep "None yet – type a name above." /
     "Noch keine – tippe einen Namen ein."):
@@ -88,7 +89,7 @@ screens, fields and tabs).
     keep their size when focused. Search fields have only a placeholder.
 - Pickers (pattern, person, machine setting, machine, tag) have a search field and a "Create “…”" row that creates the
   item from the typed name, or opens its "New …" dialog (§2) with the name filled in when it has more fields (pattern,
-  machine). A tap picks and closes; the tag picker picks several (checkboxes, Done).
+  machine, machine setting). A tap picks and closes; the tag picker picks several (checkboxes, Done).
 - Back: the system back gesture or the arrow in the top bar.
 
 ## 3. Projects
@@ -256,7 +257,8 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
 Name, type (sewing machine, overlocker, coverstitch, embroidery, other; chosen with chips in the "New machine" dialog
 next to the name, none preselected, Save is disabled until one is picked; shown read-only after: a machine never
 changes kind), notes, and the
-list of its settings with "+ New setting" (asks for the name, then opens the setting's values form). Deleting a machine deletes its settings and their project links (with Undo).
+list of its settings with "+ New setting" (opens the "New setting" dialog for this machine, §5.2; the machine page
+stays open). Deleting a machine deletes its settings and their project links (with Undo).
 
 ### 5.2 Machine settings ("setups")
 
@@ -275,10 +277,22 @@ list of its settings with "+ New setting" (asks for the name, then opens the set
 - The setting page shows its machine as "Name · Type" (tap opens the machine). The type belongs to the machine and is
   changed only on the machine page.
 - Plus notes and "Used in".
-- From a project: "+ Machine setting" → pick a setting, or type a name and "New setting “…”". With exactly one
-  machine it is used directly; otherwise a machine picker follows (with "Create “…”" for a new machine, which opens the
-  "New machine" dialog with the typed name filled in, §5.1). The new setting is linked and its page opens with
-  the values form.
+- **"New setting" dialog (2026-11-29; before, the name was asked alone, the machine silently taken when there was
+  only one, and the values filled in on a second screen):** name, machine and the values in one dialog.
+  - Name (required). From a project's picker ("+ Machine setting" → type a name → "New setting “…”") it is filled in;
+    from the machine page it is empty and focused.
+  - Machine (required), "Which machine?": chips of all machines plus "+ New machine"; preselected only when there is
+    exactly one machine, none otherwise. From the machine page the machine is fixed and shown as a line
+    ("Machine: CoverPro · Coverstitch") instead of chips.
+  - "+ New machine" opens the "New machine" dialog (§5.1, name empty) in place of this one; its Save returns with the
+    new machine as a selected chip, Cancel returns unchanged. The machine is created only when the setting is saved,
+    so cancelling the setting leaves no machine behind.
+  - Below, the fields of the chosen machine's type, two per row as in the values form (none for type "other").
+    Switching the machine keeps what was typed per field (fields both types have keep their value; the others come
+    back when switching back); Save stores only the shown, non-blank values.
+  - Save waits for the name and a machine; values are optional. Cancel and back discard everything.
+  - After Save the dialog closes and you stay where you were: on a project the setting is linked; on the machine page
+    it appears in its list. Values are changed later in the setting's values form (unchanged).
 
 ## 6. Delete and undo
 

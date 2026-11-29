@@ -19,6 +19,9 @@ import androidx.test.espresso.Espresso
 import at.mtr.sewfar.MainActivity
 import at.mtr.sewfar.SewFarApp
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import kotlinx.coroutines.flow.first
+import at.mtr.sewfar.domain.MachineType
 import org.junit.After
 import org.junit.Rule
 import org.junit.Test
@@ -59,22 +62,24 @@ class ProjectFlowTest {
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("Raglan · T-shirt")
 
-        // A machine setting with a new machine, straight from the project; its form opens for the values.
+        // A machine setting with a new machine and its values in one dialog, straight from the project (SPEC 5.2).
         compose.onNodeWithTag("addSetup").performScrollTo().performClick()
         compose.onNodeWithTag("pickerSearch").performTextInput("Jersey seam")
         compose.onNodeWithText("New setting “Jersey seam”").performClick()
-        compose.onNodeWithTag("pickerSearch").performTextInput("Overlock")
-        compose.onNodeWithText("Create “Overlock”").performClick()
-        compose.onNodeWithTag("dialogText").assertTextEquals("Overlock") // the New machine dialog has the name filled in
+        compose.onNodeWithTag("dialogText").assertTextEquals("Jersey seam") // the New setting dialog has the name filled in
+        compose.onNodeWithTag("dialogSave").assertIsNotEnabled() // no machine yet
+        compose.onNodeWithTag("newMachine").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Overlock")
         compose.onNodeWithTag("type-OVERLOCKER").performClick()
         compose.onNodeWithTag("dialogSave").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("field-differential_feed").fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("field-differential_feed").performTextInput("1.3")
-        compose.onNodeWithTag("save").performClick()
-        waitFor("Overlock · Overlocker") // view mode: machine chip with its type
+        compose.onNodeWithTag("field-differential_feed").performScrollTo().performTextInput("1.3") // back, the overlocker's fields
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("Jersey seam · Overlock") // linked; the project stays open
+        compose.onNodeWithText("Jersey seam · Overlock").performClick()
+        waitFor("Overlock · Overlocker")
         compose.onNodeWithText("1.3").assertExists()
         back()
-        waitFor("Jersey seam · Overlock")
+        pageOpen()
 
         compose.onNodeWithTag("timer").performScrollTo().performClick()
         waitFor("Stop")
@@ -169,6 +174,77 @@ class ProjectFlowTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("edit-garmentType").fetchSemanticsNodes().isNotEmpty() }
         back()
         waitFor("No type (1)")
+    }
+
+    @Test
+    fun aSingleMachineIsPreselectedButAnotherCanBeAdded() {
+        val container = (compose.activity.application as SewFarApp).container
+        runBlocking { container.machines.create("Juki", MachineType.COVERSTITCH) }
+        compose.onNodeWithTag("newProject").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Skirt")
+        compose.onNodeWithTag("dialogSave").performClick()
+        pageOpen()
+        compose.onNodeWithTag("addSetup").performScrollTo().performClick()
+        compose.onNodeWithTag("pickerSearch").performTextInput("Hem")
+        compose.onNodeWithText("New setting “Hem”").performClick()
+        // The only machine is chosen but visible: its coverstitch fields show at once.
+        compose.onNodeWithTag("field-looper_tension_lever").performScrollTo().performTextInput("SOFT")
+        compose.onNodeWithTag("field-stitch_length").performScrollTo().performTextInput("3")
+        compose.onNodeWithTag("newMachine").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Brother")
+        compose.onNodeWithTag("type-SEWING_MACHINE").performClick()
+        compose.onNodeWithTag("dialogSave").performClick()
+        // Switched to the new machine: its fields; the shared stitch length keeps its value, the lever is not saved.
+        compose.onNodeWithTag("field-looper_tension_lever").assertDoesNotExist()
+        compose.onNodeWithTag("field-stitch_length").performScrollTo().assertTextEquals("3")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("Hem · Brother")
+        runBlocking {
+            assertEquals(listOf("Brother", "Juki"), container.machines.observeAll().first().map { it.name })
+            val setup = container.machines.observeSetups().first().single()
+            assertEquals(mapOf("stitch_length" to "3"), container.machines.observeValues(setup.id).first().associate { it.key to it.value })
+        }
+    }
+
+    @Test
+    fun cancellingTheSettingLeavesNoNewMachine() {
+        val container = (compose.activity.application as SewFarApp).container
+        compose.onNodeWithTag("newProject").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Skirt")
+        compose.onNodeWithTag("dialogSave").performClick()
+        pageOpen()
+        compose.onNodeWithTag("addSetup").performScrollTo().performClick()
+        compose.onNodeWithTag("pickerSearch").performTextInput("Hem")
+        compose.onNodeWithText("New setting “Hem”").performClick()
+        compose.onNodeWithTag("newMachine").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Brother")
+        compose.onNodeWithTag("type-SEWING_MACHINE").performClick()
+        compose.onNodeWithTag("dialogSave").performClick()
+        compose.onNodeWithTag("machine-new").assertExists()
+        compose.onNodeWithText("Cancel").performClick()
+        pageOpen()
+        runBlocking { assertEquals(0, container.machines.observeAll().first().size) }
+    }
+
+    @Test
+    fun aNewSettingOnTheMachinePageStaysThere() {
+        val container = (compose.activity.application as SewFarApp).container
+        runBlocking { container.machines.create("Juki", MachineType.COVERSTITCH) }
+        compose.onNodeWithTag("library").performClick()
+        compose.onNodeWithTag("tab-MACHINES").performClick()
+        compose.onNodeWithText("Juki").performClick()
+        compose.onNodeWithTag("newSetup").performScrollTo().performClick()
+        compose.onNodeWithText("Juki · Coverstitch").assertExists() // the machine is fixed, shown as a line
+        compose.onNodeWithTag("newMachine").assertDoesNotExist()
+        compose.onNodeWithTag("dialogText").performTextInput("Hem")
+        compose.onNodeWithTag("field-looper_tension_lever").performScrollTo().performTextInput("TIGHT")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("Hem") // listed on the machine page, which stays open
+        compose.onNodeWithTag("newSetup").assertExists()
+        runBlocking {
+            val setup = container.machines.observeSetups().first().single()
+            assertEquals(mapOf("looper_tension_lever" to "TIGHT"), container.machines.observeValues(setup.id).first().associate { it.key to it.value })
+        }
     }
 
     /** SPEC 2, 5.1: name and type in one dialog (Save waits for a type); the type is then shown read-only. */
