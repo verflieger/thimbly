@@ -48,7 +48,7 @@ class PurchaseFlowTest {
     fun addFilterEditDelete() {
         compose.onNodeWithTag("library").performClick()
         compose.onNodeWithTag("tab-PURCHASES").performClick()
-        waitFor("No purchases yet.")
+        waitFor("No expenses yet.")
 
         // Save stays disabled while the price is not a number.
         compose.onNodeWithTag("add").performClick()
@@ -94,7 +94,7 @@ class PurchaseFlowTest {
         compose.onNodeWithText("Shears").performClick()
         compose.onNodeWithTag("delete").performClick()
         compose.onNodeWithTag("confirmDelete").performClick()
-        waitFor("Purchase deleted")
+        waitFor("Expense deleted")
         compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("total").assertTextEquals("€18.50") }.isSuccess }
         compose.onNodeWithText("Undo").performClick()
         compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("total").assertTextEquals("€48.50") }.isSuccess }

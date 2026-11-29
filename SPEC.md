@@ -35,12 +35,12 @@ screens, fields and tabs).
 - Top bar: search, **Sewing room** (a dress form; a long press shows its name) and **Settings** icons. At the bottom right one **+ New project** button, which shrinks to "+" once the
   list is scrolled down (2026-11-28; before, two full-width buttons "New project" and "Library" covered the list).
 - **Sewing room** ("Nähzimmer"; "Library" until 2026-11-28, renamed because it also holds people and
-  purchases): one screen with four tabs (Patterns, People, Machines, Purchases; opens on Patterns; the tab row scrolls
+  expenses): one screen with four tabs (Patterns, People, Machines, Expenses; opens on Patterns; the tab row scrolls
   if the labels don't fit), each a list with a "+" button. A search icon in the top bar (2026-11-28) turns the title
   into a field, as on home, that filters the open tab: patterns by name, designer and type, people, machines and
-  purchases by name (the purchase totals follow the search, like the category chips); the text stays when switching tabs, and back closes the search; no match shows "Nothing found.", as on home. Patterns,
+  expenses by name (the totals follow the search, like the category chips); the text stays when switching tabs, and back closes the search; no match shows "Nothing found.", as on home. Patterns,
   machines, settings and people can also be created right from a project, so for them the Sewing room is only needed to
-  edit or delete them; purchases live only in the Sewing room.
+  edit or delete them; expenses live only in the Sewing room.
 - **Creating (one rule since 2026-11-28):** "+" (and "Create “…”" in a picker) opens one "New …" dialog with the
   record's most important fields; only some of them are required, and Save waits for those. Today: projects, people
   and settings: the name (required); pattern: name (required) and type (optional chips); machine: name and type (both
@@ -172,7 +172,7 @@ from an imported older backup) is appended to the notes.
   seconds later left the row with an empty or missing file). A deleted photo's file is removed with its row after the 60 s Undo window (§6); files without a row
   (e.g. after a crash) are removed once older than that window.
 
-## 4. Sewing room: patterns, people, purchases
+## 4. Sewing room: patterns, people, expenses
 
 ### 4.1 Patterns
 
@@ -203,10 +203,11 @@ is not a number between 1 and 300). Saving changed values stores today's measuri
 corrected, otherwise a new one is added and older ones stay hidden, so finished projects keep showing what they were
 sewn with. Unchanged values store nothing.
 
-### 4.3 Purchases
+### 4.3 Expenses
 
 **(2026-11-28)** A log of what sewing costs ("what does my hobby roughly cost?"): fabric, notions, patterns, tools,
-machines. Not linked to projects.
+machines. Not linked to projects. Shown as "Expenses" / "Ausgaben" since 2026-11-29 (before: "Purchases" /
+"Einkäufe"); one entry is "an expense" / "eine Ausgabe". Code, database (`purchase`) and backup keep the name purchase.
 
 - A purchase has a name ("Jersey 2 m"), a price, a category, a date and notes (optional, 2026-11-28, schema 5).
   Categories are a fixed list: Fabric, Notions, Patterns, Tools, Machines, Other.
@@ -339,7 +340,7 @@ are rejected with their own message.
 
 ## 9. Settings
 
-Appearance (dynamic colour), Purchases ("Currency", §4.3: a list of common currencies plus the phone's), Time ("Time tracking", §3.3), Photos ("Fine photos": new photos at up to 4096 px, §3.5), Backup (§8.2, plus the note that switching phones needs a manual backup; the backup includes these settings, except the
+Appearance (dynamic colour), Expenses ("Currency", §4.3: a list of common currencies plus the phone's), Time ("Time tracking", §3.3), Photos ("Fine photos": new photos at up to 4096 px, §3.5), Backup (§8.2, plus the note that switching phones needs a manual backup; the backup includes these settings, except the
 automatic backup's folder, §8.1), About
 (version, licence).
 

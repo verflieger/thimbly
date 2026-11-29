@@ -41,7 +41,7 @@ class NavigationTest {
         compose.onNodeWithTag("tab-MACHINES").performClick()
         compose.waitFor("No machines yet.")
         compose.onNodeWithTag("tab-PURCHASES").performClick()
-        compose.waitFor("No purchases yet.")
+        compose.waitFor("No expenses yet.")
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitFor("No projects yet.")
     }
