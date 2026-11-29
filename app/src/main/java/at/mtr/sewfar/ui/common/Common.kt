@@ -27,6 +27,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -237,13 +238,21 @@ fun TextDialog(
     initial: String = "",
     singleLine: Boolean = true,
     required: Boolean = true,
+    /** Back saves changed text (SPEC 2); false for "New …" dialogs, where back must not create a record. */
+    backSaves: Boolean = true,
     onSave: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var text by rememberSaveable { mutableStateOf(initial) }
     val focus = remember { FocusRequester() }
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = {
+            when {
+                !backSaves || text.trim() == initial -> onDismiss()
+                !required || text.isNotBlank() -> onSave(text.trim())
+                // An emptied required text can't be saved: back does nothing (SPEC 2).
+            }
+        },
         properties = DialogProperties(dismissOnClickOutside = false),
         title = { Text(title) },
         text = {
@@ -329,12 +338,21 @@ fun formatDuration(millis: Long): String {
 
 private const val DayMillis = 86_400_000L
 
-/** The Material date picker for one day, starting at [date]; OK calls [onPick]. */
+/** The Material date picker for one day, starting at [date], offering only days in [min]..[max]; OK calls [onPick]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun DatePickDialog(date: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit) {
+fun DatePickDialog(date: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -> Unit, min: LocalDate? = null, max: LocalDate? = null) {
     // The picker works in UTC millis, so the epoch day maps without a time zone.
-    val pickerState = rememberDatePickerState(initialSelectedDateMillis = date.toEpochDay() * DayMillis)
+    val pickerState = rememberDatePickerState(
+        initialSelectedDateMillis = date.toEpochDay() * DayMillis,
+        selectableDates = object : SelectableDates {
+            override fun isSelectableDate(utcTimeMillis: Long): Boolean {
+                val day = LocalDate.ofEpochDay(utcTimeMillis / DayMillis)
+                return (min == null || day >= min) && (max == null || day <= max)
+            }
+            override fun isSelectableYear(year: Int) = (min == null || year >= min.year) && (max == null || year <= max.year)
+        },
+    )
     DatePickerDialog(
         onDismissRequest = onDismiss,
         confirmButton = {

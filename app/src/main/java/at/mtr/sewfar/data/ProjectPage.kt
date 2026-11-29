@@ -9,6 +9,7 @@ import at.mtr.sewfar.data.db.PhotoEntity
 import at.mtr.sewfar.data.db.ProjectEntity
 import at.mtr.sewfar.data.db.SewFarDatabase
 import at.mtr.sewfar.data.db.TimeEntryEntity
+import at.mtr.sewfar.data.db.doneOn
 import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.domain.MachineType
 import at.mtr.sewfar.domain.Measurements
@@ -48,7 +49,7 @@ class ProjectPage(
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     fun state(id: String): Flow<ProjectDetailState> {
-        val measurements = projects.observe(id).map { it?.personId to it?.finishedOn }.distinctUntilChanged()
+        val measurements = projects.observe(id).map { it?.personId to it?.doneOn }.distinctUntilChanged()
             .flatMapLatest { (personId, finishedOn) -> personId?.let { persons.observeMeasurements(it, finishedOn) } ?: flowOf(null) }
         return combine(
             projects.observe(id),

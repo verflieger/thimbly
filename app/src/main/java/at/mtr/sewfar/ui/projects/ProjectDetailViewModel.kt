@@ -63,6 +63,8 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
     fun setNotes(text: String) = write { projects.edit(id) { it.copy(notes = text) } }
     fun setSize(text: String) = write { projects.edit(id) { it.copy(size = text) } }
     fun setFabric(text: String) = write { projects.edit(id) { it.copy(fabric = text) } }
+    fun setStartedOn(date: LocalDate) = write { projects.edit(id) { it.copy(startedOn = date) } }
+    fun setFinishedOn(date: LocalDate) = write { projects.edit(id) { it.copy(finishedOn = date) } }
     fun setPerson(personId: String?) = write { projects.edit(id) { it.copy(personId = personId) } }
     fun createPerson(personName: String) = write { container.projectPage.createPerson(id, personName) }
 

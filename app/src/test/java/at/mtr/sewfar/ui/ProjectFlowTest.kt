@@ -15,6 +15,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.espresso.Espresso
 import at.mtr.sewfar.MainActivity
 import at.mtr.sewfar.SewFarApp
 import kotlinx.coroutines.runBlocking
@@ -233,6 +234,42 @@ class ProjectFlowTest {
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("1,5 m jersey")
         compose.onNodeWithText("122").assertExists()
+    }
+
+    @Test
+    fun backInATextDialogSavesButNotInANewDialog() {
+        compose.onNodeWithTag("newProject").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Never created")
+        compose.waitForIdle()
+        Espresso.pressBack() // a "New …" dialog discards (SPEC 2)
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("dialogText").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Never created").assertDoesNotExist()
+
+        compose.onNodeWithTag("newProject").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Skirt")
+        compose.onNodeWithTag("dialogSave").performClick()
+        pageOpen()
+        compose.onNodeWithTag("edit-notes").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Hem 3 cm")
+        compose.waitForIdle()
+        Espresso.pressBack() // editing: back saves
+        waitFor("Hem 3 cm")
+    }
+
+    @Test
+    fun leavingDoneHidesTheFinishDateAndDoneBringsItBack() {
+        compose.onNodeWithTag("newProject").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Coat")
+        compose.onNodeWithTag("dialogSave").performClick()
+        pageOpen()
+        compose.onNodeWithTag("status-DONE").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("finishedOn").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("status-IN_PROGRESS").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("finishedOn").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("startedOn").performScrollTo().performClick() // opens the date picker
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithTag("status-DONE").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("finishedOn").fetchSemanticsNodes().isNotEmpty() }
     }
 
     @Test

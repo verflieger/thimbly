@@ -241,7 +241,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onBack: () -> Unit, onOpen: (Libr
     }
     if (creatingPerson) {
         TextDialog(
-            stringResource(R.string.person_new), stringResource(R.string.person_name),
+            stringResource(R.string.person_new), stringResource(R.string.person_name), backSaves = false,
             onSave = { name ->
                 creatingPerson = false
                 scope.launch { val id = viewModel.createPerson(name); withContext(Dispatchers.Main) { onOpen(LibraryTab.PEOPLE, id) } }

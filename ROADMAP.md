@@ -18,10 +18,6 @@ order. Nothing here is decided in detail. Every addition must keep the project p
   phone starts empty unless a backup was exported. Allow device-to-device transfer while keeping cloud backup off
   (`dataExtractionRules`, nothing goes to Google). Not needed for now (2026-11-28); the backup reminder (SPEC 8.2)
   covers the worst case.
-- **Back keeps typed text:** back in a text dialog discards silently (long notes get lost), while back in a form
-  saves. Back in a dialog should save, or ask when the text changed.
-- **Keep the finish date:** leaving Done clears the finish date without Undo; going back to Done sets today and
-  shifts the measurements shown (SPEC 3.2). Keep the date while the status goes back and forth.
 - Decided against (2026-11-28): keeping camera originals or "Fine photos" by default; 2048 px is enough for garment
   photos.
 

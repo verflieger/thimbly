@@ -55,6 +55,8 @@ import androidx.compose.ui.res.stringArrayResource
 import at.mtr.sewfar.domain.SearchText
 import at.mtr.sewfar.data.db.DeletionToken
 import at.mtr.sewfar.domain.ProjectStatus
+import at.mtr.sewfar.data.db.doneOn
+import at.mtr.sewfar.ui.common.DatePickDialog
 import at.mtr.sewfar.ui.common.DetailScaffold
 import at.mtr.sewfar.ui.library.NewMachineDialog
 import at.mtr.sewfar.ui.library.NewPatternDialog
@@ -72,6 +74,7 @@ import at.mtr.sewfar.ui.photos.PhotoStrip
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.time.LocalDate
 
 /** Which picker is open; one dialog at a time. */
 private sealed interface Picking {
@@ -92,6 +95,8 @@ private sealed interface Picking {
     data object Size : Picking
     data object Fabric : Picking
     data object Notes : Picking
+    data object StartDate : Picking
+    data object FinishDate : Picking
 }
 
 /** One project on one screen, edited in place (SPEC 3). */
@@ -233,12 +238,21 @@ fun ProjectDetailScreen(
                 }
             }
 
-            val dates = listOfNotNull(
-                project.startedOn?.let { stringResource(R.string.project_started_on, it.format()) },
-                project.finishedOn?.let { stringResource(R.string.project_finished_on, it.format()) },
-            )
-            if (dates.isNotEmpty()) {
-                Text(dates.joinToString(" · "), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            // A tap on a date opens the picker (SPEC 3.2).
+            val finishedOn = project.doneOn
+            if (project.startedOn != null || finishedOn != null) {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    val style = MaterialTheme.typography.bodySmall
+                    val color = MaterialTheme.colorScheme.onSurfaceVariant
+                    project.startedOn?.let {
+                        Text(stringResource(R.string.project_started_on, it.format()), style = style, color = color,
+                            modifier = Modifier.clickable { picking = Picking.StartDate }.padding(vertical = 8.dp).testTag("startedOn"))
+                    }
+                    finishedOn?.let {
+                        Text(stringResource(R.string.project_finished_on, it.format()), style = style, color = color,
+                            modifier = Modifier.clickable { picking = Picking.FinishDate }.padding(vertical = 8.dp).testTag("finishedOn"))
+                    }
+                }
             }
             Spacer(Modifier.size(24.dp))
         }
@@ -367,6 +381,16 @@ fun ProjectDetailScreen(
         Picking.Notes -> TextDialog(
             stringResource(R.string.project_notes), stringResource(R.string.project_notes), initial = project.notes,
             singleLine = false, required = false, onSave = { viewModel.setNotes(it); picking = null }, onDismiss = { picking = null },
+        )
+        Picking.StartDate -> DatePickDialog(
+            project.startedOn ?: LocalDate.now(),
+            onPick = { viewModel.setStartedOn(it); picking = null }, onDismiss = { picking = null },
+            max = listOfNotNull(LocalDate.now(), project.doneOn).min(),
+        )
+        Picking.FinishDate -> DatePickDialog(
+            project.finishedOn ?: LocalDate.now(),
+            onPick = { viewModel.setFinishedOn(it); picking = null }, onDismiss = { picking = null },
+            min = project.startedOn, max = LocalDate.now(),
         )
         null -> Unit
     }

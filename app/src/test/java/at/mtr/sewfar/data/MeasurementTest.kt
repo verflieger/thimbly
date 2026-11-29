@@ -1,5 +1,6 @@
 package at.mtr.sewfar.data
 
+import at.mtr.sewfar.domain.ProjectStatus
 import at.mtr.sewfar.domain.parseCm
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -45,6 +46,21 @@ class MeasurementTest {
         assertEquals(first, then.measuredOn)
         assertEquals(54.5, then.valuesCm.getValue("waist"), 0.0)
         assertNull("finished before the first measuring", t.persons.observeMeasurements(lena, first.minusDays(1)).first())
+    }
+
+    @Test
+    fun aKeptFinishDateCountsOnlyWhileDone() = runTest {
+        val lena = t.persons.create("Lena")
+        t.persons.saveMeasurements(lena, mapOf("waist" to 55.0))
+        val first = t.time.day
+        val id = t.projects.create("Dress")
+        t.projects.edit(id) { it.copy(personId = lena) }
+        t.projects.setStatus(id, ProjectStatus.DONE)
+        t.time.day = first.plusMonths(4)
+        t.persons.saveMeasurements(lena, mapOf("waist" to 57.0))
+        assertEquals(first, t.projectPage.state(id).first().measurements!!.measuredOn)
+        t.projects.setStatus(id, ProjectStatus.IN_PROGRESS) // finish date kept, but not used (SPEC 3.2)
+        assertEquals(t.time.day, t.projectPage.state(id).first().measurements!!.measuredOn)
     }
 
     @Test

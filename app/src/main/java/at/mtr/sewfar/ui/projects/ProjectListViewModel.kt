@@ -2,6 +2,7 @@ package at.mtr.sewfar.ui.projects
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import at.mtr.sewfar.data.db.doneOn
 import at.mtr.sewfar.AppContainer
 import at.mtr.sewfar.data.coverOf
 import at.mtr.sewfar.domain.Durations
@@ -77,7 +78,7 @@ class ProjectListViewModel(private val container: AppContainer) : ViewModel() {
                 timeMillis = Durations.total(entries.filter { it.endedAt != null }.map { it.startedAt to it.endedAt }, 0),
                 runningSince = entries.firstOrNull { it.endedAt == null }?.startedAt,
                 coverPhotoId = coverOf(photosByProject[p.id].orEmpty(), p.coverPhotoId),
-                finishedOn = p.finishedOn,
+                finishedOn = p.doneOn,
                 tags = projectTags,
                 searchFields = listOfNotNull(p.name, personName, p.size, p.fabric, p.notes) + patternNames[p.id].orEmpty() + projectTags,
             )

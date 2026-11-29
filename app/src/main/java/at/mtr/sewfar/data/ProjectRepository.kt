@@ -59,8 +59,8 @@ class ProjectRepository(private val db: SewFarDatabase, private val deleter: Sof
     }
 
     /**
-     * Changes the status (SPEC 3.2): In progress sets the start date if missing, Done sets the finish date and stops
-     * a running timer, leaving Done clears the finish date.
+     * Changes the status (SPEC 3.2): In progress sets the start date if missing, Done sets the finish date if missing
+     * and stops a running timer; leaving Done keeps the finish date for when the project is Done again.
      */
     suspend fun setStatus(id: String, status: ProjectStatus) = db.withTransaction {
         val current = dao.get(id) ?: return@withTransaction
@@ -71,7 +71,9 @@ class ProjectRepository(private val db: SewFarDatabase, private val deleter: Sof
             current.copy(
                 status = status,
                 startedOn = current.startedOn ?: today.takeIf { status != ProjectStatus.PLANNED },
-                finishedOn = if (status == ProjectStatus.DONE) today else null,
+                // A kept date before a since-moved start would read "finished before started": then today.
+                finishedOn = current.finishedOn?.takeIf { f -> current.startedOn?.let { f >= it } ?: true }
+                    ?: today.takeIf { status == ProjectStatus.DONE } ?: current.finishedOn,
                 updatedAt = now, lastActivityAt = now,
             ),
         )

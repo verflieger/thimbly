@@ -327,7 +327,7 @@ private fun SearchSuggestions(title: String, names: List<String>, onPick: (Strin
 
 @Composable
 private fun NewProjectDialog(onCreate: (String) -> Unit, onDismiss: () -> Unit) {
-    TextDialog(stringResource(R.string.project_new), stringResource(R.string.project_name), onSave = onCreate, onDismiss = onDismiss)
+    TextDialog(stringResource(R.string.project_new), stringResource(R.string.project_name), backSaves = false, onSave = onCreate, onDismiss = onDismiss)
 }
 
 @Composable

@@ -29,17 +29,27 @@ class ProjectRepositoryTest {
     @After fun tearDown() = t.close()
 
     @Test
-    fun statusChangesSetAndClearDates() = runTest {
+    fun statusChangesSetAndKeepDates() = runTest {
         val id = t.projects.create("Shirt")
         t.projects.setStatus(id, ProjectStatus.IN_PROGRESS)
-        assertEquals(t.time.day, t.projects.get(id)!!.startedOn)
+        val started = t.time.day
+        assertEquals(started, t.projects.get(id)!!.startedOn)
         t.time.day = t.time.day.plusDays(3)
+        val finished = t.time.day
         t.projects.setStatus(id, ProjectStatus.DONE)
-        assertEquals(t.time.day, t.projects.get(id)!!.finishedOn)
+        assertEquals(finished, t.projects.get(id)!!.finishedOn)
         t.projects.setStatus(id, ProjectStatus.IN_PROGRESS)
         val p = t.projects.get(id)!!
-        assertNull(p.finishedOn)
-        assertEquals(t.time.day.minusDays(3), p.startedOn) // the first start stays
+        assertEquals(finished, p.finishedOn) // kept while not Done (SPEC 3.2)
+        assertEquals(started, p.startedOn) // the first start stays
+        t.time.day = t.time.day.plusDays(5)
+        t.projects.setStatus(id, ProjectStatus.DONE)
+        assertEquals(finished, t.projects.get(id)!!.finishedOn) // back to Done brings it back
+
+        t.projects.setStatus(id, ProjectStatus.IN_PROGRESS)
+        t.projects.edit(id) { it.copy(startedOn = finished.plusDays(2)) } // start moved past the kept finish
+        t.projects.setStatus(id, ProjectStatus.DONE)
+        assertEquals(t.time.day, t.projects.get(id)!!.finishedOn) // then today, never "finished before started"
     }
 
     @Test(expected = IllegalArgumentException::class)

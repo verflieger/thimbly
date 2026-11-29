@@ -107,7 +107,7 @@ fun MachineScreen(viewModel: MachineViewModel, onBack: () -> Unit, onOpenSetup: 
     }
     if (naming) {
         TextDialog(
-            stringResource(R.string.setup_new), stringResource(R.string.setup_title),
+            stringResource(R.string.setup_new), stringResource(R.string.setup_title), backSaves = false,
             onSave = { title ->
                 naming = false
                 scope.launch { val id = viewModel.createSetup(title); withContext(Dispatchers.Main) { onOpenSetup(id, true) } }

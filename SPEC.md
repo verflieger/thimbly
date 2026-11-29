@@ -55,9 +55,10 @@ screens, fields and tabs).
   - Texts (names, notes, size, fabric, a pattern's designer) are shown read-only. Tapping one or its ✎ opens a text
     dialog; ✎ in the top bar renames. Only groups of values have a form: a person's measurements and a setting's
     values (✎ next to them; **Save** stores).
-  - Nothing asks "Discard changes?": a tap outside a dialog does nothing, Cancel or back in a dialog discards; in a
-    form ✕ discards and back saves (while the form can't be saved, e.g. a measurement is not a number, back does
-    nothing).
+  - Nothing asks "Discard changes?": a tap outside a dialog does nothing and Cancel discards. Back in a text dialog
+    that edits existing text saves, like back in a form (2026-11-29, long notes got lost); back in a "New …" dialog
+    discards, so nothing is created by accident. In a form ✕ discards and back saves. While a text dialog or form
+    can't be saved (an emptied name, a measurement that is not a number), back does nothing.
   - Status, timer, photos, linking or unlinking patterns, person, settings and tags, and a machine's or pattern's
     type (on its page) apply immediately. A type is picked from its fixed list in a dialog; a tap picks.
   - Every text field has its label fixed above it (as on the read-only page), never floating inside, so fields
@@ -110,7 +111,8 @@ Above the sections, the cover photo (§3.5) fills the width at 4:3 (cropped) onc
    on a chip does nothing). Tags have no list of
    their own: the names in use on any project are the tags, so an unused one disappears.
 8. Notes (shown as text; "Add notes" or ✎ opens a text dialog).
-9. Started / finished dates (read-only).
+9. Started / finished dates; a tap opens the date picker (2026-11-29, e.g. for a project entered afterwards). It
+   offers no day after today, no start after the finish and no finish before the start.
 
 Sections 4–8 show only once filled (2026-11-25): empty ones fold into one "Add" row of chips below them (pattern,
 size, fabric, person, machine setting, tag, notes), so a new project shows little more than status and photos. A filled
@@ -118,8 +120,10 @@ section keeps its own add chip where more can be linked (patterns, settings, tag
 
 Removing a link, the person, a tag or a time entry offers Undo.
 
-**Status effects:** In progress or Done sets the start date if missing; Done sets the finish date and stops a running
-timer; leaving Done clears the finish date.
+**Status effects:** In progress or Done sets the start date if missing; Done sets the finish date if missing (today)
+and stops a running timer. Leaving Done keeps the finish date (2026-11-29; it used to be cleared without Undo): it is
+hidden and unused (measurements, gallery) until the project is Done again, which brings it back, unless the start
+was moved after it in the meantime (then today).
 
 ### 3.3 Time tracking
 
