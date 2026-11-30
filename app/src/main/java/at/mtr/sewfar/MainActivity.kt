@@ -12,6 +12,12 @@ import at.mtr.sewfar.ui.photos.LocalPhotoLoader
 import at.mtr.sewfar.ui.theme.SewFarTheme
 
 class MainActivity : ComponentActivity() {
+    // Notifications may have been allowed in the system settings meanwhile (SPEC 3.3).
+    override fun onResume() {
+        super.onResume()
+        (application as SewFarApp).container.timerNotification.refresh()
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()

@@ -12,6 +12,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Checkroom
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
@@ -64,6 +66,7 @@ import at.mtr.sewfar.ui.common.format
 import at.mtr.sewfar.ui.common.formatCm
 import at.mtr.sewfar.ui.common.label
 import at.mtr.sewfar.ui.common.measurementLabel
+import at.mtr.sewfar.ui.photos.CoverThumbnail
 import at.mtr.sewfar.ui.photos.PhotoStrip
 import at.mtr.sewfar.ui.photos.ReadOnlyPhotoRow
 import java.io.InputStream
@@ -98,7 +101,8 @@ abstract class RecordViewModel<T : Any>(protected val container: AppContainer) :
 
 /**
  * Frame of a library detail page (SPEC 2): [view] shows the record read-only; its texts are edited in dialogs and
- * state changes (photos, type) apply at once. ✎ in the top bar renames ([nameOf], [onRename]). Records with a group of
+ * state changes (photos, type) apply at once. ✎ in the top bar renames ([nameOf], [onRename]), or calls [onEdit] for
+ * records edited in one dialog (machines, settings). Records with a group of
  * values (measurements, setting values) also have a form over a draft of [fieldsOf]: [view] opens it with `openForm`,
  * [onSave] stores it.
  */
@@ -109,9 +113,10 @@ fun <T : Any> RecordScreen(
     onBack: () -> Unit,
     onOpenProject: (String) -> Unit,
     titleOf: @Composable (T) -> String,
-    nameOf: (T) -> String,
-    nameLabel: String,
-    onRename: (String) -> Unit,
+    nameOf: (T) -> String = { "" },
+    nameLabel: String = "",
+    onRename: (String) -> Unit = {},
+    onEdit: (() -> Unit)? = null,
     fieldsOf: (T) -> Map<String, String> = { emptyMap() },
     onSave: (Map<String, String>) -> Unit = {},
     edit: @Composable ColumnScope.(record: T, draft: Map<String, String>, set: (String, String) -> Unit) -> Unit = { _, _, _ -> },
@@ -134,7 +139,7 @@ fun <T : Any> RecordScreen(
     DetailScaffold(
         title = titleOf(record),
         onBack = onBack,
-        onEdit = { renaming = true },
+        onEdit = onEdit ?: { renaming = true },
         onDelete = {
             scope.launch {
                 val token = viewModel.delete()
@@ -161,6 +166,7 @@ fun <T : Any> RecordScreen(
                         SectionLabel(stringResource(R.string.used_in))
                         projects.forEach { p ->
                             ListItem(
+                                leadingContent = { CoverThumbnail(p.coverPhotoId, Icons.Outlined.Checkroom, 48.dp) },
                                 headlineContent = { Text(p.name.ifBlank { stringResource(R.string.project_untitled) }) },
                                 supportingContent = { Text(stringResource(p.status.label)) },
                                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),

@@ -61,7 +61,9 @@ import at.mtr.sewfar.ui.settings.SettingsScreen
 import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -104,7 +106,19 @@ private class ShellViewModel(container: AppContainer) : ViewModel() {
 
     init {
         viewModelScope.launch {
-            container.projects.longStops.collect { entry -> longStop.value = entry to container.projects.get(entry.projectId)?.name.orEmpty() }
+            container.projects.longStops.receiveAsFlow().collect { entry ->
+                longStop.first { it == null } // one question at a time: a second waits for the first to be answered
+                longStop.value = entry to container.projects.get(entry.projectId)?.name.orEmpty()
+            }
+        }
+        // Stops from the notification are stored first, as the process may die before Thimbly is opened.
+        viewModelScope.launch {
+            container.settings.pendingLongStops.collect { ids ->
+                if (ids.isNotEmpty()) {
+                    container.settings.removePendingLongStops(ids)
+                    container.projects.askAboutLongStops(ids)
+                }
+            }
         }
     }
 }

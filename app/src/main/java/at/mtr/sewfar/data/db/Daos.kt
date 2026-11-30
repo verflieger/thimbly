@@ -12,7 +12,19 @@ import kotlinx.coroutines.flow.Flow
 // Reads return live rows only (deletedAt IS NULL) unless the name says otherwise ("Any").
 
 /** A project linked to a pattern, person or setup, for "Used in" lists. */
-data class ProjectRef(val id: String, val name: String, val status: ProjectStatus)
+data class ProjectRef(val id: String, val name: String, val status: ProjectStatus, val coverPhotoId: String?)
+
+/**
+ * Column `coverPhotoId` of project `p` for "Used in" (SPEC 3.5, same rule as `coverOf`): the pinned photo if it still
+ * exists, else the newest one.
+ */
+private const val ProjectCover = "COALESCE(" +
+    "(SELECT ph.id FROM photo ph WHERE ph.id = p.coverPhotoId AND ph.ownerType = 'PROJECT' AND ph.ownerId = p.id AND ph.deletedAt IS NULL), " +
+    "(SELECT ph.id FROM photo ph WHERE ph.ownerType = 'PROJECT' AND ph.ownerId = p.id AND ph.deletedAt IS NULL ORDER BY ph.sortOrder DESC LIMIT 1)" +
+    ") AS coverPhotoId"
+
+/** The one running timer (SPEC 3.3), for its notification. */
+data class RunningTimer(val projectId: String, val name: String, val startedAt: Long)
 
 /** A photo of a project that uses a pattern (SPEC 4.1, gallery). */
 data class ProjectPhoto(val photoId: String, val projectId: String, val projectName: String)
@@ -50,7 +62,7 @@ interface PersonDao {
     @Query("SELECT * FROM person WHERE deletedAt IS NULL ORDER BY name COLLATE NOCASE")
     fun observeAll(): Flow<List<PersonEntity>>
 
-    @Query("SELECT id, name, status FROM project WHERE personId = :id AND deletedAt IS NULL ORDER BY lastActivityAt DESC")
+    @Query("SELECT p.id, p.name, p.status, $ProjectCover FROM project p WHERE p.personId = :id AND p.deletedAt IS NULL ORDER BY p.lastActivityAt DESC")
     fun observeProjects(id: String): Flow<List<ProjectRef>>
 
     // ---- Measurements (SPEC 4.2) ----
@@ -92,7 +104,7 @@ interface PatternDao {
     fun observeAll(): Flow<List<PatternEntity>>
 
     @Query(
-        "SELECT p.id, p.name, p.status FROM project_pattern pp JOIN project p ON p.id = pp.projectId " +
+        "SELECT p.id, p.name, p.status, $ProjectCover FROM project_pattern pp JOIN project p ON p.id = pp.projectId " +
             "WHERE pp.patternId = :id AND pp.deletedAt IS NULL AND p.deletedAt IS NULL ORDER BY p.lastActivityAt DESC",
     )
     fun observeProjects(id: String): Flow<List<ProjectRef>>
@@ -230,6 +242,12 @@ interface ProjectDao {
 
     @Query("SELECT * FROM time_entry WHERE endedAt IS NULL AND deletedAt IS NULL")
     suspend fun running(): List<TimeEntryEntity>
+
+    @Query(
+        "SELECT p.id AS projectId, p.name, t.startedAt FROM time_entry t JOIN project p ON p.id = t.projectId " +
+            "WHERE t.endedAt IS NULL AND t.deletedAt IS NULL AND p.deletedAt IS NULL LIMIT 1",
+    )
+    fun observeRunning(): Flow<RunningTimer?>
 }
 
 @Dao
@@ -295,7 +313,7 @@ interface MachineDao {
     fun observeValues(setupId: String): Flow<List<SetupValueEntity>>
 
     @Query(
-        "SELECT p.id, p.name, p.status FROM project_setup ps JOIN project p ON p.id = ps.projectId " +
+        "SELECT p.id, p.name, p.status, $ProjectCover FROM project_setup ps JOIN project p ON p.id = ps.projectId " +
             "WHERE ps.setupId = :id AND ps.deletedAt IS NULL AND p.deletedAt IS NULL ORDER BY p.lastActivityAt DESC",
     )
     fun observeProjects(id: String): Flow<List<ProjectRef>>

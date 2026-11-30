@@ -69,6 +69,7 @@ class PurchaseFlowTest {
 
         // Edited on its page, like every library record (SPEC 2).
         compose.onNodeWithText("Scissors").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("edit-price").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("edit-price").performClick()
         compose.onNodeWithTag("purchasePrice").performTextReplacement("30")
         compose.onNodeWithTag("dialogSave").performClick()

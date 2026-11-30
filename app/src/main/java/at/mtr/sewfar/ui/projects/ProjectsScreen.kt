@@ -84,6 +84,7 @@ import at.mtr.sewfar.ui.common.GroupHeader
 import at.mtr.sewfar.ui.common.TextDialog
 import at.mtr.sewfar.ui.common.formatDuration
 import at.mtr.sewfar.ui.common.label
+import at.mtr.sewfar.ui.common.rememberAskForTimerNotification
 import at.mtr.sewfar.ui.common.rememberNow
 import at.mtr.sewfar.ui.photos.CoverThumbnail
 import kotlinx.coroutines.Dispatchers
@@ -107,6 +108,7 @@ fun ProjectsScreen(
     val focus = remember { FocusRequester() }
     var naming by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
+    val askForNotification = rememberAskForTimerNotification()
     val anyRunning = state.sections.values.any { list -> list.any { it.runningSince != null } }
     val now = rememberNow(anyRunning)
     val gridState = rememberLazyGridState()
@@ -239,7 +241,7 @@ fun ProjectsScreen(
                         ProjectCard(
                             project, now, trackTime,
                             onOpen = { onOpenProject(project.id) },
-                            onTimer = { if (project.runningSince != null) viewModel.stopTimer(project.id) else viewModel.startTimer(project.id) },
+                            onTimer = { if (project.runningSince != null) viewModel.stopTimer(project.id) else { viewModel.startTimer(project.id); askForNotification() } },
                         )
                     }
                 }

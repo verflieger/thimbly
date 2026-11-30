@@ -14,6 +14,7 @@ import at.mtr.sewfar.MainActivity
 import at.mtr.sewfar.SewFarApp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,12 +63,25 @@ class TimeFlowTest {
         waitFor("45 min")
 
         // A timer stopped after a long run (here: reported directly) asks on whatever screen is open.
-        runBlocking { projects.longStops.emit(projects.observeTime(projectId).first().single()) }
+        runBlocking { projects.longStops.send(projects.observeTime(projectId).first().single()) }
         waitFor("Shirt – really 45 min?")
         // Rotating the phone (activity recreated) keeps the question.
         compose.activityRule.scenario.recreate()
         waitFor("Shirt – really 45 min?")
         setDuration("0:30")
         waitFor("30 min")
+    }
+
+    /** SPEC 3.3: a long stop from the notification is stored, then asked about once the app is open. */
+    @Test
+    fun aLongStopFromTheNotificationIsAskedInTheApp() {
+        val container = (compose.activity.application as SewFarApp).container
+        runBlocking {
+            val id = container.projects.create("Coat")
+            container.projects.addTime(id, java.time.LocalDate.now(), 300)
+            container.settings.addPendingLongStops(listOf(container.projects.observeTime(id).first().single().id))
+        }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Coat – really 5 h", substring = true)).fetchSemanticsNodes().isNotEmpty() }
+        runBlocking { assertTrue(container.settings.pendingLongStops.first().isEmpty()) }
     }
 }

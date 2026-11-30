@@ -94,6 +94,7 @@
     <string name="field_stitch_width">Stichbreite</string>
     <string name="field_needle_tension">Nadelfadenspannung</string>
     <string name="field_foot">Nähfuß</string>
+    <string name="field_presser_foot_pressure">Nähfußdruck</string>
     <string name="field_needle">Nadel</string>
     <string name="field_threads">Fäden</string>
     <string name="field_tension_left_needle">Spannung linke Nadel</string>
@@ -112,6 +113,7 @@
     <string name="mtype_coverstitch">Coverlock</string>
     <string name="mtype_embroidery">Stickmaschine</string>
     <string name="mtype_other">Sonstige</string>
+    <string name="machine_edit">Maschine bearbeiten</string>
     <string name="machine_new">Neue Maschine</string>
     <string name="machine_name">Name</string>
     <string name="machine_deleted">Maschine gelöscht</string>
@@ -163,6 +165,7 @@
     <string name="projects_empty">Noch keine Projekte. Tippe auf „Neues Projekt“, um zu beginnen.</string>
     <string name="removed">Entfernt</string>
     <string name="setup_deleted">Einstellung gelöscht</string>
+    <string name="setup_edit">Einstellung bearbeiten</string>
     <string name="setup_new">Neue Einstellung</string>
     <string name="setup_notes">Notizen</string>
     <string name="setup_title">Name</string>
@@ -175,6 +178,7 @@
     <string name="time_duration_hint">z. B. 45 min oder 1,5 h</string>
     <string name="time_hide_entries">Einträge ausblenden (%1$d)</string>
     <string name="time_show_entries">Einträge anzeigen (%1$d)</string>
+    <string name="notification_channel_timer">Laufende Stoppuhr</string>
     <string name="timer_running">läuft</string>
     <string name="timer_start">Start</string>
     <string name="timer_stop">Stopp</string>

@@ -60,7 +60,7 @@ import at.mtr.sewfar.ui.common.DatePickDialog
 import at.mtr.sewfar.ui.common.DetailScaffold
 import at.mtr.sewfar.ui.library.NewMachineDialog
 import at.mtr.sewfar.ui.library.NewPatternDialog
-import at.mtr.sewfar.ui.library.NewSetupDialog
+import at.mtr.sewfar.ui.library.SetupDialog
 import at.mtr.sewfar.ui.library.SetupDraft
 import at.mtr.sewfar.ui.common.EditHeader
 import at.mtr.sewfar.ui.common.EntityPicker
@@ -331,7 +331,7 @@ fun ProjectDetailScreen(
                 emptyText = stringResource(if (choices.setups.isEmpty()) R.string.picker_empty_setup else R.string.picker_empty),
             )
         }
-        is Picking.NewSetup -> NewSetupDialog(
+        is Picking.NewSetup -> SetupDialog(
             p.draft, { picking = Picking.NewSetup(it) }, machines = choices.machines,
             onNewMachine = { picking = Picking.SetupNewMachine(p.draft) },
             onSave = { title, draft, values ->

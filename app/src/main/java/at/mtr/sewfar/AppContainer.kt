@@ -54,6 +54,7 @@ class AppContainer(private val context: Context) {
     }
     val projectPage: ProjectPage by lazy { ProjectPage(database, projects, persons, patterns, machines, photos) }
     val photoLoader: PhotoLoader by lazy { PhotoLoader(photoFiles) }
+    val timerNotification: TimerNotification by lazy { TimerNotification(context, projects.observeRunning()) }
 
     val backup: BackupRepository by lazy {
         BackupRepository(

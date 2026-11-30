@@ -33,7 +33,14 @@ class PhotoRepositoryTest {
 
     private suspend fun photosOf(owner: PhotoOwner, id: String) = t.photos.observe(owner, id).first()
 
-    private suspend fun cover(projectId: String) = coverOf(photosOf(PhotoOwner.PROJECT, projectId), t.projects.get(projectId)!!.coverPhotoId)
+    /** The cover by [coverOf], checked against the SQL of "Used in" (SPEC 4.1), which must pick the same photo. */
+    private suspend fun cover(projectId: String): String? {
+        val expected = coverOf(photosOf(PhotoOwner.PROJECT, projectId), t.projects.get(projectId)!!.coverPhotoId)
+        val pattern = t.patterns.create("Probe")
+        t.projects.addPattern(projectId, pattern)
+        assertEquals("Used in shows the same cover", expected, t.patterns.observeProjects(pattern).first().single().coverPhotoId)
+        return expected
+    }
 
     @Test
     fun finePhotosSettingReachesTheStoredFile() = runTest {

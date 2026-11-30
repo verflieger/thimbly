@@ -9,6 +9,7 @@ import at.mtr.sewfar.data.db.ProjectEntity
 import at.mtr.sewfar.data.db.ProjectPatternEntity
 import at.mtr.sewfar.data.db.ProjectSetupEntity
 import at.mtr.sewfar.data.db.ProjectTagEntity
+import at.mtr.sewfar.data.db.RunningTimer
 import at.mtr.sewfar.data.db.SewFarDatabase
 import at.mtr.sewfar.data.db.SoftDeleter
 import at.mtr.sewfar.data.db.TimeEntryEntity
@@ -19,16 +20,17 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.map
 
 /** Projects and their child rows (SPEC 3). Every change to a child row bumps the project's `lastActivityAt`. */
 class ProjectRepository(private val db: SewFarDatabase, private val deleter: SoftDeleter, private val time: TimeSource) {
     /**
      * Timers stopped after running [LongTimerMillis] or more, however they were stopped (Stop, another timer, Done):
-     * the app asks whether the time is right, as the timer may have been forgotten (SPEC 3.3).
+     * the app asks whether the time is right, as the timer may have been forgotten (SPEC 3.3). A channel, so each one
+     * is asked once, one after another, also when it was reported while no screen was open.
      */
-    val longStops = MutableSharedFlow<TimeEntryEntity>(extraBufferCapacity = 4)
+    val longStops = Channel<TimeEntryEntity>(Channel.UNLIMITED)
     private val dao = db.projectDao()
 
     fun observeAll(): Flow<List<ProjectEntity>> = dao.observeAll()
@@ -204,6 +206,8 @@ class ProjectRepository(private val db: SewFarDatabase, private val deleter: Sof
 
     fun observeAllTime(): Flow<List<TimeEntryEntity>> = dao.observeAllTime()
 
+    fun observeRunning(): Flow<RunningTimer?> = dao.observeRunning()
+
     /**
      * Starts the timer. Only one timer runs at a time: a timer running on another project is stopped. A Planned
      * project becomes In progress.
@@ -221,7 +225,12 @@ class ProjectRepository(private val db: SewFarDatabase, private val deleter: Sof
         },
     )
 
-    suspend fun stopTimer(projectId: String) = report(db.withTransaction { stopRunning(projectId, time.nowMillis()) })
+    /** Stops the timer; returns the long stops. [ask] false: the caller asks about them later (notification Stop). */
+    suspend fun stopTimer(projectId: String, ask: Boolean = true): List<TimeEntryEntity> =
+        db.withTransaction { stopRunning(projectId, time.nowMillis()) }.also { if (ask) report(it) }
+
+    /** Asks about the stopped entries [ids] now (SPEC 3.3, a Stop from the notification); unknown ids are skipped. */
+    suspend fun askAboutLongStops(ids: Collection<String>) = report(ids.mapNotNull { dao.getTime(it) })
 
     /** Stops the running timer of [projectId], if any; returns it if it ran long (see [stop]). */
     private suspend fun stopRunning(projectId: String, now: Long): List<TimeEntryEntity> =
@@ -236,7 +245,9 @@ class ProjectRepository(private val db: SewFarDatabase, private val deleter: Sof
     }
 
     /** Asks about long stops only after their transaction committed, so the question never shows a rolled-back stop. */
-    private fun report(stops: List<TimeEntryEntity>) = stops.forEach { longStops.tryEmit(it) }
+    private fun report(stops: List<TimeEntryEntity>) {
+        stops.forEach { longStops.trySend(it) }
+    }
 
     /** Adds [minutes] worked on [date] (stored as starting at noon of that day). */
     suspend fun addTime(projectId: String, date: LocalDate, minutes: Int, zone: ZoneId = ZoneId.systemDefault()) = db.withTransaction {

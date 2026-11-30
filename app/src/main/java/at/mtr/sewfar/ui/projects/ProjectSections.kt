@@ -44,6 +44,7 @@ import at.mtr.sewfar.ui.common.LabeledTextField
 import at.mtr.sewfar.ui.common.SectionLabel
 import at.mtr.sewfar.ui.common.format
 import at.mtr.sewfar.ui.common.formatDuration
+import at.mtr.sewfar.ui.common.rememberAskForTimerNotification
 import at.mtr.sewfar.ui.common.rememberNow
 import java.time.Instant
 import java.time.LocalDate
@@ -59,6 +60,7 @@ internal fun TimeSection(state: ProjectDetailState, viewModel: ProjectDetailView
     var showEntries by rememberSaveable { mutableStateOf(false) }
     var adding by rememberSaveable { mutableStateOf(false) }
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
+    val askForNotification = rememberAskForTimerNotification()
     Column {
         SectionLabel(stringResource(R.string.project_time))
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -74,7 +76,7 @@ internal fun TimeSection(state: ProjectDetailState, viewModel: ProjectDetailView
             Spacer(Modifier.width(4.dp))
             // A finished project gets no new timer (SPEC 3.2); time can still be added by hand.
             if (running != null || state.project?.status != ProjectStatus.DONE) {
-                Button(onClick = { if (running != null) viewModel.stopTimer() else viewModel.startTimer() }, modifier = Modifier.testTag("timer")) {
+                Button(onClick = { if (running != null) viewModel.stopTimer() else { viewModel.startTimer(); askForNotification() } }, modifier = Modifier.testTag("timer")) {
                     Icon(if (running != null) Icons.Outlined.Stop else Icons.Outlined.PlayArrow, null, Modifier.size(18.dp))
                     Text(stringResource(if (running != null) R.string.timer_stop else R.string.timer_start), Modifier.padding(start = 8.dp))
                 }

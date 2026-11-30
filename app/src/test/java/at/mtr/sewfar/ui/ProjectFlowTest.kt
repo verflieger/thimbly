@@ -247,6 +247,35 @@ class ProjectFlowTest {
         }
     }
 
+    /** SPEC 2, 5.2: name, every field (empty ones too) and notes in one "Edit setting" dialog; back saves. */
+    @Test
+    fun editSettingChangesEverythingInOneDialog() {
+        val container = (compose.activity.application as SewFarApp).container
+        runBlocking {
+            val machine = container.machines.create("Juki", MachineType.COVERSTITCH)
+            container.machines.createSetup(machine, "Hem", mapOf("stitch_length" to "3", "looper_tension" to "4"))
+        }
+        compose.onNodeWithTag("library").performClick()
+        compose.onNodeWithTag("tab-MACHINES").performClick()
+        compose.onNodeWithText("Juki").performClick()
+        compose.onNodeWithText("Hem").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("edit-values").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Presser foot pressure").assertDoesNotExist() // the page shows only filled values
+        compose.onNodeWithTag("edit-values").performClick()
+        compose.onNodeWithTag("dialogText").performTextReplacement("Jersey hem")
+        compose.onNodeWithTag("field-stitch_length").performScrollTo().performTextReplacement("") // cleared = removed
+        compose.onNodeWithTag("field-presser_foot_pressure").performScrollTo().performTextInput("2")
+        compose.onNodeWithTag("field-notes").performScrollTo().performTextInput("Slow")
+        compose.waitForIdle()
+        Espresso.pressBack()
+        waitFor("Jersey hem")
+        runBlocking {
+            val setup = container.machines.observeSetups().first().single()
+            assertEquals(mapOf("looper_tension" to "4", "presser_foot_pressure" to "2"), container.machines.observeValues(setup.id).first().associate { it.key to it.value })
+            assertEquals("Slow", container.machines.observeSetup(setup.id).first()!!.notes)
+        }
+    }
+
     /** SPEC 2, 5.1: name and type in one dialog (Save waits for a type); the type is then shown read-only. */
     @Test
     fun newMachineAsksForItsTypeOnce() {

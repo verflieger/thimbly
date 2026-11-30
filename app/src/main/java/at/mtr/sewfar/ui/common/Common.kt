@@ -383,7 +383,7 @@ fun DatePickDialog(date: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -
 
 /**
  * A dialog with several fields or a checked one (SPEC 2: a new machine, a new purchase, a price): [title], the fields,
- * Save (enabled by [canSave]) and Cancel. A tap outside does nothing; Cancel and back discard.
+ * Save (enabled by [canSave]) and Cancel. A tap outside does nothing; Cancel discards, back too unless [backSaves].
  */
 @Composable
 fun FormDialog(
@@ -391,10 +391,12 @@ fun FormDialog(
     canSave: Boolean,
     onSave: () -> Unit,
     onDismiss: () -> Unit,
+    /** Back saves (while [canSave]), for dialogs that edit an existing record (SPEC 2); "New …" dialogs discard. */
+    backSaves: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!backSaves) onDismiss() else if (canSave) onSave() },
         properties = DialogProperties(dismissOnClickOutside = false),
         title = { Text(title) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp), content = content) },

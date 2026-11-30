@@ -3,6 +3,7 @@ package at.mtr.sewfar.data
 import at.mtr.sewfar.domain.ProjectStatus
 import java.time.LocalDate
 import java.time.ZoneOffset
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.async
@@ -78,7 +79,7 @@ class ProjectRepositoryTest {
         val a = t.projects.create("A")
         val b = t.projects.create("B")
         val reported = mutableListOf<String>()
-        val collecting = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { t.projects.longStops.collect { reported += it.projectId } }
+        val collecting = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { t.projects.longStops.receiveAsFlow().collect { reported += it.projectId } }
         t.projects.startTimer(a)
         t.time.advance(LongTimerMillis - 1)
         t.projects.stopTimer(a) // just under the limit

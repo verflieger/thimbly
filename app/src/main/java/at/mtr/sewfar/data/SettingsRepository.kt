@@ -76,6 +76,19 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         }
     }
 
+    // ---- Long timer stops from the notification (SPEC 3.3); not a setting, so not in backups ----
+
+    /** IDs of time entries stopped from the notification after a long run, not asked about yet. */
+    val pendingLongStops: Flow<Set<String>> = store.data.map { it[PendingLongStops].orEmpty() }
+
+    suspend fun addPendingLongStops(ids: Collection<String>) {
+        store.edit { it[PendingLongStops] = it[PendingLongStops].orEmpty() + ids }
+    }
+
+    suspend fun removePendingLongStops(ids: Collection<String>) {
+        store.edit { it[PendingLongStops] = it[PendingLongStops].orEmpty() - ids.toSet() }
+    }
+
     // ---- Automatic backup (SPEC 8.2) ----
 
     /** SAF tree URI of the chosen folder; null = automatic backup off. */
@@ -126,6 +139,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val DynamicColor = booleanPreferencesKey("dynamic_color")
         private val FinePhotos = booleanPreferencesKey("fine_photos")
         private val TrackTime = booleanPreferencesKey("track_time")
+        private val PendingLongStops = stringSetPreferencesKey("pending_long_stops")
 
         fun create(context: Context) = SettingsRepository(context.applicationContext.dataStore)
     }

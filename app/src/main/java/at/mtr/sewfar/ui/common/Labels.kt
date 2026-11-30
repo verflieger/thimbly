@@ -58,6 +58,7 @@ fun fieldLabel(key: String): Int = when (key) {
     "stitch_width" -> R.string.field_stitch_width
     "needle_tension" -> R.string.field_needle_tension
     "foot" -> R.string.field_foot
+    "presser_foot_pressure" -> R.string.field_presser_foot_pressure
     "needle" -> R.string.field_needle
     "threads" -> R.string.field_threads
     "tension_left_needle" -> R.string.field_tension_left_needle

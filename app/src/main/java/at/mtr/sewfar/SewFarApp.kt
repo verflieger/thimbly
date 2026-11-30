@@ -15,5 +15,6 @@ class SewFarApp : Application() {
         container = AppContainer(this)
         container.purgeInBackground()
         container.keepAutoBackupScheduled()
+        container.timerNotification.start(container.appScope)
     }
 }

@@ -12,6 +12,10 @@
     <!-- Lint: CAMERA is removed here, so it implies no camera hardware requirement. -->
     <uses-permission android:name="android.permission.CAMERA" tools:node="remove" tools:ignore="PermissionImpliesUnsupportedChromeOsHardware" />
 
+    <!-- SPEC 3.3: the running timer as a notification (asked for on the first timer start), on Android 16 as a status bar chip. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
+
     <application
         android:name=".SewFarApp"
         android:allowBackup="false"
@@ -31,6 +35,9 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The timer notification's Stop button (SPEC 3.3). -->
+        <receiver android:name=".StopTimerReceiver" android:exported="false" />
 
         <!-- Lets the camera app write a photo into our cache (SPEC 3.5); the temp file is deleted after import. -->
         <provider

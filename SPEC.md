@@ -18,7 +18,8 @@ screens, fields and tabs).
   language setting. Dates follow the locale.
 - **Offline:** no `INTERNET` permission, no analytics, no crash reporting, `allowBackup=false`. Data leaves the
   device only through a backup the user exports (§8).
-- **No runtime permissions:** camera via `TakePicture` (works without `CAMERA` only while the merged manifest does
+- **One runtime permission, optional:** notifications, asked for when a timer is started (§3.3); everything works
+  without it. Camera via `TakePicture` (works without `CAMERA` only while the merged manifest does
   not declare it), gallery via the Photo Picker. A build check fails if the merged manifest contains `INTERNET` or
   `CAMERA`.
 - **Sync-ready data:** UUID string keys; `createdAt`, `updatedAt`, `deletedAt` on every row. Deleted data is really
@@ -77,8 +78,11 @@ screens, fields and tabs).
 - **Editing (2026-11-24, one way everywhere since 2026-11-25):** texts are edited in a dialog with Save; state
   changes apply at once.
   - Texts (names, notes, size, fabric, a pattern's designer) are shown read-only. Tapping one or its ✎ opens a text
-    dialog; ✎ in the top bar renames. Only groups of values have a form: a person's measurements and a setting's
-    values (✎ next to them; **Save** stores).
+    dialog; ✎ in the top bar renames. A person's measurements have a form (✎ next to them; **Save** stores).
+  - **Machines and settings (2026-11-30; before, name, notes and each setting's values were edited one by one, and
+    empty values were hidden):** edited in one dialog: "Edit machine" (name, notes), "Edit setting" (name, all fields
+    of the machine's type, empty ones too, and notes). ✎ in the top bar or a tap on the values or notes opens it.
+    Back saves, like in a text dialog; Cancel discards.
   - Nothing asks "Discard changes?": a tap outside a dialog does nothing and Cancel discards. Back in a text dialog
     that edits existing text saves, like back in a form (2026-11-29, long notes got lost); back in a "New …" dialog
     discards, so nothing is created by accident. In a form ✕ discards and back saves. While a text dialog or form
@@ -166,7 +170,15 @@ was moved after it in the meantime (then today).
   new day.
 - **Forgotten timer:** a timer that stopped after running 4 h or more, however it stopped (Stop, starting another
   timer, Done), opens that dialog on the current screen, titled "<project> – really <duration>?"
-  and pre-filled with the measured time. Save corrects it, Cancel keeps it.
+  and pre-filled with the measured time. Save corrects it, Cancel keeps it. Stopped from the notification, it is
+  remembered (also if Android closes Thimbly meanwhile) and asked the next time the app is open; several are asked
+  one after another.
+- **Notification (2026-11-30):** while a timer runs, also with Thimbly in the background, an ongoing silent
+  notification shows the project's name and the time counting up, with a **Stop** button; a tap opens Thimbly. On
+  Android 16 it also shows as a chip in the status bar. Swiped away, it comes back when Thimbly is opened or another
+  timer starts; after a restart of the phone, too. Starting a timer asks to allow notifications while they are
+  not allowed (Android stops asking after the second "Don't allow"); without them there is no notification and
+  nothing else changes.
 
 ### 3.4 Completion
 
@@ -200,7 +212,8 @@ from an imported older backup) is appended to the notes.
 
 ### 4.1 Patterns
 
-Name, type, designer, notes, photos, and "Used in" (projects linking it). Deleting a pattern removes it from its
+Name, type, designer, notes, photos, and "Used in" (projects linking it; each with its cover thumbnail since
+2026-11-30, as on people and settings). Deleting a pattern removes it from its
 projects (with Undo).
 
 **Type (2026-11-27):** what the pattern sews, one of dress, skirt, T-shirt, hoodie & sweater, blouse & shirt ("Top" until
@@ -265,12 +278,14 @@ stays open). Deleting a machine deletes its settings and their project links (wi
 - A reusable, named setting of one machine, linked to any number of projects. Editing it changes it everywhere (no
   per-project copies).
 - Fields come from the machine type (keys in `MachineTemplates`, stored in `setup_value.key`):
-  - sewing machine: stitch, stitch length, stitch width, needle tension, foot, needle
+  - sewing machine: stitch, stitch length, stitch width, needle tension, foot, presser foot pressure, needle
   - overlocker: threads, tension left/right needle, tension upper/lower looper, differential feed, stitch length,
-    cutting width
-  - coverstitch: needles used, needle tension, looper tension, looper tension lever, differential feed, stitch length
+    cutting width, presser foot pressure
+  - coverstitch: needles used, needle tension, looper tension, looper tension lever, differential feed, stitch length,
+    presser foot pressure
     (the lever since 2026-11-29: "Looper tension lever" / "Greiferspannungshebel", free text like all values, for
     two-position levers such as Janome CoverPro's SOFT/TIGHT or FINE/STD.)
+  Presser foot pressure since 2026-11-30: "Presser foot pressure" / "Nähfußdruck" (key `presser_foot_pressure`).
   - embroidery: hoop, needle, stabilizer
   - other: none (notes only)
   Values are free text; a blank value is removed. Values of fields the current type doesn't list are kept, not shown.
@@ -287,12 +302,13 @@ stays open). Deleting a machine deletes its settings and their project links (wi
   - "+ New machine" opens the "New machine" dialog (§5.1, name empty) in place of this one; its Save returns with the
     new machine as a selected chip, Cancel returns unchanged. The machine is created only when the setting is saved,
     so cancelling the setting leaves no machine behind.
-  - Below, the fields of the chosen machine's type, two per row as in the values form (none for type "other").
+  - Below, the fields of the chosen machine's type, two per row (none for type "other").
     Switching the machine keeps what was typed per field (fields both types have keep their value; the others come
     back when switching back); Save stores only the shown, non-blank values.
   - Save waits for the name and a machine; values are optional. Cancel and back discard everything.
   - After Save the dialog closes and you stay where you were: on a project the setting is linked; on the machine page
-    it appears in its list. Values are changed later in the setting's values form (unchanged).
+    it appears in its list. Later changes go through "Edit setting" (§2): the same dialog with the machine fixed and
+    the notes below the values.
 
 ## 6. Delete and undo
 
