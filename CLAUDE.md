@@ -53,10 +53,10 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
 - **Creating and editing** (SPEC 2): "+" opens one "New …" dialog with the most important fields, Save waiting only for the required ones (`TextDialog` for a name alone; `FormDialog` + `ChipChoice` for a pattern, machine or purchase), creates the row, opens the page (from a project's picker: links it, the project stays open). Every record is edited
   on its page; delete is the trash icon in the page's top bar. Texts are shown read-only and edited in a `TextDialog`
   (library pages: `EditableText`/`EditableValue`/`EditableChoice`, rename via ✎ in `RecordScreen`). Only
-  groups of values (measurements, setting values) use a form (`DetailScaffold` editing mode, `RecordScreen` draft
-  map); state changes (status, timer, links, photos) are written at once.
-- **Frozen formats** (SPEC 7, 8): database schemas 1–5 and backup formats 1–5 are released (v0.1, v0.1.3, v0.2.0, v0.3.0,
-  v0.4.0; testers use real data). Backup format 6 (`settings`) is not released yet. A schema change needs a new `SewFarDatabase.VERSION`, a migration in `SewFarDatabase.MIGRATIONS` and
+  a person's measurements use a form (`DetailScaffold` editing mode, `RecordScreen` draft map); machines and settings
+  are edited in one `FormDialog` (`RecordScreen(onEdit)`, back saves via `backSaves`); state changes (status, timer, links, photos) are written at once.
+- **Frozen formats** (SPEC 7, 8): database schemas 1–5 and backup formats 1–6 are released (v0.1, v0.1.3, v0.2.0, v0.3.0,
+  v0.4.0, v0.6.0; testers use real data). A schema change needs a new `SewFarDatabase.VERSION`, a migration in `SewFarDatabase.MIGRATIONS` and
   a case in `MigrationTest` (`SchemaFreezeTest` pins the v1 hash and requires an exported schema and a migration for
   every step); never edit a released schema or drop the database. A backup format change needs a new `BackupRepository.FORMAT`, reading
   of all older formats, and a new fixture.
