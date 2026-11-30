@@ -244,4 +244,14 @@
     <string name="pcat_machines">Machines</string>
     <string name="pcat_other">Other</string>
     <string name="settings_currency">Currency</string>
+    <string name="tools_title">Tools</string>
+    <string name="band_title">Band calculator</string>
+    <string name="band_neckline">Neckline circumference</string>
+    <string name="band_neckline_hint">Measured along the seam line of the garment, not around the neck</string>
+    <string name="band_percent">Band length</string>
+    <string name="band_percent_info_label">About band length</string>
+    <string name="band_percent_info">Rib knit 70–75 %, jersey 80–85 %. Stretchier fabric: lower value.</string>
+    <string name="band_seam_allowance">Seam allowance</string>
+    <string name="band_result">Cut length: %1$s</string>
+    <string name="band_formula">%1$s cm × %2$s %% + 2 × %3$s cm</string>
 </resources>

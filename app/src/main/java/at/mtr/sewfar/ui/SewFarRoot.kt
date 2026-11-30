@@ -58,6 +58,7 @@ import at.mtr.sewfar.ui.projects.ProjectListViewModel
 import at.mtr.sewfar.ui.projects.ProjectsScreen
 import at.mtr.sewfar.ui.projects.TimeDialog
 import at.mtr.sewfar.ui.settings.SettingsScreen
+import at.mtr.sewfar.ui.tools.ToolsScreen
 import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
@@ -70,6 +71,7 @@ import kotlinx.serialization.Serializable
 
 @Serializable object ProjectsRoute
 @Serializable object SettingsRoute
+@Serializable object ToolsRoute
 /** [tab] is a [LibraryTab] name. */
 @Serializable data class LibraryRoute(val tab: String = LibraryTab.entries.first().name)
 @Serializable data class ProjectRoute(val id: String)
@@ -189,6 +191,7 @@ fun SewFarRoot(container: AppContainer) {
                         trackTime = trackTime,
                         onOpenProject = { id -> nav.navigate(ProjectRoute(id)) },
                         onOpenLibrary = { nav.navigate(LibraryRoute()) },
+                        onOpenTools = { nav.navigate(ToolsRoute) { launchSingleTop = true } },
                         onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
                     )
                 }
@@ -271,6 +274,7 @@ fun SewFarRoot(container: AppContainer) {
                         )
                     }
                 }
+                composable<ToolsRoute> { entry -> ToolsScreen(onBack = { nav.popFrom(entry) }) }
                 composable<SettingsRoute> { entry ->
                     SettingsScreen(container, onBack = { nav.popFrom(entry) })
                 }

@@ -33,7 +33,7 @@ screens, fields and tabs).
 ## 2. Navigation
 
 - **Home = project list** (§3.1). No bottom bar.
-- Top bar: search, **Sewing room** (a dress form; a long press shows its name) and **Settings** icons. At the bottom right one **+ New project** button, which shrinks to "+" once the
+- Top bar: search, **Sewing room** (a dress form; a long press shows its name), **Tools** (§11, since 2026-11-30) and **Settings** icons. At the bottom right one **+ New project** button, which shrinks to "+" once the
   list is scrolled down (2026-11-28; before, two full-width buttons "New project" and "Library" covered the list).
 - **Sewing room** ("Nähzimmer"; "Library" until 2026-11-28, renamed because it also holds people and
   expenses): one screen with four tabs (Patterns, People, Machines, Expenses; opens on Patterns; the tab row scrolls
@@ -413,3 +413,26 @@ automatic backup's folder, §8.1), About
 - Accessibility (2026-11-25, `AccessibilityTest`): text follows the system font size; at 200 % the "New project"
   button keeps its whole label; a link chip's × is a
   48 dp target; the "Add photo" tile's label grows up to 130 % so "Foto hinzufügen" never breaks mid-word; every icon button has a label for TalkBack.
+
+## 11. Tools
+
+**Tools** ("Werkzeuge", 2026-11-30): standalone helpers that store nothing, opened from the home top bar (Material's
+"handyman" icon, a screwdriver and a hammer crossed; a long press shows its name). One screen; each tool is a card on it, so later tools are added
+below without a new screen.
+
+### 11.1 Band calculator ("Bündchenrechner")
+
+How long to cut a neckband, which is sewn on stretched and so is shorter than the neckline.
+
+- **Neckline circumference** ("Umfang Halsausschnitt"), in cm, empty at the start; below it the hint "Measured
+  along the seam line of the garment, not around the neck" / "An der Nahtlinie des Kleidungsstücks gemessen, nicht
+  am Hals".
+- **Band length** ("Bündchenlänge"), in % of the neckline, 75 at the start, any value from 50 to 100. An ⓘ button
+  right of the field opens a short info: "Rib knit 70–75 %, jersey 80–85 %. Stretchier fabric: lower value." /
+  "Bündchenware 70–75 %, Jersey 80–85 %. Je dehnbarer, desto weniger."
+- **Seam allowance** ("Nahtzugabe"), in cm, 1 at the start; added at both ends, where the band is sewn into a ring.
+- Result, updated while typing: "Cut length: 33.5 cm" / "Zuschnittlänge: 33,5 cm", with the calculation below
+  ("42 cm × 75 % + 2 × 1 cm"). Length = neckline × percentage + 2 × seam allowance, rounded to 0.1 cm.
+- Numbers take a comma or a dot. While the neckline is empty or a value is not a number in range (neckline
+  1–300 cm, seam allowance 0–5 cm, percentage 50–100), the result reads "–" and the wrong field is marked.
+- Nothing is remembered: every opening starts with the defaults above.

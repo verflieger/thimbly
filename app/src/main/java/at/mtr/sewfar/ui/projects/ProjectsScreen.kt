@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Checkroom
+import androidx.compose.material.icons.outlined.Handyman
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Search
@@ -100,6 +101,7 @@ fun ProjectsScreen(
     trackTime: Boolean,
     onOpenProject: (id: String) -> Unit,
     onOpenLibrary: () -> Unit,
+    onOpenTools: () -> Unit,
     onOpenSettings: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -175,6 +177,14 @@ fun ProjectsScreen(
                         IconButton(onClick = onOpenLibrary, modifier = Modifier.testTag("library")) {
                             Icon(painterResource(R.drawable.ic_sewing_room), sewingRoom)
                         }
+                    }
+                    val tools = stringResource(R.string.tools_title)
+                    TooltipBox(
+                        positionProvider = TooltipDefaults.rememberTooltipPositionProvider(TooltipAnchorPosition.Below),
+                        tooltip = { PlainTooltip { Text(tools) } },
+                        state = rememberTooltipState(),
+                    ) {
+                        IconButton(onClick = onOpenTools, modifier = Modifier.testTag("tools")) { Icon(Icons.Outlined.Handyman, tools) }
                     }
                     IconButton(onClick = onOpenSettings, modifier = Modifier.testTag("settings")) {
                         Icon(Icons.Outlined.Settings, stringResource(R.string.settings_title))

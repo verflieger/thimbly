@@ -242,4 +242,14 @@
     <string name="pcat_machines">Maschinen</string>
     <string name="pcat_other">Sonstiges</string>
     <string name="settings_currency">Währung</string>
+    <string name="tools_title">Werkzeuge</string>
+    <string name="band_title">Bündchenrechner</string>
+    <string name="band_neckline">Umfang Halsausschnitt</string>
+    <string name="band_neckline_hint">An der Nahtlinie des Kleidungsstücks gemessen, nicht am Hals</string>
+    <string name="band_percent">Bündchenlänge</string>
+    <string name="band_percent_info_label">Info zur Bündchenlänge</string>
+    <string name="band_percent_info">Bündchenware 70–75 %, Jersey 80–85 %. Je dehnbarer, desto weniger.</string>
+    <string name="band_seam_allowance">Nahtzugabe</string>
+    <string name="band_result">Zuschnittlänge: %1$s</string>
+    <string name="band_formula">%1$s cm × %2$s %% + 2 × %3$s cm</string>
 </resources>
