@@ -13,9 +13,7 @@ guiding rule).
 
 ## Next, in order
 
-1. **Taller notes editor** (fewer dialogs when filling in a project afterwards): a taller or full-screen notes
-   editor without giving up the one way of editing (SPEC 2).
-2. **Progress log, pattern changes, statuses** — one schema and backup format change for all three (decided
+1. **Progress log, pattern changes, statuses** — one schema and backup format change for all three (decided
    2026-12-01):
    - Photo captions: optional short caption per photo ("cut out", "first fitting"); the viewer shows caption and
      date (`createdAt`), tapping the caption opens a `TextDialog`. The photo row becomes the timeline; no new
@@ -26,11 +24,11 @@ guiding rule).
      122, lengthened 3 cm"). Open: what happens to the existing project-level size (migrate onto the links or keep
      as the default).
    - Statuses On hold and Abandoned: appended to the enum (SPEC 7); every status grouping updated.
-3. **Sewing room overview page** (decided 2026-11-28, UI/UX review; needed before fabrics, a further tab won't fit
+2. **Sewing room overview page** (decided 2026-11-28, UI/UX review; needed before fabrics, a further tab won't fit
    in German): groups "Stash" (Patterns, Fabrics), "People & Machines", "Spending" (Purchases, later Shopping list),
    each row with a count ("2026: €312") opening today's list with its "+" and search. No tabs inside groups; home
    stays the project list.
-4. **Fabric stash** (decided 2026-12-01):
+3. **Fabric stash** (decided 2026-12-01):
    - "New fabric" dialog: photo first (camera / gallery), then name (required), amount (m), width (cm). "Add
      details" (like the project page): type, composition, weight (g/m²), colour, print, storage location, where
      bought, price, notes. Where bought and price are stored on a linked purchase (see Purchases below).
@@ -48,7 +46,7 @@ guiding rule).
    - Data sketch: `fabric` (id, name, type?, composition, weightGsm?, widthCm?, amountM?, colour, print, location,
      notes, coverPhotoId?, purchaseId?, timestamps, deletedAt), `project_fabric` (id, projectId, fabricId, usedM?,
      sortOrder, timestamps, deletedAt), `PhotoOwner.FABRIC` (appended).
-5. **Sew again** (builds on what only Thimbly records: settings, size and measurements per project). A Done
+4. **Sew again** (builds on what only Thimbly records: settings, size and measurements per project). A Done
    project's page offers "Sew again": asks for the name (pre-filled), creates a Planned project with the same
    patterns (with their size and changes), size, fabric text, person, machine settings and labels (not photos,
    time or notes) and opens it.

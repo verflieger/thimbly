@@ -9,8 +9,11 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -58,6 +61,7 @@ import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import at.mtr.sewfar.R
 import java.time.LocalDate
@@ -246,8 +250,10 @@ fun DetailScaffold(
 
 /**
  * Asks for one text (a name, notes) with Save and Cancel (SPEC 2). Save is disabled while [required] text is blank.
- * A tap outside does nothing, so typed text is never lost by accident; Cancel and back discard.
+ * A tap outside does nothing, so typed text is never lost by accident; Cancel discards, back saves (see [backSaves]).
+ * A multi-line text opens full screen, so long notes are not cramped (SPEC 2, long texts).
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TextDialog(
     title: String,
@@ -262,32 +268,62 @@ fun TextDialog(
 ) {
     var text by rememberSaveable { mutableStateOf(initial) }
     val focus = remember { FocusRequester() }
-    AlertDialog(
-        onDismissRequest = {
-            when {
-                !backSaves || text.trim() == initial -> onDismiss()
-                !required || text.isNotBlank() -> onSave(text.trim())
-                // An emptied required text can't be saved: back does nothing (SPEC 2).
+    val canSave = !required || text.isNotBlank()
+    val onBack = {
+        when {
+            !backSaves || text.trim() == initial -> onDismiss()
+            canSave -> onSave(text.trim())
+            // An emptied required text can't be saved: back does nothing (SPEC 2).
+        }
+    }
+    val saveButton = @Composable {
+        TextButton(onClick = { onSave(text.trim()) }, enabled = canSave, modifier = Modifier.testTag("dialogSave")) {
+            Text(stringResource(R.string.action_save))
+        }
+    }
+    if (singleLine) {
+        AlertDialog(
+            onDismissRequest = onBack,
+            properties = DialogProperties(dismissOnClickOutside = false),
+            title = { Text(title) },
+            text = {
+                LabeledTextField(
+                    text, { text = it }, label,
+                    fieldModifier = Modifier.focusRequester(focus).testTag("dialogText"),
+                    showLabel = label != title, // e.g. "Size" as title and label: show it once
+                )
+            },
+            confirmButton = saveButton,
+            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    } else {
+        Dialog(
+            onDismissRequest = onBack,
+            properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+        ) {
+            Scaffold(
+                topBar = {
+                    TopAppBar(
+                        title = { Text(title) },
+                        navigationIcon = {
+                            IconButton(onClick = onDismiss, modifier = Modifier.testTag("dialogCancel")) {
+                                Icon(Icons.Outlined.Close, stringResource(R.string.action_cancel))
+                            }
+                        },
+                        actions = { saveButton() },
+                    )
+                },
+            ) { padding ->
+                LabeledTextField(
+                    text, { text = it }, label,
+                    modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().padding(16.dp),
+                    fieldModifier = Modifier.fillMaxHeight().focusRequester(focus).testTag("dialogText"),
+                    singleLine = false,
+                    showLabel = label != title,
+                )
             }
-        },
-        properties = DialogProperties(dismissOnClickOutside = false),
-        title = { Text(title) },
-        text = {
-            LabeledTextField(
-                text, { text = it }, label,
-                singleLine = singleLine,
-                minLines = if (singleLine) 1 else 4,
-                fieldModifier = Modifier.focusRequester(focus).testTag("dialogText"),
-                showLabel = label != title, // e.g. "Size" as title and label: show it once
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = { onSave(text.trim()) }, enabled = !required || text.isNotBlank(), modifier = Modifier.testTag("dialogSave")) {
-                Text(stringResource(R.string.action_save))
-            }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
+        }
+    }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }
 

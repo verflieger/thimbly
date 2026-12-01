@@ -369,6 +369,20 @@ class ProjectFlowTest {
         waitFor("Hem 3 cm")
     }
 
+    /** SPEC 2, long texts: notes open full screen; ✕ discards. */
+    @Test
+    fun closingTheFullScreenNotesEditorDiscards() {
+        compose.onNodeWithTag("newProject").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Skirt")
+        compose.onNodeWithTag("dialogSave").performClick()
+        pageOpen()
+        compose.onNodeWithTag("edit-notes").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Never saved")
+        compose.onNodeWithTag("dialogCancel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("dialogText").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Never saved").assertDoesNotExist()
+    }
+
     @Test
     fun leavingDoneHidesTheFinishDateAndDoneBringsItBack() {
         compose.onNodeWithTag("newProject").performClick()
