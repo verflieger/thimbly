@@ -1,7 +1,8 @@
 # Thimbly roadmap
 
-The current app is specified in [SPEC.md](SPEC.md). This file collects what may come after, roughly in priority
-order. Nothing here is decided in detail. Every addition must keep the project page simple (SPEC, guiding rule).
+The current app is specified in [SPEC.md](SPEC.md). This file collects what may come after, in priority order; there
+are no version targets (hobby project, used by family). Every addition must keep the project page simple (SPEC,
+guiding rule).
 
 ## Principles
 
@@ -10,76 +11,83 @@ order. Nothing here is decided in detail. Every addition must keep the project p
 - Data guarantee: every update migrates the database and reads all older backups.
 - No ads, no shop content, no "premium".
 
-## Data safety (first; from the 2026-11-28 SPEC review, the app has real users now)
+## Next, in order
 
-- **Phone transfer:** `allowBackup=false` also blocks Android's device-to-device transfer, so a new
-  phone starts empty unless a backup was exported. Allow device-to-device transfer while keeping cloud backup off
-  (`dataExtractionRules`, nothing goes to Google). Not needed for now (2026-11-28); the backup reminder (SPEC 8.2)
-  covers the worst case.
-- Decided against (2026-11-28): keeping camera originals or "Fine photos" by default; 2048 px is enough for garment
-  photos.
+1. **Sew again** (builds on what only Thimbly records: settings, size and measurements per project). A Done
+   project's page offers "Sew again": asks for the name (pre-filled), creates a Planned project with the same
+   patterns, size, fabric text, person, machine settings and labels (not photos, time or notes) and opens it.
+   Size hint: wherever a project links a pattern and a person, the Size section shows the last Done project of that
+   pattern for that person ("Last time: 122, height 118 cm (March 2026); now 127 cm") with a link to it. It is
+   computed from existing links and measurements, so it needs no schema or backup change. It only shows the
+   numbers and does not suggest a size (that is "Size suggestion" below).
+   With it, a Done project without patterns or settings shows one hint above the "Add details" row ("Add the pattern
+   and settings you used, so you can sew it again"; decided 2026-11-29).
+2. **Progress log, pattern changes, statuses** — one schema and backup format change for all three (decided
+   2026-12-01):
+   - Photo captions: optional short caption per photo ("cut out", "first fitting"); the viewer shows caption and
+     date (`createdAt`), tapping the caption opens a `TextDialog`. The photo row becomes the timeline; no new
+     section. Data: `photo.caption` (text, default ""); older backups read with "".
+   - Size and changes per pattern: each project–pattern link gets a size and a "Changes" text ("FBA 2 cm",
+     "lengthened 3 cm"), replacing the one size per project for outfits with several patterns. Data:
+     `project_pattern.size`, `project_pattern.changes`. Sew again copies them; the size hint shows them ("Last time:
+     122, lengthened 3 cm"). Open: what happens to the existing project-level size (migrate onto the links or keep
+     as the default).
+   - Statuses On hold and Abandoned: appended to the enum (SPEC 7); every status grouping updated.
+3. **Sewing room overview page** (decided 2026-11-28, UI/UX review; needed before fabrics, a further tab won't fit
+   in German): groups "Stash" (Patterns, Fabrics), "People & Machines", "Spending" (Purchases, later Shopping list),
+   each row with a count ("2026: €312") opening today's list with its "+" and search. No tabs inside groups; home
+   stays the project list.
+4. **Fabric stash** (decided 2026-12-01):
+   - "New fabric" dialog: photo first (camera / gallery), then name (required), amount (m), width (cm). "Add
+     details" (like the project page): type, composition, weight (g/m²), colour, print, storage location, where
+     bought, price, notes. Where bought and price are stored on a linked purchase (see Purchases below).
+   - Type is a fixed enum, stored by name, append only (e.g. JERSEY, SWEAT, RIBBING, FRENCH_TERRY, WOVEN_COTTON,
+     LINEN, DENIM, OTHER); missing types get appended later.
+   - Projects link fabrics (like patterns) with an optional used amount. Remaining = amount − used amounts of Done
+     projects; computed, never written, so Done opens no dialog (SPEC 3.4), Undo keeps working and nothing needs
+     merging in a later sync. The project's free-text Fabric field stays for extras; nothing is converted.
+   - List: photo grid like the Done gallery with the remaining amount on each tile; used-up fabrics under a collapsed
+     "Used up" heading; search with type chips as filters.
+   - Purchases: "Add to stash" on a purchase pre-fills a fabric; a fabric with a price creates its purchase, so
+     totals stay in one table.
+   - "Which setting worked for this fabric?" is derived from projects that link both a fabric and machine settings;
+     no link table between settings and fabrics.
+   - Data sketch: `fabric` (id, name, type?, composition, weightGsm?, widthCm?, amountM?, colour, print, location,
+     notes, coverPhotoId?, purchaseId?, timestamps, deletedAt), `project_fabric` (id, projectId, fabricId, usedM?,
+     sortOrder, timestamps, deletedAt), `PhotoOwner.FABRIC` (appended).
 
-## Usability (from the 2026-11-28 comparison with other sewing trackers)
+## Ideas, unordered
 
-- Fewer dialogs when filling in a project afterwards: a taller or full-screen notes editor (long notes are cramped
-  in a dialog) without giving up the one way of editing (SPEC 2).
-- Statuses On hold / Abandoned (Stash Hub has them); new enum entries are allowed, but every status grouping needs
-  updating.
-
-## v1.x — small additions
-
-- **Sew again** (next; builds on what only Thimbly records: settings, size and measurements per project). A Done
-  project's page offers "Sew again": asks for the name (pre-filled), creates a Planned project with the same
-  patterns, size, fabric text, person, machine settings and labels (not photos, time or notes) and opens it.
-  Size hint: wherever a project links a pattern and a person, the Size section shows the last Done project of that
-  pattern for that person ("Last time: 122, height 118 cm (March 2026); now 127 cm") with a link to it. It is
-  computed from existing links and measurements, so it also works for projects created by hand and needs no schema
-  or backup change. It only shows the numbers and does not suggest a size (that is "Size suggestion" below).
-  With it, a Done project without patterns or settings shows one hint above the "Add details" row ("Add the pattern
-  and settings you used, so you can sew it again"; decided 2026-11-29 to come with Sew again).
-- Fabrics (see v2) are the next big step. With them the Sewing room's tabs would overflow (EN/DE), so it becomes an
-  overview page (decided 2026-11-28, UI/UX review): groups "Stash" (Patterns, Fabrics, later Notions), "People &
-  Machines", "Spending" (Purchases, later Shopping list), each row with a count ("2026: €312") opening today's list
-  with its "+" and search. Everything stays in one place; no tabs inside groups;
-  home stays the project list.
+- Fewer dialogs when filling in a project afterwards: a taller or full-screen notes editor without giving up the one
+  way of editing (SPEC 2).
 - Costs per project.
+- Deadlines, checklists or step lists on projects; risk: they crowd the project page.
 - Statistics: time and projects per month/year, most-sewn patterns.
-- Size per pattern for outfits with several patterns (today: one size per project).
 - "Sew again" mark on patterns (replaces the project rating dropped on 2026-11-25); the pattern list can filter by it.
 - Share a project as a PDF ("project sheet", from the project page): name, status and dates, photos (cover large),
-  patterns, size, fabric, machine settings and notes on one or two A4 pages, sent via the Android share sheet or
-  printed. Built with Android's `PdfDocument`, no new dependency or permission; nothing is stored, so no schema or
-  backup change. Leaves out the person's measurements (private; maybe a checkbox later). Complements, not replaces,
-  sharing a single photo: in a family chat a PDF is a file to open, a photo is a picture.
+  patterns, size, fabric, machine settings and notes on one or two A4 pages, via the Android share sheet or printed.
+  Android's `PdfDocument`, no new dependency or permission, nothing stored. Leaves out the person's measurements.
 - Pattern PDFs stored in the app (separate, optional backup part because of size).
-- Ribbing (Bündchen) calculator: opening length × stretch factor = ribbing length; remembers the last factor.
-  A tool reachable from the project page, no new data.
-- Measurement hints: each measurement (bust, waist, hip, back length, …) shows a short hint and a simple drawing of
-  where and how to measure, opened from the measurement form (e.g. an ⓘ next to the field). Static texts and
-  vector drawings in the app (EN/DE), no new data.
-- Size suggestion from measurements: patterns get a size chart (size → body measurements), and the project page
-  suggests a size from the person's newest measurements. Heavier: needs a new table, chart entry per pattern, and
-  rules for between-size cases. Only a suggestion; the Size field stays free text.
+- Measurement hints: each measurement shows a short hint and a simple drawing of where and how to measure (ⓘ next
+  to the field). Static texts and vector drawings (EN/DE), no new data.
+- Size suggestion from measurements: patterns get a size chart (size → body measurements), the project page suggests
+  a size from the person's newest measurements. Needs a new table and rules for between-size cases; the Size field
+  stays free text.
+- Shopping list (could become planned purchases).
+- Phone transfer: `allowBackup=false` also blocks Android's device-to-device transfer. Allow it while keeping cloud
+  backup off (`dataExtractionRules`). Not needed for now (2026-11-28); the backup reminder (SPEC 8.2) covers the
+  worst case.
+- Sync (opt-in): merge import by UUID + `updatedAt` (UUIDs, timestamps, tombstones and immutable photo files are in
+  place). Last-writer-wins on device clocks is fragile; consider a hybrid logical clock or per-field merge first.
+  Optional WebDAV/Nextcloud sync (needs the INTERNET permission, off by default). Optional pattern info lookup from
+  a shop URL.
+- Community features or a shared pattern database: only as an opt-in online feature, if ever.
 
-## v2 — fabric stash
+## Decided against
 
-- Fabric entity: name, type, composition, weight (g/m²), width, colour, print, amount, where bought, price, storage
-  location, photos. Price via an optional link to a purchase (SPEC 4.3): "Add to stash" on a purchase pre-fills a
-  stash item, a stash item with a price creates its purchase, so totals stay in one table and nothing migrates.
-- Projects link stash fabrics (like patterns today); finishing a project subtracts the used amount. The project's
-  free-text Fabric field (v1) stays beside the linked fabrics for extras; nothing is converted.
-- Machine settings link to fabrics: "which setting worked for this fabric?".
-- Notions (zippers, elastic, ribbing/Bündchen).
-- Shopping list.
-
-## v3 — sync & online (opt-in)
-
-- Merge import by UUID + `updatedAt` (data model is prepared: UUIDs, timestamps, tombstones, immutable photo
-  files).
-- Last-writer-wins on device clocks is fragile (wrong clocks, offline edits on two phones). Consider a hybrid logical
-  clock or per-field merge before building sync.
-- Optional sync via WebDAV/Nextcloud (requires adding the INTERNET permission; off by default).
-- Optional pattern info lookup from a shop URL.
+- Keeping camera originals or "Fine photos" by default; 2048 px is enough for garment photos (2026-11-28).
+- Notions as stash items (2026-12-01).
+- Subtracting the used fabric amount when a project is finished (2026-12-01; computed instead).
 
 ## Distribution
 
