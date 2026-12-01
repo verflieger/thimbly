@@ -71,6 +71,7 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
     fun addPattern(patternId: String) = write { projects.addPattern(id, patternId) }
     fun createPattern(patternName: String, type: GarmentType?) = write { container.projectPage.createPattern(id, patternName, type) }
     suspend fun removePattern(linkId: String): DeletionToken? = run { projects.removePattern(linkId) }
+    fun setPatternDetails(linkId: String, size: String, adjustments: String) = write { projects.setPatternDetails(linkId, size, adjustments) }
 
     fun addTag(name: String) = write { projects.addTag(id, name) }
     fun renameTag(old: String, new: String) = write { projects.renameTag(old, new) }

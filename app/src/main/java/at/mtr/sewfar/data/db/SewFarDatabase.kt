@@ -9,7 +9,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * SPEC 7. Schema version 1 is frozen since v0.1, version 2 adds `pattern.coverPhotoId`, version 3 `pattern.garmentType` and `project_tag`, version 4 `purchase`, version 5 `purchase.notes` (`SchemaFreezeTest` pins v1's identity hash). Every schema change raises
+ * SPEC 7. Schema version 1 is frozen since v0.1, version 2 adds `pattern.coverPhotoId`, version 3 `pattern.garmentType` and `project_tag`, version 4 `purchase`, version 5 `purchase.notes`, version 6 `photo.caption` and `project_pattern.size`/`adjustments` (`SchemaFreezeTest` pins v1's identity hash). Every schema change raises
  * the version, ships a migration in [MIGRATIONS] and a migration test; the database is never dropped.
  */
 @Database(
@@ -31,7 +31,11 @@ abstract class SewFarDatabase : RoomDatabase() {
 
     companion object {
         /** Current schema version. Raise it with every schema change (and add a migration). */
-        const val VERSION = 5
+        const val VERSION = 6
+
+        /** Schema 6 (SPEC 3.2): each project's size onto its pattern links; also run when restoring a backup older than format 7. */
+        const val COPY_PROJECT_SIZE_TO_PATTERNS =
+            "UPDATE project_pattern SET size = (SELECT size FROM project WHERE project.id = project_pattern.projectId)"
 
         /** Migrations between schema versions. */
         val MIGRATIONS: Array<Migration> = arrayOf(
@@ -62,6 +66,15 @@ abstract class SewFarDatabase : RoomDatabase() {
             // 5: notes on purchases (SPEC 4.3).
             object : Migration(4, 5) {
                 override fun migrate(db: SupportSQLiteDatabase) = db.execSQL("ALTER TABLE purchase ADD COLUMN notes TEXT NOT NULL DEFAULT ''")
+            },
+            // 6: photo captions, size and adjustments per linked pattern; each project's size moves onto its links (SPEC 3.2, 3.5).
+            object : Migration(5, 6) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL("ALTER TABLE photo ADD COLUMN caption TEXT NOT NULL DEFAULT ''")
+                    db.execSQL("ALTER TABLE project_pattern ADD COLUMN size TEXT NOT NULL DEFAULT ''")
+                    db.execSQL("ALTER TABLE project_pattern ADD COLUMN adjustments TEXT NOT NULL DEFAULT ''")
+                    db.execSQL(COPY_PROJECT_SIZE_TO_PATTERNS)
+                }
             },
         )
 

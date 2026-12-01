@@ -68,6 +68,27 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun fiveToSixGivesEmptyCaptionsAndCopiesTheProjectSizeOntoItsPatterns() {
+        helper.createDatabase(DB, 5).use { db ->
+            db.execSQL("INSERT INTO pattern (id, name, designer, notes, createdAt, updatedAt) VALUES ('pa', 'Frieda', '', '', 1, 1)")
+            db.execSQL(
+                "INSERT INTO project (id, name, status, size, fabric, notes, learned, lastActivityAt, createdAt, updatedAt) " +
+                    "VALUES ('p1', 'Dress', 'DONE', '122', '', '', '', 1, 1, 1)",
+            )
+            db.execSQL("INSERT INTO project_pattern (id, projectId, patternId, sortOrder, createdAt, updatedAt) VALUES ('l1', 'p1', 'pa', 0, 1, 1)")
+            db.execSQL("INSERT INTO photo (id, ownerType, ownerId, sortOrder, createdAt, updatedAt) VALUES ('f1', 'PROJECT', 'p1', 0, 1, 1)")
+        }
+        helper.runMigrationsAndValidate(DB, 6, true, *SewFarDatabase.MIGRATIONS).use { db ->
+            db.query("SELECT size, adjustments FROM project_pattern WHERE id = 'l1'").use { c ->
+                c.moveToFirst()
+                assertEquals(listOf("122", ""), (0..1).map { c.getString(it) })
+            }
+            db.query("SELECT caption FROM photo WHERE id = 'f1'").use { c -> c.moveToFirst(); assertEquals("", c.getString(0)) }
+            db.query("SELECT size FROM project WHERE id = 'p1'").use { c -> c.moveToFirst(); assertEquals("122", c.getString(0)) }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test"
     }

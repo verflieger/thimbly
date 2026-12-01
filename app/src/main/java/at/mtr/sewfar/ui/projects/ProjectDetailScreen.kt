@@ -1,25 +1,25 @@
 package at.mtr.sewfar.ui.projects
 
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.ui.draw.clip
-import at.mtr.sewfar.ui.photos.PhotoImage
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -28,42 +28,48 @@ import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringArrayResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.mtr.sewfar.R
-import androidx.compose.ui.res.stringArrayResource
-import at.mtr.sewfar.domain.SearchText
 import at.mtr.sewfar.data.db.DeletionToken
-import at.mtr.sewfar.domain.ProjectStatus
+import at.mtr.sewfar.data.db.LinkedPattern
 import at.mtr.sewfar.data.db.doneOn
+import at.mtr.sewfar.domain.ProjectStatus
+import at.mtr.sewfar.domain.SearchText
 import at.mtr.sewfar.ui.common.DatePickDialog
 import at.mtr.sewfar.ui.common.DetailScaffold
-import at.mtr.sewfar.ui.library.NewMachineDialog
-import at.mtr.sewfar.ui.library.NewPatternDialog
-import at.mtr.sewfar.ui.library.SetupDialog
-import at.mtr.sewfar.ui.library.SetupDraft
 import at.mtr.sewfar.ui.common.EditHeader
 import at.mtr.sewfar.ui.common.EntityPicker
+import at.mtr.sewfar.ui.common.FormDialog
+import at.mtr.sewfar.ui.common.FormField
 import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.MeasurementsView
 import at.mtr.sewfar.ui.common.PickerItem
@@ -71,7 +77,12 @@ import at.mtr.sewfar.ui.common.SectionLabel
 import at.mtr.sewfar.ui.common.TextDialog
 import at.mtr.sewfar.ui.common.format
 import at.mtr.sewfar.ui.common.label
+import at.mtr.sewfar.ui.library.NewMachineDialog
+import at.mtr.sewfar.ui.library.NewPatternDialog
+import at.mtr.sewfar.ui.library.SetupDialog
+import at.mtr.sewfar.ui.library.SetupDraft
 import at.mtr.sewfar.ui.photos.CoverThumbnail
+import at.mtr.sewfar.ui.photos.PhotoImage
 import at.mtr.sewfar.ui.photos.PhotoStrip
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -93,6 +104,8 @@ private sealed interface Picking {
     data class SetupNewMachine(val draft: SetupDraft) : Picking
     /** "New pattern" dialog with the typed [name] filled in (SPEC 4.1). */
     data class NewPattern(val name: String) : Picking
+    /** Size and adjustments of the linked pattern [linkId] (SPEC 3.2). */
+    data class PatternDetails(val linkId: String) : Picking
     data object Rename : Picking
     data object Size : Picking
     data object Fabric : Picking
@@ -178,15 +191,19 @@ fun ProjectDetailScreen(
             val addChips = mutableListOf<@Composable () -> Unit>()
 
             if (state.patterns.isNotEmpty()) {
-                Links(stringResource(R.string.project_patterns), stringResource(R.string.project_add_pattern), "addPattern",
-                    state.patterns.map { Triple(it.linkId, typedLabel(it.name.ifBlank { stringResource(R.string.untitled) }, it.garmentType?.let { t -> stringResource(t.label) }), it.patternId) },
-                    onOpen = onOpenPattern, onRemove = { link -> removeWithUndo { viewModel.removePattern(link) } },
-                    onAdd = { picking = Picking.Pattern })
-            } else addChips += { AddChip(stringResource(R.string.project_add_pattern), "addPattern") { picking = Picking.Pattern } }
-
-            if (project.size.isNotBlank()) {
-                TextBlock(stringResource(R.string.project_size), project.size, "size") { picking = Picking.Size }
-            } else addChips += { AddChip(stringResource(R.string.project_size), "edit-size") { picking = Picking.Size } }
+                PatternRows(
+                    state.patterns,
+                    onEdit = { link -> picking = Picking.PatternDetails(link) },
+                    onRemove = { link -> removeWithUndo { viewModel.removePattern(link) } },
+                    onAdd = { picking = Picking.Pattern },
+                )
+            } else {
+                addChips += { AddChip(stringResource(R.string.project_add_pattern), "addPattern") { picking = Picking.Pattern } }
+                // Without patterns the project keeps one size; with them, each pattern has its own (SPEC 3.2).
+                if (project.size.isNotBlank()) {
+                    TextBlock(stringResource(R.string.project_size), project.size, "size") { picking = Picking.Size }
+                } else addChips += { AddChip(stringResource(R.string.project_size), "edit-size") { picking = Picking.Size } }
+            }
             if (project.fabric.isNotBlank()) {
                 TextBlock(stringResource(R.string.project_fabric), project.fabric, "fabric") { picking = Picking.Fabric }
             } else addChips += { AddChip(stringResource(R.string.project_fabric), "edit-fabric") { picking = Picking.Fabric } }
@@ -355,6 +372,18 @@ fun ProjectDetailScreen(
             stringResource(R.string.project_rename), stringResource(R.string.project_name), initial = project.name,
             onSave = { viewModel.rename(it); picking = null }, onDismiss = { picking = null },
         )
+        is Picking.PatternDetails -> state.patterns.firstOrNull { it.linkId == p.linkId }?.let { link ->
+            PatternDetailsDialog(
+                link,
+                onSave = { size, adjustments -> viewModel.setPatternDetails(link.linkId, size, adjustments); picking = null },
+                onOpenPattern = { size, adjustments ->
+                    viewModel.setPatternDetails(link.linkId, size, adjustments)
+                    picking = null
+                    onOpenPattern(link.patternId)
+                },
+                onDismiss = { picking = null },
+            )
+        } ?: run { picking = null }
         Picking.Size -> TextDialog(
             stringResource(R.string.project_size), stringResource(R.string.project_size), initial = project.size,
             required = false, onSave = { viewModel.setSize(it); picking = null }, onDismiss = { picking = null },
@@ -378,6 +407,68 @@ fun ProjectDetailScreen(
             min = project.startedOn, max = LocalDate.now(),
         )
         null -> Unit
+    }
+}
+
+/**
+ * The linked patterns, one row each (SPEC 3.2): name · type, below it this project's size and adjustments ("Add size
+ * and adjustments" while both are empty); a tap edits them, × unlinks, the chip below links another.
+ */
+@Composable
+private fun PatternRows(patterns: List<LinkedPattern>, onEdit: (String) -> Unit, onRemove: (String) -> Unit, onAdd: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SectionLabel(stringResource(R.string.project_patterns))
+        patterns.forEach { link ->
+            val editLabel = stringResource(R.string.action_edit)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 56.dp)
+                    .clickable(onClickLabel = editLabel, role = Role.Button) { onEdit(link.linkId) }
+                    .testTag("pattern-${link.linkId}"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                    Text(
+                        typedLabel(link.name.ifBlank { stringResource(R.string.untitled) }, link.garmentType?.let { stringResource(it.label) }),
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    val details = listOfNotNull(
+                        link.size.takeIf { it.isNotBlank() }?.let { stringResource(R.string.pattern_link_size, it) },
+                        link.adjustments.takeIf { it.isNotBlank() }?.replace("\n", " · "),
+                    ).joinToString(" · ")
+                    Text(
+                        details.ifEmpty { stringResource(R.string.pattern_link_add_details) },
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                IconButton(onClick = { onRemove(link.linkId) }, modifier = Modifier.size(48.dp).testTag("remove-${link.linkId}")) { // 48 dp target (SPEC 10)
+                    Icon(Icons.Outlined.Close, stringResource(R.string.action_remove))
+                }
+            }
+        }
+        AddChip(stringResource(R.string.project_add_pattern), "addPattern", onAdd)
+    }
+}
+
+/** Size and adjustments of one linked pattern (SPEC 3.2); back saves, "Open pattern" saves and opens it. */
+@Composable
+private fun PatternDetailsDialog(
+    link: LinkedPattern,
+    onSave: (size: String, adjustments: String) -> Unit,
+    onOpenPattern: (size: String, adjustments: String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var size by rememberSaveable { mutableStateOf(link.size) }
+    var adjustments by rememberSaveable { mutableStateOf(link.adjustments) }
+    FormDialog(link.name.ifBlank { stringResource(R.string.untitled) }, canSave = true, onSave = { onSave(size, adjustments) }, onDismiss = onDismiss, backSaves = true) {
+        FormField(size, { size = it }, stringResource(R.string.project_size), tag = "field-size")
+        FormField(adjustments, { adjustments = it }, stringResource(R.string.pattern_link_adjustments), singleLine = false, tag = "field-adjustments")
+        // No inner padding, so the button lines up with the fields above.
+        TextButton(onClick = { onOpenPattern(size, adjustments) }, contentPadding = PaddingValues(0.dp), modifier = Modifier.testTag("openPattern")) {
+            Text(stringResource(R.string.pattern_link_open))
+        }
     }
 }
 

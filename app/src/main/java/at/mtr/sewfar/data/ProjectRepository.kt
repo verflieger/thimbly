@@ -7,6 +7,7 @@ import at.mtr.sewfar.data.db.LinkedSetup
 import at.mtr.sewfar.data.db.LinkedTag
 import at.mtr.sewfar.data.db.ProjectEntity
 import at.mtr.sewfar.data.db.ProjectPatternEntity
+import at.mtr.sewfar.data.db.ProjectPatternName
 import at.mtr.sewfar.data.db.ProjectSetupEntity
 import at.mtr.sewfar.data.db.ProjectTagEntity
 import at.mtr.sewfar.data.db.RunningTimer
@@ -100,17 +101,31 @@ class ProjectRepository(private val db: SewFarDatabase, private val deleter: Sof
 
     fun observePatterns(projectId: String): Flow<List<LinkedPattern>> = dao.observePatterns(projectId)
 
-    /** Pattern names per project ID, for the list and its search. */
-    fun observeAllPatternNames(): Flow<Map<String, List<String>>> =
-        dao.observeAllPatternNames().map { rows -> rows.groupBy({ it.projectId }, { it.name }) }
+    /** Linked patterns (name, size, adjustments) per project ID, for the list and its search. */
+    fun observeAllPatternNames(): Flow<Map<String, List<ProjectPatternName>>> =
+        dao.observeAllPatternNames().map { rows -> rows.groupBy { it.projectId } }
 
-    /** Links a pattern (at most once per project). Re-adding a removed pattern revives its link (SPEC 1). */
+    /**
+     * Links a pattern (at most once per project). Re-adding a removed pattern revives its link with its size and
+     * adjustments (SPEC 1). The first pattern of a project takes the project's size (SPEC 3.2).
+     */
     suspend fun addPattern(projectId: String, patternId: String) = db.withTransaction {
         addLink(
             projectId, dao.getPatternAny(projectId, patternId), { it.deletedAt != null },
-            insert = { now -> dao.insertPattern(ProjectPatternEntity(Ids.random(), projectId, patternId, dao.nextPatternOrder(projectId), createdAt = now, updatedAt = now)) },
+            insert = { now ->
+                val size = if (dao.countPatterns(projectId) == 0) dao.get(projectId)?.size.orEmpty() else ""
+                dao.insertPattern(ProjectPatternEntity(Ids.random(), projectId, patternId, dao.nextPatternOrder(projectId), size = size, createdAt = now, updatedAt = now))
+            },
             revive = { old, now -> dao.updatePattern(old.copy(sortOrder = dao.nextPatternOrder(projectId), deletedAt = null, updatedAt = now)) },
         )
+    }
+
+    /** This project's size and adjustments for a linked pattern (SPEC 3.2). */
+    suspend fun setPatternDetails(linkId: String, size: String, adjustments: String) = db.withTransaction {
+        val link = dao.getPattern(linkId) ?: return@withTransaction
+        val now = time.nowMillis()
+        dao.updatePattern(link.copy(size = size.trim(), adjustments = adjustments.trim(), updatedAt = now))
+        dao.touch(link.projectId, now)
     }
 
     suspend fun removePattern(linkId: String): DeletionToken? = db.withTransaction {

@@ -65,6 +65,20 @@ class PhotoRepositoryTest {
         assertTrue(t.projects.get(projectId)!!.lastActivityAt > before)
     }
 
+    /** SPEC 3.5: a caption is trimmed, can be emptied again and counts as activity on the project. */
+    @Test
+    fun captionIsStoredAndTouchesTheProject() = runTest {
+        val projectId = t.projects.create("Skirt")
+        val photo = addPhoto(projectId)
+        val before = t.projects.observe(projectId).first()!!.lastActivityAt
+        t.time.advance(1_000)
+        t.photos.setCaption(photo, " First fitting ")
+        assertEquals("First fitting", photosOf(PhotoOwner.PROJECT, projectId).single().caption)
+        assertTrue(t.projects.observe(projectId).first()!!.lastActivityAt > before)
+        t.photos.setCaption(photo, "")
+        assertEquals("", photosOf(PhotoOwner.PROJECT, projectId).single().caption)
+    }
+
     @Test
     fun coverIsNewestPhotoUntilPinned() = runTest {
         val projectId = t.projects.create("Dress")

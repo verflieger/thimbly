@@ -14,8 +14,11 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -32,12 +35,13 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import at.mtr.sewfar.AppContainer
 import at.mtr.sewfar.R
-import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.data.db.TimeEntryEntity
+import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.ui.common.LocalMessages
+import at.mtr.sewfar.ui.common.Messages
+import at.mtr.sewfar.ui.common.TextDialog
 import at.mtr.sewfar.ui.common.formatDuration
 import at.mtr.sewfar.ui.common.shareFile
-import at.mtr.sewfar.ui.common.Messages
 import at.mtr.sewfar.ui.library.LibraryScreen
 import at.mtr.sewfar.ui.library.LibraryTab
 import at.mtr.sewfar.ui.library.LibraryViewModel
@@ -52,6 +56,7 @@ import at.mtr.sewfar.ui.library.PurchaseViewModel
 import at.mtr.sewfar.ui.library.SetupScreen
 import at.mtr.sewfar.ui.library.SetupViewModel
 import at.mtr.sewfar.ui.photos.PhotoViewerScreen
+import at.mtr.sewfar.ui.photos.photoDay
 import at.mtr.sewfar.ui.projects.ProjectDetailScreen
 import at.mtr.sewfar.ui.projects.ProjectDetailViewModel
 import at.mtr.sewfar.ui.projects.ProjectListViewModel
@@ -59,15 +64,15 @@ import at.mtr.sewfar.ui.projects.ProjectsScreen
 import at.mtr.sewfar.ui.projects.TimeDialog
 import at.mtr.sewfar.ui.settings.SettingsScreen
 import at.mtr.sewfar.ui.tools.ToolsScreen
-import java.io.IOException
-import java.time.Instant
-import java.time.ZoneId
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import java.io.IOException
+import java.time.Instant
+import java.time.ZoneId
 
 @Serializable object ProjectsRoute
 @Serializable object SettingsRoute
@@ -289,9 +294,16 @@ fun SewFarRoot(container: AppContainer) {
                     val messages = LocalMessages.current
                     val deletedText = stringResource(R.string.photo_deleted)
                     val scope = rememberCoroutineScope()
+                    var editingCaption by rememberSaveable { mutableStateOf<String?>(null) }
                     photos?.let { list ->
+                        val byId = list.associateBy { it.id }
+                        val days = list.associate { it.id to photoDay(it.createdAt) }
                         PhotoViewerScreen(
                             list.map { it.id }, route.photoId, onClose = { nav.popFrom(entry) },
+                            captionOf = { id -> byId[id]?.caption.orEmpty() },
+                            dayOf = { id -> days[id].orEmpty() },
+                            captionHint = stringResource(R.string.photo_add_caption),
+                            onCaption = { id -> editingCaption = id },
                             onDelete = { id ->
                                 scope.launch { container.runInApp { container.photos.delete(id) }?.let { messages.showUndo(deletedText, it) } }
                             },
@@ -299,6 +311,14 @@ fun SewFarRoot(container: AppContainer) {
                             onSetCover = { id -> container.appScope.launch { container.photos.setCover(owner, route.ownerId, id) } },
                             onShare = sharePhoto,
                         )
+                        editingCaption?.let { id ->
+                            TextDialog(
+                                stringResource(R.string.photo_caption), stringResource(R.string.photo_caption),
+                                initial = byId[id]?.caption.orEmpty(), required = false,
+                                onSave = { text -> container.appScope.launch { container.photos.setCaption(id, text) }; editingCaption = null },
+                                onDismiss = { editingCaption = null },
+                            )
+                        }
                     }
                 }
             }

@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui.photos
 
+import android.text.format.DateFormat
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -35,16 +37,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import at.mtr.sewfar.R
 import at.mtr.sewfar.data.db.DeletionToken
 import at.mtr.sewfar.data.db.PhotoEntity
 import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.SectionLabel
+import java.time.Instant
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.launch
 
 /**
@@ -83,11 +91,16 @@ fun PhotoStrip(
     val px = with(LocalDensity.current) { 192.dp.roundToPx() }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionLabel(stringResource(R.string.project_photos))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        // While any photo has a caption, every tile keeps room for two lines, so the row doesn't jump (SPEC 3.5).
+        val captionLines = if (photos.any { it.caption.isNotBlank() }) 2 else 0
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
             items(photos, key = { it.id }) { photo ->
                 var menuOpen by remember { mutableStateOf(false) }
-                Box {
-                    Box(Modifier.size(96.dp).clip(RoundedCornerShape(8.dp)).combinedClickable(onClick = { onOpen(photo.id) }, onLongClick = { menuOpen = true })) {
+                Column(
+                    Modifier.width(96.dp).combinedClickable(onClick = { onOpen(photo.id) }, onLongClick = { menuOpen = true }),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Box(Modifier.size(96.dp).clip(RoundedCornerShape(8.dp))) {
                         PhotoImage(photo.id, minEdgePx = px, modifier = Modifier.size(96.dp))
                         if (photo.id == coverId) {
                             Icon(
@@ -96,6 +109,14 @@ fun PhotoStrip(
                             )
                         }
                     }
+                    // Caption first, then the day, like in the viewer.
+                    if (captionLines > 0) {
+                        Text(
+                            photo.caption, style = MaterialTheme.typography.labelMedium,
+                            minLines = captionLines, maxLines = captionLines, overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                    Text(photoDay(photo.createdAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
                         if (setCover != null) {
                             val pinned = photo.id == pinnedId
@@ -119,6 +140,15 @@ fun PhotoStrip(
             item { AddPhotoTile(takePhoto, pickPhotos) }
         }
     }
+}
+
+/** The day a photo was added (SPEC 3.5): "12 Mar" / "12. März", with the year when it is not the current one. */
+@Composable
+fun photoDay(millis: Long): String {
+    val locale = LocalConfiguration.current.locales[0]
+    val day = Instant.ofEpochMilli(millis).atZone(ZoneId.systemDefault()).toLocalDate()
+    val skeleton = if (day.year == LocalDate.now().year) "dMMM" else "dMMMy"
+    return day.format(DateTimeFormatter.ofPattern(DateFormat.getBestDateTimePattern(locale, skeleton), locale))
 }
 
 /** A read-only photo row (SPEC 4.1: photos of the projects using a pattern); tap opens one. */

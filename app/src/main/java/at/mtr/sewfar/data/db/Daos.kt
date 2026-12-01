@@ -30,9 +30,13 @@ data class RunningTimer(val projectId: String, val name: String, val startedAt: 
 data class ProjectPhoto(val photoId: String, val projectId: String, val projectName: String)
 
 /** A pattern linked to a project. */
-data class LinkedPattern(val linkId: String, val patternId: String, val name: String, val designer: String, val garmentType: at.mtr.sewfar.domain.GarmentType?)
+data class LinkedPattern(
+    val linkId: String, val patternId: String, val name: String, val designer: String, val garmentType: at.mtr.sewfar.domain.GarmentType?,
+    /** This project's size and adjustments for the pattern (SPEC 3.2). */
+    val size: String = "", val adjustments: String = "",
+)
 
-data class ProjectPatternName(val projectId: String, val name: String)
+data class ProjectPatternName(val projectId: String, val name: String, val size: String = "", val adjustments: String = "")
 
 /** A tag on a project. */
 data class LinkedTag(val linkId: String, val name: String)
@@ -159,15 +163,18 @@ interface ProjectDao {
     @Query("SELECT COALESCE(MAX(sortOrder) + 1, 0) FROM project_pattern WHERE projectId = :projectId")
     suspend fun nextPatternOrder(projectId: String): Int
 
+    @Query("SELECT COUNT(*) FROM project_pattern WHERE projectId = :projectId AND deletedAt IS NULL")
+    suspend fun countPatterns(projectId: String): Int
+
     @Query(
-        "SELECT pp.id AS linkId, p.id AS patternId, p.name, p.designer, p.garmentType FROM project_pattern pp " +
+        "SELECT pp.id AS linkId, p.id AS patternId, p.name, p.designer, p.garmentType, pp.size, pp.adjustments FROM project_pattern pp " +
             "JOIN pattern p ON p.id = pp.patternId " +
             "WHERE pp.projectId = :projectId AND pp.deletedAt IS NULL AND p.deletedAt IS NULL ORDER BY pp.sortOrder",
     )
     fun observePatterns(projectId: String): Flow<List<LinkedPattern>>
 
     @Query(
-        "SELECT pp.projectId, p.name FROM project_pattern pp JOIN pattern p ON p.id = pp.patternId " +
+        "SELECT pp.projectId, p.name, pp.size, pp.adjustments FROM project_pattern pp JOIN pattern p ON p.id = pp.patternId " +
             "WHERE pp.deletedAt IS NULL AND p.deletedAt IS NULL ORDER BY pp.sortOrder",
     )
     fun observeAllPatternNames(): Flow<List<ProjectPatternName>>
@@ -253,6 +260,7 @@ interface ProjectDao {
 @Dao
 interface PhotoDao {
     @Insert suspend fun insert(photo: PhotoEntity)
+    @Update suspend fun update(photo: PhotoEntity)
 
     @Query("SELECT * FROM photo WHERE id = :id AND deletedAt IS NULL")
     suspend fun get(id: String): PhotoEntity?

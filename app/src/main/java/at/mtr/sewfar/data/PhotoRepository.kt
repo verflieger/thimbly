@@ -56,6 +56,13 @@ class PhotoRepository(
         }
     }
 
+    /** A photo's caption (SPEC 3.5); empty removes it. */
+    suspend fun setCaption(photoId: String, caption: String) = db.withTransaction {
+        val photo = dao.get(photoId) ?: return@withTransaction
+        val now = time.nowMillis()
+        dao.update(photo.copy(caption = caption.trim(), updatedAt = now))
+        if (photo.ownerType == PhotoOwner.PROJECT) db.projectDao().touch(photo.ownerId, now)
+    }
 
     /** Pins the cover of a project or pattern (SPEC 3.5); null returns to the automatic cover. */
     suspend fun setCover(ownerType: PhotoOwner, ownerId: String, photoId: String?) = db.withTransaction {

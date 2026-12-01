@@ -112,7 +112,7 @@ screens, fields and tabs).
 - **Done as a gallery (2026-11-28):** Done projects show as a two-column grid of tiles instead of cards: the cover
   photo (square, cropped; a garment icon without one), below it the name and "person · finish month" (e.g.
   "Anna · Mar 2026"). A tap opens the project; tiles have no timer. Also while searching.
-- Search matches name, person, pattern names, tags, size, fabric and notes. While the search field is empty it shows
+- Search matches name, person, pattern names, tags, size (also each pattern's), adjustments, fabric and notes. While the search field is empty it shows
   the tags and people of the projects as chips ("Labels", "People"); a tap searches for one, so filtering is the search
   (no separate filter row, 2026-11-27). No match shows "Nothing found."; back closes the search.
 - "New project" asks for the name, creates a Planned project and opens it.
@@ -127,9 +127,15 @@ Above the sections, the cover photo (§3.5) fills the width at 4:3 (cropped) onc
 1. Status: Planned · In progress · Done (segmented buttons).
 2. Time (§3.3).
 3. Photos (§3.5).
-4. Patterns (chips "Pattern · Type", §4.1; tap opens the pattern, × removes, "+ Pattern" picks or creates). Below them **Size** (one line,
-   e.g. "122", "M", "38/40") and **Fabric** (free text, e.g. "1,5 m jersey, 150 cm wide; ribbing 30 cm"), each shown
-   like notes: "Add size" / "Add fabric" or ✎ opens a text dialog.
+4. Patterns, one row each (2026-12-01; before chips): "Pattern · Type" (§4.1) with × (removes, with Undo) and below
+   it the pattern's **Size** and **Adjustments** (German "Änderungen") for this project, e.g. "Size 122 · FBA 2 cm, lengthened 3 cm"
+   ("Add size and adjustments" while both are empty). A tap on the row opens a dialog titled with the pattern's name:
+   Size (one line, e.g. "122", "M", "38/40"), Adjustments (several lines), and "Open pattern" (saves, then opens the
+   pattern), Cancel and Save; back saves. "+ Pattern" below the rows picks or creates one. A project without patterns
+   keeps one **Size** line for the whole project (repairs, alterations); linking a pattern to a project that has none
+   yet pre-fills that pattern's size with it. Below the patterns, **Fabric** (free text, e.g. "1,5 m jersey, 150 cm
+   wide; ribbing 30 cm"). The project's Size line and Fabric are shown like notes: "Add size" / "Add fabric" or ✎
+   opens a text dialog.
 5. Sewn for (one person, same chip pattern). Below it, read-only, the person's measurements (§4.2) headed
    "Measurements from <date>": the newest ones, or once Done, the newest ones measured on or before the finish date
    (none if there are none). Tap opens the person.
@@ -148,7 +154,7 @@ Above the sections, the cover photo (§3.5) fills the width at 4:3 (cropped) onc
    offers no day after today, no start after the finish and no finish before the start.
 
 Sections 4–8 show only once filled (2026-11-25): empty ones fold into one row of chips below them (pattern,
-size, fabric, person, machine setting, tag, notes), so a new project shows little more than status and photos. The row
+size (only without patterns), fabric, person, machine setting, tag, notes), so a new project shows little more than status and photos. The row
 is headed "Add details" / "Details hinzufügen" (2026-11-29; before "Add", which read like optional extras). A filled
 section keeps its own add chip where more can be linked (patterns, settings, tags).
 
@@ -203,6 +209,12 @@ from an imported older backup) is appended to the notes.
 - Share (2026-11-26): the viewer's top bar also has share (every viewer, also "From projects", §4.1). A copy of the
   stored JPEG (`thimbly-<id prefix>.jpg`, at most 2048/4096 px, no EXIF) goes to the Android share sheet via the cache's
   share folder, like a shared backup (§8.2); no permission needed.
+- **Captions (2026-12-01):** every photo can have a short caption ("cut out", "first fitting"), so the row reads as a
+  progress log. Under each thumbnail in the row: its caption (at most 2 lines, cut with "…") and below it the day it
+  was added ("12 Mar", "12. März"; with the year when it is not the current one); a photo without a caption shows
+  the day only, and while any photo in the row has one, every tile keeps room for two caption lines so the row doesn't jump.
+  The viewer shows caption and day over the bottom of the photo ("Add caption" while it has none; hidden while
+  zoomed in); a tap opens a text dialog "Caption" (one line, may be empty). Adding a photo asks for nothing.
 - Cover: the pinned photo, otherwise the newest one. A pattern's cover is the pinned photo, otherwise its oldest one,
   usually the envelope taken first (2026-11-26); it shows as a thumbnail in the Sewing room's pattern list and the pattern
   picker.
@@ -340,10 +352,10 @@ Exception: `deletion_log` (rowId, tableName, deletedAt), see §6.
 - `pattern` (name, designer, notes, coverPhotoId? — schema 2, 2026-11-26; garmentType? — schema 3)
 - `project` (name, status, personId?, size, fabric, notes, startedOn?, finishedOn?, rating? and learned (both unused since
   2026-11-25, §3.4), coverPhotoId?, lastActivityAt)
-- `project_pattern` (projectId, patternId, sortOrder; unique pair)
+- `project_pattern` (projectId, patternId, sortOrder, size, adjustments — schema 6; unique pair)
 - `project_tag` (projectId, name, sortOrder; unique pair — schema 3)
 - `time_entry` (projectId, startedAt, endedAt? — null = running)
-- `photo` (ownerType PROJECT|PATTERN, ownerId, sortOrder)
+- `photo` (ownerType PROJECT|PATTERN, ownerId, sortOrder, caption — schema 6)
 - `machine` (name, type, notes)
 - `setup` (machineId, title, notes)
 - `setup_value` (setupId, key, value; unique pair)
@@ -353,13 +365,15 @@ Exception: `deletion_log` (rowId, tableName, deletedAt), see §6.
 The database file is `sewfar2.db`; the incompatible `sewfar.db` of the 1.0 prototype is deleted on start.
 Enums are stored by name; never rename or remove an entry. Schema version 1 is frozen since v0.1
 (`SchemaFreezeTest`); every change needs a new version, a migration and a migration test (`MigrationTest`).
-Version 2 adds `pattern.coverPhotoId`, version 3 `pattern.garmentType` and `project_tag`, version 4 `purchase`, version 5 `purchase.notes`.
+Version 2 adds `pattern.coverPhotoId`, version 3 `pattern.garmentType` and `project_tag`, version 4 `purchase`, version 5 `purchase.notes`, version 6 `photo.caption`,
+`project_pattern.size` and `.adjustments` (the migration copies each project's size onto its pattern links; `project.size`
+stays as it was).
 
 ## 8. Backup
 
 ### 8.1 Format
 
-A zip with `backup.json` (`{ "format": 6, "appVersion", "exportedAt", "tables": { "<table>": [rows] }, "settings": {…} }`, read in
+A zip with `backup.json` (`{ "format": 7, "appVersion", "exportedAt", "tables": { "<table>": [rows] }, "settings": {…} }`, read in
 one transaction) and `photos/<photoId>.jpg` for every live photo. Tables hold live rows only (rows inside the Undo
 window are left out, references to them cleared) plus `deletion_log`; importing an older backup drops its deleted
 rows the same way.
@@ -373,7 +387,8 @@ settings could not be read) leaves all settings as they are. A restore interrupt
 keep the previous settings. Format 1 is frozen since v0.1, format 2 adds `pattern.coverPhotoId`
 (a format 1 backup restores without pinned pattern covers), format 3 `pattern.garmentType` and `project_tag` (older
 backups restore without types and tags), format 4 `purchase` (older backups restore without purchases), format 5 `purchase.notes` (older
-backups restore purchases without notes), format 6 `settings` (older backups keep the current settings); every app version reads every older format; each format has a fixture in
+backups restore purchases without notes), format 6 `settings` (older backups keep the current settings), format 7 `photo.caption`, `project_pattern.size` and
+`.adjustments` (older backups restore with empty captions and adjustments and each project's size on its pattern links, like the migration); every app version reads every older format; each format has a fixture in
 `src/test/resources/backup/format<n>.zip`. Backups of the discarded 1.0 prototype (also "format 1", but other tables)
 are rejected with their own message.
 

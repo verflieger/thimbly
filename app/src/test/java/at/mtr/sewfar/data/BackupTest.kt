@@ -273,6 +273,28 @@ class BackupTest {
         assertEquals(listOf(true, "CHF", false, true, setOf(ProjectStatus.PLANNED)), currentSettings())
     }
 
+    /** Format 7 adds photo captions and size and adjustments per linked pattern (SPEC 8.1). */
+    @Test
+    fun formatSevenFixtureKeepsCaptionsAndPatternDetails() = runTest {
+        val fixture = javaClass.classLoader!!.getResourceAsStream("backup/format7.zip")!!
+        backup.import(backup.prepareImport(fixture))
+        val project = t.projects.observeAll().first().single()
+        val link = t.projects.observePatterns(project.id).first().single()
+        assertEquals(listOf("128", "Fixture adjustment"), listOf(link.size, link.adjustments))
+        assertTrue(t.photos.observe(PhotoOwner.PROJECT, project.id).first().all { it.caption == "Fixture caption" })
+    }
+
+    /** SPEC 8.1: a backup older than format 7 restores like the schema 6 migration: the project's size on its patterns. */
+    @Test
+    fun olderBackupsCopyTheProjectSizeOntoItsPatterns() = runTest {
+        backup.import(backup.prepareImport(javaClass.classLoader!!.getResourceAsStream("backup/format6.zip")!!))
+        val project = t.projects.observeAll().first().single()
+        val link = t.projects.observePatterns(project.id).first().single()
+        assertEquals(listOf(project.size, ""), listOf(link.size, link.adjustments))
+        assertTrue(project.size.isNotEmpty())
+        assertTrue(t.photos.observe(PhotoOwner.PROJECT, project.id).first().all { it.caption == "" })
+    }
+
     private suspend fun currentSettings() = listOf(
         settings.dynamicColor.first(), settings.currency.first(), settings.trackTime.first(), settings.finePhotos.first(),
         settings.collapsedSections.first(),

@@ -217,7 +217,7 @@ class BackupRepository(
         photosNew.syncToStorage()
         filesDir.syncToStorage()
         try {
-            replaceTables(tables)
+            replaceTables(tables, plan.format)
         } catch (e: Exception) {
             // Rolled back (e.g. a foreign key violation at commit): the old data and photos stay.
             photosNew.deleteRecursively()
@@ -268,7 +268,7 @@ class BackupRepository(
         swapMarker.delete()
     }
 
-    private suspend fun replaceTables(tables: JsonObject) {
+    private suspend fun replaceTables(tables: JsonObject, format: Int) {
         db.withTransaction {
             val sql = db.openHelper.writableDatabase
             // Rows arrive in any order; foreign keys are checked at commit (SPEC 8).
@@ -290,6 +290,7 @@ class BackupRepository(
                 }
             }
             db.projectDao().foldLearnedIntoNotes(time.nowMillis())
+            if (format < 7) sql.execSQL(SewFarDatabase.COPY_PROJECT_SIZE_TO_PATTERNS) // like the schema 6 migration
         }
     }
 
@@ -391,9 +392,10 @@ class BackupRepository(
          * Backup format version (SPEC 8.1); newer apps must read every older format. 1: v0.1. 2: `pattern.coverPhotoId`
          * (older backups restore without a pinned pattern cover, as missing columns keep their default). 3:
          * `pattern.garmentType` and the `project_tag` table (older backups restore without types and tags). 4: the `purchase` table (older backups restore without purchases). 5: `purchase.notes` (older purchases restore
-         * without notes, from the column default). 6: `settings` (older backups keep the current settings).
+         * without notes, from the column default). 6: `settings` (older backups keep the current settings). 7: `photo.caption`,
+         * `project_pattern.size` and `.adjustments` (older backups restore with empty ones, each project's size copied onto its pattern links).
          */
-        const val FORMAT = 6
+        const val FORMAT = 7
         private const val LogTable = "deletion_log"
 
         /** Tables in a backup, in restore order. */

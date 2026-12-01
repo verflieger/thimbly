@@ -33,6 +33,8 @@
     <string name="photo_share">Share photo</string>
     <string name="photo_share_failed">Photo could not be shared</string>
     <string name="photo_delete">Delete photo</string>
+    <string name="photo_caption">Caption</string>
+    <string name="photo_add_caption">Add caption</string>
     <string name="photo_deleted">Photo deleted</string>
     <string name="photo_added">Photo added</string>
     <string name="photo_another">Another photo</string>
@@ -158,6 +160,10 @@
     <string name="project_fabric">Fabric</string>
     <string name="project_notes">Notes</string>
     <string name="project_patterns">Patterns</string>
+    <string name="pattern_link_size">Size %1$s</string>
+    <string name="pattern_link_adjustments">Adjustments</string>
+    <string name="pattern_link_add_details">Add size and adjustments</string>
+    <string name="pattern_link_open">Open pattern</string>
     <string name="project_person">Sewn for</string>
     <string name="project_setups">Machine settings</string>
     <string name="project_started_on">Started %1$s</string>

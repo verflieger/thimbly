@@ -119,6 +119,9 @@ data class ProjectPatternEntity(
     val projectId: String,
     val patternId: String,
     val sortOrder: Int,
+    // Schema 6 (SPEC 3.2): this project's size and adjustments for the pattern.
+    @ColumnInfo(defaultValue = "") val size: String = "",
+    @ColumnInfo(defaultValue = "") val adjustments: String = "",
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long? = null,
@@ -164,6 +167,8 @@ data class PhotoEntity(
     // Polymorphic (see ownerType), so no FK.
     val ownerId: String,
     val sortOrder: Int,
+    // Schema 6 (SPEC 3.5).
+    @ColumnInfo(defaultValue = "") val caption: String = "",
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long? = null,

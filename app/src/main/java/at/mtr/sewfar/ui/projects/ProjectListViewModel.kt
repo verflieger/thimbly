@@ -74,13 +74,15 @@ class ProjectListViewModel(private val container: AppContainer) : ViewModel() {
             ProjectSummary(
                 id = p.id, name = p.name, status = p.status,
                 personName = personName,
-                patternNames = patternNames[p.id].orEmpty(),
+                patternNames = patternNames[p.id].orEmpty().map { it.name },
                 timeMillis = Durations.total(entries.filter { it.endedAt != null }.map { it.startedAt to it.endedAt }, 0),
                 runningSince = entries.firstOrNull { it.endedAt == null }?.startedAt,
                 coverPhotoId = coverOf(photosByProject[p.id].orEmpty(), p.coverPhotoId),
                 finishedOn = p.doneOn,
                 tags = projectTags,
-                searchFields = listOfNotNull(p.name, personName, p.size, p.fabric, p.notes) + patternNames[p.id].orEmpty() + projectTags,
+                // The project's own size only counts while it is shown, i.e. without patterns (SPEC 3.2).
+                searchFields = listOfNotNull(p.name, personName, p.size.takeIf { patternNames[p.id].isNullOrEmpty() }, p.fabric, p.notes) + projectTags +
+                    patternNames[p.id].orEmpty().flatMap { listOf(it.name, it.size, it.adjustments) },
             )
         }
     }

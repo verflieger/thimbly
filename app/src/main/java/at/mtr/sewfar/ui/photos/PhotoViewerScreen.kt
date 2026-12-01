@@ -2,27 +2,33 @@ package at.mtr.sewfar.ui.photos
 
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
 import androidx.compose.foundation.gestures.transformable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Star
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -33,12 +39,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import at.mtr.sewfar.R
 
@@ -49,7 +58,8 @@ private const val DoubleTapZoom = 2.5f
  * Full-screen viewer (SPEC 3.5): swipe between [photoIds], pinch or double-tap to zoom.
  * Panning is only active while zoomed, so swipes at normal size go to the pager.
  * Top right: share (with [onShare]), "Use as cover" (with [onSetCover]; filled while the shown photo is [pinnedId]) and delete (with [onDelete]).
- * With [captionOf], the shown photo's caption sits at the bottom; a tap calls [onCaption] (gallery: opens the project).
+ * With [captionOf], the shown photo's caption sits at the bottom with its day ([dayOf]); a tap calls [onCaption]
+ * (photos of a project or pattern: edits it, [captionHint] while empty; gallery: opens the project). Hidden while zoomed.
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -61,6 +71,8 @@ fun PhotoViewerScreen(
     pinnedId: String? = null,
     onSetCover: ((String?) -> Unit)? = null,
     captionOf: ((String) -> String)? = null,
+    dayOf: ((String) -> String)? = null,
+    captionHint: String? = null,
     onCaption: (String) -> Unit = {},
     onShare: ((String) -> Unit)? = null,
 ) {
@@ -69,10 +81,32 @@ fun PhotoViewerScreen(
         return
     }
     val pager = rememberPagerState(initialPage = photoIds.indexOf(initialPhotoId).coerceAtLeast(0)) { photoIds.size }
+    var zoomed by remember { mutableStateOf(false) }
     // Always dark, like a photo app, regardless of the theme.
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         HorizontalPager(pager, modifier = Modifier.fillMaxSize().testTag("photoPager"), key = { photoIds[it] }) { page ->
-            ZoomablePhoto(photoIds[page], active = pager.currentPage == page)
+            ZoomablePhoto(photoIds[page], active = pager.currentPage == page, onZoomed = { zoomed = it })
+        }
+        if (captionOf != null && !zoomed) {
+            val current = photoIds[pager.currentPage.coerceAtMost(photoIds.lastIndex)]
+            val caption = captionOf(current)
+            Column(
+                Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                    .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.5f), Color.Black.copy(alpha = 0.75f))))
+                    .clickable(onClickLabel = captionHint ?: caption, role = Role.Button) { onCaption(current) }
+                    .navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)
+                    .testTag("photoCaption"),
+            ) {
+                if (caption.isNotBlank() || captionHint == null) {
+                    Text(caption, color = Color.White, style = MaterialTheme.typography.bodyLarge, maxLines = 3, overflow = TextOverflow.Ellipsis)
+                } else {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Icon(Icons.Outlined.Edit, null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Text(captionHint, color = Color.White, style = MaterialTheme.typography.bodyLarge)
+                    }
+                }
+                dayOf?.let { Text(it(current), color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall) }
+            }
         }
         Box(Modifier.fillMaxSize().safeDrawingPadding()) {
             // The counter sits next to ×, not centred, so large text never runs into the buttons on the right.
@@ -104,19 +138,12 @@ fun PhotoViewerScreen(
                     }
                 }
             }
-            if (captionOf != null) {
-                TextButton(
-                    onClick = { onCaption(current) },
-                    colors = ButtonDefaults.textButtonColors(contentColor = Color.White),
-                    modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 8.dp).testTag("photoCaption"),
-                ) { Text(captionOf(current)) }
-            }
         }
     }
 }
 
 @Composable
-private fun ZoomablePhoto(photoId: String, active: Boolean) {
+private fun ZoomablePhoto(photoId: String, active: Boolean, onZoomed: (Boolean) -> Unit) {
     var scale by remember { mutableFloatStateOf(1f) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     // Leaving a page resets its zoom.
@@ -126,6 +153,8 @@ private fun ZoomablePhoto(photoId: String, active: Boolean) {
             offset = Offset.Zero
         }
     }
+    val isZoomed = scale > 1f
+    LaunchedEffect(active, isZoomed) { if (active) onZoomed(isZoomed) }
     val transform = rememberTransformableState { zoomChange, panChange, _ ->
         scale = (scale * zoomChange).coerceIn(1f, MaxZoom)
         offset = if (scale == 1f) Offset.Zero else offset + panChange

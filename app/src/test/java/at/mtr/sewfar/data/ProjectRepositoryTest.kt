@@ -171,6 +171,30 @@ class ProjectRepositoryTest {
         assertEquals(1, t.count("project_pattern", live = false))
     }
 
+    /** SPEC 3.2: the first pattern takes the project's size; size and adjustments are kept on the link, also when revived. */
+    @Test
+    fun patternLinksKeepTheirSizeAndAdjustments() = runTest {
+        val project = t.projects.create("Outfit")
+        t.projects.edit(project) { it.copy(size = "122") }
+        val dress = t.patterns.create("Frieda")
+        val leggings = t.patterns.create("Lou")
+        t.projects.addPattern(project, dress)
+        t.projects.addPattern(project, leggings)
+        val (first, second) = t.projects.observePatterns(project).first()
+        assertEquals(listOf("122", ""), listOf(first.size, second.size))
+
+        val before = t.projects.observe(project).first()!!.lastActivityAt
+        t.time.advance(1_000)
+        t.projects.setPatternDetails(second.linkId, " 116 ", " lengthened 3 cm\n")
+        val updated = t.projects.observePatterns(project).first()[1]
+        assertEquals(listOf("116", "lengthened 3 cm"), listOf(updated.size, updated.adjustments))
+        assertTrue(t.projects.observe(project).first()!!.lastActivityAt > before)
+
+        val token = t.projects.removePattern(second.linkId)!!
+        t.deleter.undo(token)
+        assertEquals("lengthened 3 cm", t.projects.observePatterns(project).first()[1].adjustments)
+    }
+
     /** SPEC 3.2: a tag is linked once per project, removed with Undo, and re-adding it revives its row. */
     @Test
     fun tagsLinkOnceUndoAndRevive() = runTest {

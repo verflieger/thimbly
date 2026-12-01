@@ -13,22 +13,11 @@ guiding rule).
 
 ## Next, in order
 
-1. **Progress log, pattern changes, statuses** — one schema and backup format change for all three (decided
-   2026-12-01):
-   - Photo captions: optional short caption per photo ("cut out", "first fitting"); the viewer shows caption and
-     date (`createdAt`), tapping the caption opens a `TextDialog`. The photo row becomes the timeline; no new
-     section. Data: `photo.caption` (text, default ""); older backups read with "".
-   - Size and changes per pattern: each project–pattern link gets a size and a "Changes" text ("FBA 2 cm",
-     "lengthened 3 cm"), replacing the one size per project for outfits with several patterns. Data:
-     `project_pattern.size`, `project_pattern.changes`. Sew again copies them; the size hint shows them ("Last time:
-     122, lengthened 3 cm"). Open: what happens to the existing project-level size (migrate onto the links or keep
-     as the default).
-   - Statuses On hold and Abandoned: appended to the enum (SPEC 7); every status grouping updated.
-2. **Sewing room overview page** (decided 2026-11-28, UI/UX review; needed before fabrics, a further tab won't fit
+1. **Sewing room overview page** (decided 2026-11-28, UI/UX review; needed before fabrics, a further tab won't fit
    in German): groups "Stash" (Patterns, Fabrics), "People & Machines", "Spending" (Purchases, later Shopping list),
    each row with a count ("2026: €312") opening today's list with its "+" and search. No tabs inside groups; home
    stays the project list.
-3. **Fabric stash** (decided 2026-12-01):
+2. **Fabric stash** (decided 2026-12-01):
    - "New fabric" dialog: photo first (camera / gallery), then name (required), amount (m), width (cm). "Add
      details" (like the project page): type, composition, weight (g/m²), colour, print, storage location, where
      bought, price, notes. Where bought and price are stored on a linked purchase (see Purchases below).
@@ -46,9 +35,9 @@ guiding rule).
    - Data sketch: `fabric` (id, name, type?, composition, weightGsm?, widthCm?, amountM?, colour, print, location,
      notes, coverPhotoId?, purchaseId?, timestamps, deletedAt), `project_fabric` (id, projectId, fabricId, usedM?,
      sortOrder, timestamps, deletedAt), `PhotoOwner.FABRIC` (appended).
-4. **Sew again** (builds on what only Thimbly records: settings, size and measurements per project). A Done
+3. **Sew again** (builds on what only Thimbly records: settings, size and measurements per project). A Done
    project's page offers "Sew again": asks for the name (pre-filled), creates a Planned project with the same
-   patterns (with their size and changes), size, fabric text, person, machine settings and labels (not photos,
+   patterns (with their size and adjustments), size, fabric text, person, machine settings and labels (not photos,
    time or notes) and opens it.
    Size hint: wherever a project links a pattern and a person, the Size section shows the last Done project of that
    pattern for that person ("Last time: 122, height 118 cm (March 2026); now 127 cm") with a link to it. It is
@@ -60,6 +49,12 @@ guiding rule).
 ## Ideas, unordered
 
 - Costs per project.
+- Status Abandoned and maybe On hold (both left out of the captions release on 2026-12-01; On hold
+  is probably not needed, since In progress is sorted by last activity). UI expert's design:
+  the three status buttons stay; "Abandon project" in a ⋮ menu of the project's top bar (Undo snackbar, no dialog);
+  while abandoned, a line "Abandoned on <date>" with "Resume" replaces the buttons (back to In progress, or Planned
+  without a start date); home gets a collapsed "Abandoned" section after Done (cards, not the gallery); stops the
+  timer and hides Start like Done; the date is stored as the finish date.
 - Deadlines, checklists or step lists on projects; risk: they crowd the project page.
 - Statistics: time and projects per month/year, most-sewn patterns.
 - "Sew again" mark on patterns (replaces the project rating dropped on 2026-11-25); the pattern list can filter by it.

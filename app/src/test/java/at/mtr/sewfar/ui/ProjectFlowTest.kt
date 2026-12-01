@@ -6,7 +6,11 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -398,6 +402,38 @@ class ProjectFlowTest {
         compose.onNodeWithTag("dialogText").performTextInput(" 3 cm")
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("Hem 3 cm")
+    }
+
+    /**
+     * SPEC 3.2: the first pattern takes the project's size, which then shows on the pattern's row; a tap on the row
+     * edits size and adjustments, "Open pattern" opens it.
+     */
+    @Test
+    fun patternRowsShowSizeAndAdjustments() {
+        compose.onNodeWithTag("newProject").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Dress")
+        compose.onNodeWithTag("dialogSave").performClick()
+        pageOpen()
+        compose.onNodeWithTag("edit-size").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("122")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("122")
+        compose.onNodeWithTag("addPattern").performScrollTo().performClick()
+        compose.onNodeWithTag("pickerSearch").performTextInput("Frieda")
+        compose.onNodeWithText("Create “Frieda”").performClick()
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("Size 122") // the project's size moved onto the pattern, no separate Size line
+        compose.onAllNodesWithText("122", substring = true).assertCountEquals(1)
+
+        val row = SemanticsMatcher("pattern row") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("pattern-") == true }
+        compose.onNode(row).performScrollTo().performClick()
+        compose.onNodeWithTag("field-adjustments").performTextInput("lengthened 3 cm")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("Size 122 · lengthened 3 cm")
+
+        compose.onNode(row).performScrollTo().performClick()
+        compose.onNodeWithTag("openPattern").performClick()
+        waitFor("Used in")
     }
 
     /** SPEC 2: a pre-filled field opens with the cursor at the end (here the small Size dialog). */

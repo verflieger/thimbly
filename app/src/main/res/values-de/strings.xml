@@ -32,6 +32,8 @@
     <string name="photo_share">Foto teilen</string>
     <string name="photo_share_failed">Foto konnte nicht geteilt werden</string>
     <string name="photo_delete">Foto löschen</string>
+    <string name="photo_caption">Beschriftung</string>
+    <string name="photo_add_caption">Beschriftung hinzufügen</string>
     <string name="photo_deleted">Foto gelöscht</string>
     <string name="photo_added">Foto hinzugefügt</string>
     <string name="photo_another">Noch ein Foto</string>
@@ -156,6 +158,10 @@
     <string name="project_fabric">Stoff</string>
     <string name="project_notes">Notizen</string>
     <string name="project_patterns">Schnittmuster</string>
+    <string name="pattern_link_size">Größe %1$s</string>
+    <string name="pattern_link_adjustments">Änderungen</string>
+    <string name="pattern_link_add_details">Größe und Änderungen hinzufügen</string>
+    <string name="pattern_link_open">Schnittmuster öffnen</string>
     <string name="project_person">Genäht für</string>
     <string name="project_setups">Maschineneinstellungen</string>
     <string name="project_started_on">Begonnen am %1$s</string>
