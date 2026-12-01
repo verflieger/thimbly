@@ -95,7 +95,7 @@ screens, fields and tabs).
   - Status, timer, photos, linking or unlinking patterns, person, settings and tags, and a machine's or pattern's
     type (on its page) apply immediately. A type is picked from its fixed list in a dialog; a tap picks.
   - Every text field has its label fixed above it (as on the read-only page), never floating inside, so fields
-    keep their size when focused. Search fields have only a placeholder.
+    keep their size when focused. A pre-filled field opens with the cursor at the end (2026-12-01). Search fields have only a placeholder.
 - Pickers (pattern, person, machine setting, machine, tag) have a search field and a "Create “…”" row that creates the
   item from the typed name, or opens its "New …" dialog (§2) with the name filled in when it has more fields (pattern,
   machine, machine setting). A tap picks and closes; the tag picker picks several (checkboxes, Done).

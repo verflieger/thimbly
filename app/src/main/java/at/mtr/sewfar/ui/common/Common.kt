@@ -358,7 +358,7 @@ fun FormField(
 
 /**
  * The one text input of the app (SPEC 2): its [label] always sits above the field, like on the read-only page, so a
- * field never changes size when focused. TalkBack reads the label as the field's description. [modifier] sizes the
+ * field never changes size when focused; the cursor starts at the end. TalkBack reads the label as the field's description. [modifier] sizes the
  * whole, [fieldModifier] goes to the field itself (focus, test tag).
  */
 @Composable
@@ -377,10 +377,13 @@ fun LabeledTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
     showLabel: Boolean = true,
 ) {
+    // Keeps the cursor; a pre-filled or outside-changed text puts it at the end, so typing adds to it.
+    var state by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    val shown = if (state.text == value) state else TextFieldValue(value, TextRange(value.length))
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
         if (showLabel) SectionLabel(label, Modifier.clearAndSetSemantics {})
         OutlinedTextField(
-            value, onChange,
+            shown, { state = it; if (it.text != value) onChange(it.text) },
             placeholder = placeholder?.let { { Text(it) } },
             supportingText = supportingText?.let { { Text(it) } },
             suffix = suffix?.let { { Text(it) } },

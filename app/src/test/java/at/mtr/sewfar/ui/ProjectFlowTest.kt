@@ -400,6 +400,23 @@ class ProjectFlowTest {
         waitFor("Hem 3 cm")
     }
 
+    /** SPEC 2: a pre-filled field opens with the cursor at the end (here the small Size dialog). */
+    @Test
+    fun typingInAPrefilledFieldAppends() {
+        compose.onNodeWithTag("newProject").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Skirt")
+        compose.onNodeWithTag("dialogSave").performClick()
+        pageOpen()
+        compose.onNodeWithTag("edit-size").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("122")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("122")
+        compose.onNodeWithTag("edit-size").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("/128")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("122/128")
+    }
+
     @Test
     fun leavingDoneHidesTheFinishDateAndDoneBringsItBack() {
         compose.onNodeWithTag("newProject").performClick()
