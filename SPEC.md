@@ -210,8 +210,9 @@ from an imported older backup) is appended to the notes.
   stored JPEG (`thimbly-<id prefix>.jpg`, at most 2048/4096 px, no EXIF) goes to the Android share sheet via the cache's
   share folder, like a shared backup (§8.2); no permission needed.
 - **Captions (2026-12-01):** every photo can have a short caption ("cut out", "first fitting"), so the photos read as
-  a progress log. Under each thumbnail in the row: the day it was added ("12 Mar", "12. März"; with the year when it
-  is not the current one); the caption is not shown there (it cluttered the row, 2026-12-01). The viewer shows caption and day over the bottom of the photo ("Add caption" while it has none; hidden while
+  a progress log. The row shows only the photos (caption and day under each thumbnail cluttered it, 2026-12-01).
+  The viewer shows caption and the day it was added ("12 Mar", "12. März"; with the year when it is not the current
+  one) over the bottom of the photo ("Add caption" while it has none; hidden while
   zoomed in); a tap opens a text dialog "Caption" (one line, may be empty). Adding a photo asks for nothing.
 - Cover: the pinned photo, otherwise the newest one. A pattern's cover is the pinned photo, otherwise its oldest one,
   usually the envelope taken first (2026-11-26); it shows as a thumbnail in the Sewing room's pattern list and the pattern

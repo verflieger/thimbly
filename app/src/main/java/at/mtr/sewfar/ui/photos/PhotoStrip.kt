@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -90,14 +89,11 @@ fun PhotoStrip(
     val px = with(LocalDensity.current) { 192.dp.roundToPx() }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionLabel(stringResource(R.string.project_photos))
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             items(photos, key = { it.id }) { photo ->
                 var menuOpen by remember { mutableStateOf(false) }
-                Column(
-                    Modifier.width(96.dp).combinedClickable(onClick = { onOpen(photo.id) }, onLongClick = { menuOpen = true }),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Box(Modifier.size(96.dp).clip(RoundedCornerShape(8.dp))) {
+                Box {
+                    Box(Modifier.size(96.dp).clip(RoundedCornerShape(8.dp)).combinedClickable(onClick = { onOpen(photo.id) }, onLongClick = { menuOpen = true })) {
                         PhotoImage(photo.id, minEdgePx = px, modifier = Modifier.size(96.dp))
                         if (photo.id == coverId) {
                             Icon(
@@ -106,7 +102,6 @@ fun PhotoStrip(
                             )
                         }
                     }
-                    Text(photoDay(photo.createdAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
                         if (setCover != null) {
                             val pinned = photo.id == pinnedId
