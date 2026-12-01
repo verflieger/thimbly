@@ -136,9 +136,10 @@ Above the sections, the cover photo (§3.5) fills the width at 4:3 (cropped) onc
    yet pre-fills that pattern's size with it. Below the patterns, **Fabric** (free text, e.g. "1,5 m jersey, 150 cm
    wide; ribbing 30 cm"). The project's Size line and Fabric are shown like notes: "Add size" / "Add fabric" or ✎
    opens a text dialog.
-5. Sewn for (one person, same chip pattern). Below it, read-only, the person's measurements (§4.2) headed
-   "Measurements from <date>": the newest ones, or once Done, the newest ones measured on or before the finish date
-   (none if there are none). Tap opens the person.
+5. Sewn for (one person, same chip pattern). Below it, read-only, the person's measurements (§4.2) under a heading
+   "Measurements from <date> (<count>)": the newest ones, or once Done, the newest ones measured on or before the
+   finish date (none if there are none). They start collapsed on every visit (2026-12-01, they crowded the page); a tap
+   on the heading shows or hides them, a tap on them opens the person.
 6. Machine settings (chips "Setting · Machine"; tap opens it, × unlinks, "+ Machine setting" picks or creates one,
    §5.2).
 7. Tags, shown as "Labels" (chips; × removes with Undo; "+ Label" opens the picker in its several-at-once mode: the

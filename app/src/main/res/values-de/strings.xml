@@ -135,6 +135,8 @@
     <string name="measurements">Maße</string>
     <string name="measured_on">Gemessen am %1$s</string>
     <string name="measurements_from">Maße vom %1$s</string>
+    <string name="state_collapsed">Eingeklappt</string>
+    <string name="state_expanded">Ausgeklappt</string>
     <string name="not_measured">Noch nicht gemessen – mit ✎ eintragen</string>
     <string name="unit_cm">cm</string>
     <string name="value_cm">%1$s cm</string>

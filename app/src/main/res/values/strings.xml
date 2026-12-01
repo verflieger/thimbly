@@ -137,6 +137,8 @@
     <string name="measurements">Measurements</string>
     <string name="measured_on">Measured on %1$s</string>
     <string name="measurements_from">Measurements from %1$s</string>
+    <string name="state_collapsed">Collapsed</string>
+    <string name="state_expanded">Expanded</string>
     <string name="not_measured">Not measured yet – add them with ✎</string>
     <string name="unit_cm">cm</string>
     <string name="value_cm">%1$s cm</string>

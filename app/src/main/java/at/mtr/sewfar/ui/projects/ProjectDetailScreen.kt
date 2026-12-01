@@ -70,6 +70,7 @@ import at.mtr.sewfar.ui.common.EditHeader
 import at.mtr.sewfar.ui.common.EntityPicker
 import at.mtr.sewfar.ui.common.FormDialog
 import at.mtr.sewfar.ui.common.FormField
+import at.mtr.sewfar.ui.common.GroupHeader
 import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.MeasurementsView
 import at.mtr.sewfar.ui.common.PickerItem
@@ -221,10 +222,16 @@ fun ProjectDetailScreen(
                 // Read-only here; they are edited on the person's page (SPEC 3.2).
                 val m = state.measurements
                 if (m != null && m.valuesCm.isNotEmpty()) {
-                    MeasurementsView(
-                        stringResource(R.string.measurements_from, m.measuredOn.format()), m,
-                        Modifier.fillMaxWidth().clickable { onOpenPerson(person.id) }.testTag("measurements"),
-                    )
+                    // Collapsed on every visit; a tap on the heading shows them, a tap on them opens the person.
+                    var measurementsOpen by rememberSaveable(project.id) { mutableStateOf(false) }
+                    Box(Modifier.testTag("measurementsHeader")) {
+                        GroupHeader(stringResource(R.string.measurements_from, m.measuredOn.format()), m.valuesCm.size, !measurementsOpen) {
+                            measurementsOpen = !measurementsOpen
+                        }
+                    }
+                    if (measurementsOpen) {
+                        MeasurementsView(null, m, Modifier.fillMaxWidth().clickable { onOpenPerson(person.id) }.testTag("measurements"))
+                    }
                 }
             } else addChips += { AddChip(stringResource(R.string.project_add_person), "addPerson") { picking = Picking.Person } }
 

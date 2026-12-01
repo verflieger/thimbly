@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -59,6 +60,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
@@ -139,8 +141,12 @@ fun ReadOnlyField(label: String, value: String) {
  */
 @Composable
 fun GroupHeader(label: String, count: Int, collapsed: Boolean? = null, onToggle: () -> Unit = {}) {
+    val state = collapsed?.let { stringResource(if (it) R.string.state_collapsed else R.string.state_expanded) }
     Row(
-        Modifier.fillMaxWidth().clickable(enabled = collapsed != null, onClick = onToggle).padding(vertical = 8.dp),
+        Modifier.fillMaxWidth()
+            // A toggling header is at least 48 dp high (SPEC 10) and tells TalkBack whether it is open.
+            .then(if (state != null) Modifier.heightIn(min = 48.dp).semantics { stateDescription = state } else Modifier)
+            .clickable(enabled = collapsed != null, onClick = onToggle).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(

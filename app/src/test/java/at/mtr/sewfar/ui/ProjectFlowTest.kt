@@ -334,6 +334,10 @@ class ProjectFlowTest {
         compose.onNodeWithText("55.5 cm").assertExists()
         back()
         waitFor("Measurements from")
+        // Collapsed until the heading is tapped (SPEC 3.2).
+        compose.onNodeWithText("55.5 cm").assertDoesNotExist()
+        compose.onNodeWithTag("measurementsHeader").performScrollTo().performClick()
+        waitFor("55.5 cm")
     }
 
     @Test

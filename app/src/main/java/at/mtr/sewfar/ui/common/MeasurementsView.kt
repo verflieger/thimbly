@@ -35,9 +35,9 @@ fun formatCm(value: Double): String = DecimalFormat("0.#").format(value)
 
 /** The measured values two per row ("Waist 58 cm") under [title]; only filled fields are shown. */
 @Composable
-fun MeasurementsView(title: String, measurements: Measurements, modifier: Modifier = Modifier) {
+fun MeasurementsView(title: String?, measurements: Measurements, modifier: Modifier = Modifier) {
     Column(modifier, verticalArrangement = Arrangement.spacedBy(6.dp)) {
-        Text(title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        if (title != null) Text(title, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         MeasurementFields.filter { it in measurements.valuesCm }.chunked(2).forEach { row ->
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { key ->
