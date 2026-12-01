@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.imePadding
@@ -30,15 +29,17 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DatePicker
 import androidx.compose.material3.DatePickerDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SelectableDates
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.rememberDatePickerState
 import androidx.compose.runtime.Composable
@@ -52,14 +53,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.Hyphens
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -266,7 +270,9 @@ fun TextDialog(
     onSave: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var text by rememberSaveable { mutableStateOf(initial) }
+    // The cursor starts at the end, so typing adds to existing notes (SPEC 2, long texts).
+    var field by rememberSaveable(stateSaver = TextFieldValue.Saver) { mutableStateOf(TextFieldValue(initial, TextRange(initial.length))) }
+    val text = field.text
     val focus = remember { FocusRequester() }
     val canSave = !required || text.isNotBlank()
     val onBack = {
@@ -288,7 +294,7 @@ fun TextDialog(
             title = { Text(title) },
             text = {
                 LabeledTextField(
-                    text, { text = it }, label,
+                    text, { field = TextFieldValue(it) }, label,
                     fieldModifier = Modifier.focusRequester(focus).testTag("dialogText"),
                     showLabel = label != title, // e.g. "Size" as title and label: show it once
                 )
@@ -314,12 +320,18 @@ fun TextDialog(
                     )
                 },
             ) { padding ->
-                LabeledTextField(
-                    text, { text = it }, label,
-                    modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().padding(16.dp),
-                    fieldModifier = Modifier.fillMaxHeight().focusRequester(focus).testTag("dialogText"),
-                    singleLine = false,
-                    showLabel = label != title,
+                // Borderless, like a notes app; the name is the title and the placeholder (SPEC 2, long texts).
+                TextField(
+                    field, { field = it },
+                    modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
+                        .focusRequester(focus).testTag("dialogText").semantics { contentDescription = label },
+                    textStyle = MaterialTheme.typography.bodyLarge,
+                    placeholder = { Text(label) },
+                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                    colors = TextFieldDefaults.colors(
+                        focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+                        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                    ),
                 )
             }
         }

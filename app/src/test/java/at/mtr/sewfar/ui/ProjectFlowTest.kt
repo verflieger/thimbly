@@ -383,6 +383,23 @@ class ProjectFlowTest {
         compose.onNodeWithText("Never saved").assertDoesNotExist()
     }
 
+    /** SPEC 2, long texts: the cursor starts at the end, so typing adds to the notes. */
+    @Test
+    fun typingInTheNotesEditorAppends() {
+        compose.onNodeWithTag("newProject").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Skirt")
+        compose.onNodeWithTag("dialogSave").performClick()
+        pageOpen()
+        compose.onNodeWithTag("edit-notes").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Hem")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("Hem")
+        compose.onNodeWithTag("edit-notes").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogText").performTextInput(" 3 cm")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("Hem 3 cm")
+    }
+
     @Test
     fun leavingDoneHidesTheFinishDateAndDoneBringsItBack() {
         compose.onNodeWithTag("newProject").performClick()

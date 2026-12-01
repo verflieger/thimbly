@@ -81,8 +81,8 @@ screens, fields and tabs).
     dialog; ✎ in the top bar renames. A person's measurements have a form (✎ next to them; **Save** stores).
   - **Long texts (2026-12-01; before, they used the small text dialog and long notes were cramped):** the notes of
     projects, patterns, people and purchases and a project's fabric open a full-screen text editor instead: a top
-    bar with ✕ (discards), the text's name as title and Save; the text field fills the screen above the keyboard and
-    scrolls. It follows the text dialog's rules below (back saves changed text). Names, size and a pattern's designer
+    bar with ✕ (discards), the text's name as title and Save; the text sits borderless on the page (the name as
+    placeholder while empty), fills the screen above the keyboard and scrolls; the cursor starts at the end. It follows the text dialog's rules below (back saves changed text). Names, size and a pattern's designer
     keep the small dialog; machine and setting notes stay in their edit dialog.
   - **Machines and settings (2026-11-30; before, name, notes and each setting's values were edited one by one, and
     empty values were hidden):** edited in one dialog: "Edit machine" (name, notes), "Edit setting" (name, all fields
