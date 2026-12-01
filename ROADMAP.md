@@ -13,15 +13,8 @@ guiding rule).
 
 ## Next, in order
 
-1. **Sew again** (builds on what only Thimbly records: settings, size and measurements per project). A Done
-   project's page offers "Sew again": asks for the name (pre-filled), creates a Planned project with the same
-   patterns, size, fabric text, person, machine settings and labels (not photos, time or notes) and opens it.
-   Size hint: wherever a project links a pattern and a person, the Size section shows the last Done project of that
-   pattern for that person ("Last time: 122, height 118 cm (March 2026); now 127 cm") with a link to it. It is
-   computed from existing links and measurements, so it needs no schema or backup change. It only shows the
-   numbers and does not suggest a size (that is "Size suggestion" below).
-   With it, a Done project without patterns or settings shows one hint above the "Add details" row ("Add the pattern
-   and settings you used, so you can sew it again"; decided 2026-11-29).
+1. **Taller notes editor** (fewer dialogs when filling in a project afterwards): a taller or full-screen notes
+   editor without giving up the one way of editing (SPEC 2).
 2. **Progress log, pattern changes, statuses** — one schema and backup format change for all three (decided
    2026-12-01):
    - Photo captions: optional short caption per photo ("cut out", "first fitting"); the viewer shows caption and
@@ -55,11 +48,19 @@ guiding rule).
    - Data sketch: `fabric` (id, name, type?, composition, weightGsm?, widthCm?, amountM?, colour, print, location,
      notes, coverPhotoId?, purchaseId?, timestamps, deletedAt), `project_fabric` (id, projectId, fabricId, usedM?,
      sortOrder, timestamps, deletedAt), `PhotoOwner.FABRIC` (appended).
+5. **Sew again** (builds on what only Thimbly records: settings, size and measurements per project). A Done
+   project's page offers "Sew again": asks for the name (pre-filled), creates a Planned project with the same
+   patterns (with their size and changes), size, fabric text, person, machine settings and labels (not photos,
+   time or notes) and opens it.
+   Size hint: wherever a project links a pattern and a person, the Size section shows the last Done project of that
+   pattern for that person ("Last time: 122, height 118 cm (March 2026); now 127 cm") with a link to it. It is
+   computed from existing links and measurements, so it needs no schema or backup change. It only shows the
+   numbers and does not suggest a size (that is "Size suggestion" below).
+   With it, a Done project without patterns or settings shows one hint above the "Add details" row ("Add the pattern
+   and settings you used, so you can sew it again"; decided 2026-11-29).
 
 ## Ideas, unordered
 
-- Fewer dialogs when filling in a project afterwards: a taller or full-screen notes editor without giving up the one
-  way of editing (SPEC 2).
 - Costs per project.
 - Deadlines, checklists or step lists on projects; risk: they crowd the project page.
 - Statistics: time and projects per month/year, most-sewn patterns.
