@@ -22,7 +22,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** SPEC 3.5: a photo's caption is added in the viewer and shows under its thumbnail in the row. */
+/** SPEC 3.5: a photo's caption is added and shown in the viewer; the row shows only the day. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "en")
@@ -30,7 +30,7 @@ class PhotoCaptionTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun captionAddedInTheViewerShowsInTheRow() {
+    fun captionIsAddedInTheViewerButNotShownInTheRow() {
         val c = (compose.activity.application as SewFarApp).container
         runBlocking {
             val project = c.projects.create("Skirt")
@@ -48,6 +48,6 @@ class PhotoCaptionTest {
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("First fitting")).fetchSemanticsNodes().isNotEmpty() }
         Espresso.pressBack()
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("status-DONE")).fetchSemanticsNodes().isNotEmpty() }
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("First fitting")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("First fitting").assertDoesNotExist()
     }
 }

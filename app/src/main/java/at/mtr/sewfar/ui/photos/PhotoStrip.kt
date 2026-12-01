@@ -42,7 +42,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import at.mtr.sewfar.R
 import at.mtr.sewfar.data.db.DeletionToken
@@ -91,8 +90,6 @@ fun PhotoStrip(
     val px = with(LocalDensity.current) { 192.dp.roundToPx() }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionLabel(stringResource(R.string.project_photos))
-        // While any photo has a caption, every tile keeps room for two lines, so the row doesn't jump (SPEC 3.5).
-        val captionLines = if (photos.any { it.caption.isNotBlank() }) 2 else 0
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Top) {
             items(photos, key = { it.id }) { photo ->
                 var menuOpen by remember { mutableStateOf(false) }
@@ -108,13 +105,6 @@ fun PhotoStrip(
                                 modifier = Modifier.align(Alignment.BottomStart).background(Color.Black.copy(alpha = 0.5f)).padding(2.dp).size(14.dp),
                             )
                         }
-                    }
-                    // Caption first, then the day, like in the viewer.
-                    if (captionLines > 0) {
-                        Text(
-                            photo.caption, style = MaterialTheme.typography.labelMedium,
-                            minLines = captionLines, maxLines = captionLines, overflow = TextOverflow.Ellipsis,
-                        )
                     }
                     Text(photoDay(photo.createdAt), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1)
                     DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
