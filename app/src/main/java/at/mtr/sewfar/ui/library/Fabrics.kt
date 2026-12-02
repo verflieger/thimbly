@@ -1,5 +1,7 @@
 package at.mtr.sewfar.ui.library
 
+import at.mtr.sewfar.ui.common.ChipChoice
+import at.mtr.sewfar.data.NewFabric
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.width
@@ -225,26 +227,29 @@ private fun FabricTypeField(type: FabricType?, onPick: (FabricType) -> Unit) {
 /** The colours as swatches with their names (SPEC 4.4); a tap picks one. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
+private fun ColourSwatches(selected: FabricColour?, onPick: (FabricColour) -> Unit) {
+    FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        FabricColour.entries.forEach { c ->
+            Column(
+                Modifier.width(64.dp).clip(RoundedCornerShape(8.dp))
+                    .selectable(selected = c == selected, role = Role.RadioButton) { onPick(c) }
+                    .padding(vertical = 4.dp).testTag("colour-${c.name}"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Swatch(c, 36.dp, c == selected)
+                Text(stringResource(c.label), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+    }
+}
+
+/** [ColourSwatches] in a dialog; a tap saves (SPEC 2). */
+@Composable
 private fun ColourDialog(selected: FabricColour?, onPick: (FabricColour) -> Unit, onClear: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.fabric_colour_question)) },
-        text = {
-            FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                FabricColour.entries.forEach { c ->
-                    val name = stringResource(c.label)
-                    Column(
-                        Modifier.width(64.dp).clip(RoundedCornerShape(8.dp))
-                            .selectable(selected = c == selected, role = Role.RadioButton) { onPick(c) }
-                            .padding(vertical = 4.dp).testTag("colour-${c.name}"),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                    ) {
-                        Swatch(c, 36.dp, c == selected)
-                        Text(name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    }
-                }
-            }
-        },
+        text = { ColourSwatches(selected, onPick) },
         confirmButton = { if (selected != null) TextButton(onClick = onClear, modifier = Modifier.testTag("colourClear")) { Text(stringResource(R.string.action_remove)) } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
@@ -263,9 +268,12 @@ private fun tileLine(f: FabricWithUse, locale: Locale): String = listOfNotNull(
 
 /** A length in metres typed into a field (SPEC 4.4): blank = not known; red while it is not a number. */
 @Composable
-fun MetresField(value: String, onChange: (String) -> Unit, label: String, tag: String) {
+fun MetresField(
+    value: String, onChange: (String) -> Unit, label: String, tag: String, autoFocus: Boolean = false,
+    modifier: Modifier = Modifier.fillMaxWidth(), onDone: (() -> Unit)? = null,
+) {
     LabeledTextField(
-        value, onChange, label, fieldModifier = Modifier.testTag(tag), suffix = stringResource(R.string.unit_m),
+        value, onChange, label, modifier, onDone = onDone, fieldModifier = Modifier.testTag(tag), suffix = stringResource(R.string.unit_m), autoFocus = autoFocus,
         isError = value.isNotBlank() && Lengths.parseMetres(value) == null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
     )
@@ -273,9 +281,12 @@ fun MetresField(value: String, onChange: (String) -> Unit, label: String, tag: S
 
 /** A whole number with its unit (width in cm, weight in g/m²). */
 @Composable
-private fun WholeField(value: String, onChange: (String) -> Unit, label: String, unit: String, tag: String) {
+private fun WholeField(
+    value: String, onChange: (String) -> Unit, label: String, unit: String, tag: String, autoFocus: Boolean = false,
+    modifier: Modifier = Modifier.fillMaxWidth(), onDone: (() -> Unit)? = null,
+) {
     LabeledTextField(
-        value, onChange, label, fieldModifier = Modifier.testTag(tag), suffix = unit,
+        value, onChange, label, modifier, onDone = onDone, fieldModifier = Modifier.testTag(tag), suffix = unit, autoFocus = autoFocus,
         isError = value.isNotBlank() && Lengths.parseWhole(value) == null,
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
     )
@@ -284,19 +295,21 @@ private fun WholeField(value: String, onChange: (String) -> Unit, label: String,
 private fun validOrBlank(text: String, parse: (String) -> Int?) = text.isBlank() || parse(text) != null
 
 /**
- * "New fabric" (SPEC 4.4): a photo tile on top, the type field, then name, amount and width, all optional; Save waits
- * for a photo, a type or a name. [stage] processes a chosen photo into the cache and returns its path, which [onSave]
+ * "New fabric" (SPEC 4.4), full screen: photo, type, colour and pattern by tap, then amount and width, the name last;
+ * all optional, Save waits for a photo, a type or a name. Nothing is focused, so the keyboard waits for a tap. [stage] processes a chosen photo into the cache and returns its path, which [onSave]
  * gets (null without photo).
  */
 @Composable
 fun NewFabricDialog(
     initialName: String = "",
     stage: suspend (ImageSource) -> String,
-    onSave: (name: String, type: FabricType?, amountCm: Int?, widthCm: Int?, photoPath: String?) -> Unit,
+    onSave: (NewFabric, photoPath: String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf(initialName) }
     var type by rememberSaveable { mutableStateOf<FabricType?>(null) }
+    var colour by rememberSaveable { mutableStateOf<FabricColour?>(null) }
+    var pattern by rememberSaveable { mutableStateOf<FabricPattern?>(null) }
     var amount by rememberSaveable { mutableStateOf("") }
     var width by rememberSaveable { mutableStateOf("") }
     var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
@@ -322,8 +335,11 @@ fun NewFabricDialog(
         validOrBlank(amount, Lengths::parseMetres) && validOrBlank(width, Lengths::parseWhole)
     FormDialog(
         stringResource(R.string.fabric_new), canSave = canSave && !staging,
-        onSave = { onSave(name.trim(), type, Lengths.parseMetres(amount), Lengths.parseWhole(width), photoPath) },
+        onSave = {
+            onSave(NewFabric(name.trim(), type, colour?.name.orEmpty(), pattern?.name.orEmpty(), Lengths.parseMetres(amount), Lengths.parseWhole(width)), photoPath)
+        },
         onDismiss = { photoPath?.let { File(it).delete() }; onDismiss() },
+        fullScreen = true,
     ) {
         val path = photoPath
         when {
@@ -344,9 +360,21 @@ fun NewFabricDialog(
             }
         }
         FabricTypeField(type) { type = it }
-        LabeledTextField(name, { name = it }, stringResource(R.string.fabric_name_optional), fieldModifier = Modifier.testTag("dialogText"))
-        MetresField(amount, { amount = it }, stringResource(R.string.fabric_amount), "field-amount")
-        WholeField(width, { width = it }, stringResource(R.string.fabric_width), stringResource(R.string.unit_cm), "field-width")
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SectionLabel(stringResource(R.string.fabric_colour))
+            // A second tap on the chosen colour clears it, like the pattern chips.
+            ColourSwatches(colour) { colour = if (colour == it) null else it }
+        }
+        ChipChoice(stringResource(R.string.fabric_print), FabricPattern.entries, pattern, { it.label }, "pattern") { pattern = if (pattern == it) null else it }
+        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MetresField(amount, { amount = it }, stringResource(R.string.fabric_amount), "field-amount", modifier = Modifier.weight(1f))
+            WholeField(width, { width = it }, stringResource(R.string.fabric_width), stringResource(R.string.unit_cm), "field-width", modifier = Modifier.weight(1f))
+        }
+        // The auto label as placeholder shows that a name isn't needed (SPEC 4.4).
+        LabeledTextField(
+            name, { name = it }, stringResource(R.string.fabric_name_optional), fieldModifier = Modifier.testTag("dialogText"),
+            placeholder = fabricLabel("", type, colour?.name.orEmpty(), pattern?.name.orEmpty()).takeIf { type != null || colour != null || pattern != null },
+        )
     }
 }
 
@@ -477,6 +505,7 @@ private fun FabricTile(item: FabricItem, locale: Locale, onOpen: (String) -> Uni
         Modifier.testTag("fabric-${f.id}"),
         // Without a photo the tile takes the fabric's colour, so the grid stays easy to tell apart (SPEC 4.4).
         placeholderBrush = enumOrNull<FabricColour>(f.colour)?.brush(),
+        titleLines = 3,
     ) { onOpen(f.id) }
 }
 
@@ -623,19 +652,20 @@ private fun AmountBlock(item: FabricWithUse, locale: Locale, onEdit: () -> Unit)
 private fun AmountDialog(fabric: FabricEntity, locale: Locale, onSave: (amountCm: Int?, widthCm: Int?) -> Unit, onDismiss: () -> Unit) {
     var amount by rememberSaveable { mutableStateOf(fabric.amountCm?.let { metresInput(it, locale) }.orEmpty()) }
     var width by rememberSaveable { mutableStateOf(fabric.widthCm?.toString().orEmpty()) }
-    FormDialog(
-        stringResource(R.string.fabric_amount_width), canSave = validOrBlank(amount, Lengths::parseMetres) && validOrBlank(width, Lengths::parseWhole),
-        onSave = { onSave(Lengths.parseMetres(amount), Lengths.parseWhole(width)) }, onDismiss = onDismiss, backSaves = true,
-    ) {
-        MetresField(amount, { amount = it }, stringResource(R.string.fabric_amount), "field-amount")
-        WholeField(width, { width = it }, stringResource(R.string.fabric_width), stringResource(R.string.unit_cm), "field-width")
+    val canSave = validOrBlank(amount, Lengths::parseMetres) && validOrBlank(width, Lengths::parseWhole)
+    val save = { onSave(Lengths.parseMetres(amount), Lengths.parseWhole(width)) }
+    FormDialog(stringResource(R.string.fabric_amount_width), canSave = canSave, onSave = save, onDismiss = onDismiss, backSaves = true) {
+        MetresField(amount, { amount = it }, stringResource(R.string.fabric_amount), "field-amount", autoFocus = true)
+        WholeField(width, { width = it }, stringResource(R.string.fabric_width), stringResource(R.string.unit_cm), "field-width", onDone = { if (canSave) save() })
     }
 }
 
 @Composable
 private fun WeightDialog(weight: Int?, onSave: (Int?) -> Unit, onDismiss: () -> Unit) {
     var text by rememberSaveable { mutableStateOf(weight?.toString().orEmpty()) }
-    FormDialog(stringResource(R.string.fabric_weight), canSave = validOrBlank(text, Lengths::parseWhole), onSave = { onSave(Lengths.parseWhole(text)) }, onDismiss = onDismiss, backSaves = true) {
-        WholeField(text, { text = it }, stringResource(R.string.fabric_weight), stringResource(R.string.unit_gsm), "field-weight")
+    val canSave = validOrBlank(text, Lengths::parseWhole)
+    val save = { onSave(Lengths.parseWhole(text)) }
+    FormDialog(stringResource(R.string.fabric_weight), canSave = canSave, onSave = save, onDismiss = onDismiss, backSaves = true) {
+        WholeField(text, { text = it }, stringResource(R.string.fabric_weight), stringResource(R.string.unit_gsm), "field-weight", autoFocus = true, onDone = { if (canSave) save() })
     }
 }

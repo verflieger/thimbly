@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui.projects
 
+import at.mtr.sewfar.data.NewFabric
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import at.mtr.sewfar.AppContainer
@@ -88,8 +89,7 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
     suspend fun stagePhoto(source: ImageSource): String = container.stagePhoto(source)
 
     /** "New fabric" from the picker (SPEC 4.4): created with its photo and linked; the project stays open. */
-    fun createFabric(name: String, type: FabricType?, amountCm: Int?, widthCm: Int?, photoPath: String?) =
-        write { container.createFabric(name, type, amountCm, widthCm, photoPath, projectId = id) }
+    fun createFabric(fabric: NewFabric, photoPath: String?) = write { container.createFabric(fabric, photoPath, projectId = id) }
 
     fun addTag(name: String) = write { projects.addTag(id, name) }
     fun renameTag(old: String, new: String) = write { projects.renameTag(old, new) }

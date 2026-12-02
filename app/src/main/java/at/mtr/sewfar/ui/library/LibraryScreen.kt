@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui.library
 
+import at.mtr.sewfar.data.NewFabric
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -111,8 +112,7 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
 
     suspend fun stagePhoto(source: ImageSource): String = container.stagePhoto(source)
 
-    suspend fun createFabric(name: String, type: FabricType?, amountCm: Int?, widthCm: Int?, photoPath: String?): String =
-        container.createFabric(name, type, amountCm, widthCm, photoPath)
+    suspend fun createFabric(fabric: NewFabric, photoPath: String?): String = container.createFabric(fabric, photoPath)
 
     /** Purchases (SPEC 4.3), newest first, and the chosen currency code (null = the phone's). */
     val purchases = container.purchases.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -287,10 +287,10 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
     if (creatingFabric) {
         NewFabricDialog(
             stage = viewModel::stagePhoto,
-            onSave = { name, type, amount, width, photo ->
+            onSave = { fabric, photo ->
                 creatingFabric = false
                 scope.launch {
-                    val id = viewModel.createFabric(name, type, amount, width, photo)
+                    val id = viewModel.createFabric(fabric, photo)
                     withContext(Dispatchers.Main) { onOpen(LibraryTab.FABRICS, id) }
                 }
             },

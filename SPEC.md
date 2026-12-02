@@ -55,11 +55,11 @@ screens, fields and tabs).
   home. Patterns, machines, settings and people can also be created right from a project, so for them the Sewing room
   is only needed to edit or delete them; expenses live only in the Sewing room.
 - **Creating (one rule since 2026-11-28):** "+" (and "Create “…”" in a picker) opens one "New …" dialog with the
-  record's most important fields; only some of them are required, and Save waits for those. Today: projects and
+  record's most important fields (several fields: full screen, §2 Editing); only some of them are required, and Save waits for those. Today: projects and
   people: the name (required); pattern: name (required) and type (optional chips); machine: name and type (both
   required, the type never changes); setting: name and machine (required) and the values of the machine's type
   (optional; 2026-11-29, §5.2); purchase: name, price, category and date (all required, category and date
-  pre-filled); fabric: photo, name (required), amount and width (§4.4). From "+", the new record's page opens, where the remaining fields (notes …) are added; from a project's
+  pre-filled); fabric: photo, type, colour, pattern, amount, width and name (all optional, §4.4). From "+", the new record's page opens, where the remaining fields (notes …) are added; from a project's
   picker the new record is linked and the project stays open; a setting created on its machine's page leaves that
   page open. Every record is edited on its page, the same way everywhere.
 - **Values on a record's page (2026-12-02):** the label with its ✎ and the value below are one tap target, so a tap
@@ -93,6 +93,16 @@ screens, fields and tabs).
   Photos (viewer), links, tags and time entries are removed where they are shown, with Undo only.
 - **Editing (2026-11-24, one way everywhere since 2026-11-25):** texts are edited in a dialog with Save; state
   changes apply at once.
+  - **One rule: a tap saves, typing needs Save (2026-12-02; before, some typed values opened without a cursor and
+    Save of long forms hid behind the keyboard).** A choice (status, a type, colour, pattern, a link, any pick from a
+    list) is saved the moment it is tapped, and its menu or dialog closes. A typed value (text or number) opens a
+    dialog with the cursor in its first field and the keyboard open (numbers get the number keyboard), Save and
+    Cancel; back saves (a "New …" form discards, see below), and the keyboard's Done key on the last field saves too. A dialog for one value (or a pair
+    such as amount and width, size and adjustments) is a small dialog; **creating or editing a record's several
+    fields** ("New pattern", "New fabric", "New machine", "New setting", "New expense", "Edit machine", "Edit
+    setting") opens **full screen**, like a long text: ✕ (discards) and the title on the left, Save on the right of
+    the top bar, so Save is never behind the keyboard; the fields scroll. A form that starts with taps ("New fabric")
+    focuses nothing, so the keyboard only opens when a field is tapped.
   - Texts (names, notes, size, fabric, a pattern's designer) are shown read-only. Tapping one or its ✎ opens a text
     dialog; ✎ in the top bar renames. A person's measurements have a form (✎ next to them; **Save** stores).
   - **Long texts (2026-12-01; before, they used the small text dialog and long notes were cramped):** the notes of
@@ -308,10 +318,13 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
 **(2026-12-02, step 1)** A stash of fabrics: what is on the shelf, how much is left, and which projects used it.
 Step 2 (ROADMAP) adds price and where bought (on a linked expense) and "which setting worked for this fabric".
 
-- **New fabric** ("+" in the list, or "Create “…”" in a project's fabric picker, which fills in the name): one dialog
-  with an "Add photo" tile on top (a tap offers "Take photo" or "From gallery", the chosen photo then shows in the tile
-  with ×), the type field ("Fabric type" / "Stoffart", empty until chosen), name ("Name (optional)"), amount
-  (m, numbers with comma or dot, at most two decimals) and width (cm, whole numbers). All are optional, but Save waits
+- **New fabric** ("+" in the list, or "Create “…”" in a project's fabric picker, which fills in the name): a
+  full-screen form (§2; 2026-12-02, taps first and typing last, so it stays quick) with an "Add photo" tile on top (a
+  tap offers "Take photo" or "From gallery", the chosen photo then shows in the tile with ×), the type field ("Fabric
+  type" / "Stoffart", empty until chosen), the colour swatches and the pattern chips (none chosen; a second tap
+  clears), amount (m, numbers with comma or dot, at most two decimals) and width (cm, whole numbers) side by side,
+  and last the name ("Name (optional)"), showing the label of what is chosen as its placeholder. Weight,
+  composition and notes are added on the page. All are optional, but Save waits
   for a photo, a type or a name, so no empty tile lands in the stash; then the fabric's page opens (from a project:
   the fabric is linked, the project stays open). The photo becomes the fabric's first photo.
 - **Name optional (2026-12-02):** a stash is mostly "the blue striped jersey", recognised by its photo. Wherever a
@@ -348,7 +361,8 @@ Step 2 (ROADMAP) adds price and where bought (on a linked expense) and "which se
   sync has nothing to merge. Projects not yet Done don't count. A fabric is **used up** once its remaining amount is
   0 or less; without an amount it is never used up.
 - **List** (Sewing room → Fabrics): a two-column grid of tiles like the Done gallery (§3.1): the cover (square,
-  cropped; without a photo a fabric icon on the fabric's colour, or on a plain background without one), below it the label and "1.5 m left · Jersey" (only
+  cropped; without a photo just the fabric's colour, or a fabric icon on a plain background without one), below it the
+  label (wrapping onto up to three lines, so the pattern stays readable) and "1.5 m left · Jersey" (only
   the type while no amount is known; without the type when the label already starts with it; the line stays, also
   empty, so tiles keep one height). Newest first. Used-up
   fabrics come last under a heading "Used up (n)", collapsed on every visit; a tap opens them. Above the grid, one row
@@ -398,12 +412,12 @@ stays open). Deleting a machine deletes its settings and their project links (wi
     exactly one machine, none otherwise. From the machine page the machine is fixed and shown as a line
     ("Machine: CoverPro · Coverstitch") instead of chips.
   - "+ New machine" opens the "New machine" dialog (§5.1, name empty) in place of this one; its Save returns with the
-    new machine as a selected chip, Cancel returns unchanged. The machine is created only when the setting is saved,
+    new machine as a selected chip, ✕ returns unchanged. The machine is created only when the setting is saved,
     so cancelling the setting leaves no machine behind.
   - Below, the fields of the chosen machine's type, two per row (none for type "other").
     Switching the machine keeps what was typed per field (fields both types have keep their value; the others come
     back when switching back); Save stores only the shown, non-blank values.
-  - Save waits for the name and a machine; values are optional. Cancel and back discard everything.
+  - Save waits for the name and a machine; values are optional. ✕ and back discard everything.
   - After Save the dialog closes and you stay where you were: on a project the setting is linked; on the machine page
     it appears in its list. Later changes go through "Edit setting" (§2): the same dialog with the machine fixed and
     the notes below the values.

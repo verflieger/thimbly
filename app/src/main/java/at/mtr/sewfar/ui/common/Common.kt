@@ -1,5 +1,9 @@
 package at.mtr.sewfar.ui.common
 
+import androidx.core.view.WindowCompat
+import androidx.compose.ui.window.DialogWindowProvider
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +20,7 @@ import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -61,6 +66,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.Hyphens
@@ -79,7 +85,6 @@ import androidx.compose.ui.platform.LocalDensity
 import at.mtr.sewfar.ui.photos.PhotoImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
@@ -335,46 +340,70 @@ fun TextDialog(
                     text, { field = TextFieldValue(it) }, label,
                     fieldModifier = Modifier.focusRequester(focus).testTag("dialogText"),
                     showLabel = label != title, // e.g. "Size" as title and label: show it once
+                    onDone = { if (canSave) onSave(text.trim()) },
                 )
             },
             confirmButton = saveButton,
             dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
         )
     } else {
-        Dialog(
-            onDismissRequest = onBack,
-            properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
-        ) {
-            Scaffold(
-                topBar = {
-                    TopAppBar(
-                        title = { Text(title) },
-                        navigationIcon = {
-                            IconButton(onClick = onDismiss, modifier = Modifier.testTag("dialogCancel")) {
-                                Icon(Icons.Outlined.Close, stringResource(R.string.action_cancel))
-                            }
-                        },
-                        actions = { saveButton() },
-                    )
-                },
-            ) { padding ->
-                // Borderless, like a notes app; the name is the title and the placeholder (SPEC 2, long texts).
-                TextField(
-                    field, { field = it },
-                    modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
-                        .focusRequester(focus).testTag("dialogText").semantics { contentDescription = label },
-                    textStyle = MaterialTheme.typography.bodyLarge,
-                    placeholder = { Text(label) },
-                    keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    colors = TextFieldDefaults.colors(
-                        focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
-                        focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
-                    ),
-                )
-            }
+        FullScreenDialog(title, onBack, onDismiss, saveButton) { padding ->
+            // Borderless, like a notes app; the name is the title and the placeholder (SPEC 2, long texts).
+            TextField(
+                field, { field = it },
+                modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
+                    .focusRequester(focus).testTag("dialogText").semantics { contentDescription = label },
+                textStyle = MaterialTheme.typography.bodyLarge,
+                placeholder = { Text(label) },
+                keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
+                colors = TextFieldDefaults.colors(
+                    focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+                    focusedIndicatorColor = Color.Transparent, unfocusedIndicatorColor = Color.Transparent,
+                ),
+            )
         }
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+}
+
+/**
+ * A full-screen dialog (SPEC 2): [title], ✕ ([onCancel], discards) and [saveButton] in the top bar, so Save is never
+ * behind the keyboard; [onBack] handles back. A tap outside can't happen.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FullScreenDialog(
+    title: String,
+    onBack: () -> Unit,
+    onCancel: () -> Unit,
+    saveButton: @Composable () -> Unit,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    Dialog(
+        onDismissRequest = onBack,
+        properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
+    ) {
+        // The dialog's own window draws under the status bar: its icons must follow the theme, like the app's.
+        val view = LocalView.current
+        val dark = isSystemInDarkTheme()
+        LaunchedEffect(dark) {
+            (view.parent as? DialogWindowProvider)?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = !dark }
+        }
+        Scaffold(
+            topBar = {
+                TopAppBar(
+                    title = { Text(title) },
+                    navigationIcon = {
+                        IconButton(onClick = onCancel, modifier = Modifier.testTag("dialogCancel")) {
+                            Icon(Icons.Outlined.Close, stringResource(R.string.action_cancel))
+                        }
+                    },
+                    actions = { saveButton() },
+                )
+            },
+            content = content,
+        )
+    }
 }
 
 /** Text field of an edit form. */
@@ -387,10 +416,11 @@ fun FormField(
     singleLine: Boolean = true,
     /** Test tag of the field itself. */
     tag: String? = null,
+    autoFocus: Boolean = false,
 ) {
     LabeledTextField(
         value, onChange, label, modifier, fieldModifier = tag?.let { Modifier.testTag(it) } ?: Modifier,
-        singleLine = singleLine, minLines = if (singleLine) 1 else 3,
+        singleLine = singleLine, minLines = if (singleLine) 1 else 3, autoFocus = autoFocus,
     )
 }
 
@@ -414,7 +444,13 @@ fun LabeledTextField(
     isError: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
     showLabel: Boolean = true,
+    /** Focus it when shown, so the keyboard opens (a dialog whose first field is typed, SPEC 2). */
+    autoFocus: Boolean = false,
+    /** The keyboard's Done key calls it (SPEC 2: Done saves a dialog's last field). */
+    onDone: (() -> Unit)? = null,
 ) {
+    val focus = remember { FocusRequester() }
+    if (autoFocus) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
     // Keeps the cursor; a pre-filled or outside-changed text puts it at the end, so typing adds to it.
     var state by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     val shown = if (state.text == value) state else TextFieldValue(value, TextRange(value.length))
@@ -428,8 +464,9 @@ fun LabeledTextField(
             isError = isError,
             singleLine = singleLine,
             minLines = minLines,
-            keyboardOptions = keyboardOptions,
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label }.then(fieldModifier),
+            keyboardOptions = if (onDone != null) keyboardOptions.copy(imeAction = ImeAction.Done) else keyboardOptions,
+            keyboardActions = KeyboardActions(onDone = onDone?.let { { it() } }),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label }.focusRequester(focus).then(fieldModifier),
         )
     }
 }
@@ -482,16 +519,30 @@ fun FormDialog(
     onDismiss: () -> Unit,
     /** Back saves (while [canSave]), for dialogs that edit an existing record (SPEC 2); "New …" dialogs discard. */
     backSaves: Boolean = false,
+    /** Full screen with ✕ and Save on top: creating or editing a record's several fields (SPEC 2). */
+    fullScreen: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    val onBack = { if (!backSaves) onDismiss() else if (canSave) onSave() }
+    val saveButton = @Composable {
+        TextButton(onClick = onSave, enabled = canSave, modifier = Modifier.testTag("dialogSave")) { Text(stringResource(R.string.action_save)) }
+    }
+    if (fullScreen) {
+        FullScreenDialog(title, onBack, onDismiss, saveButton) { padding ->
+            Column(
+                Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
+                    .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp), content = content,
+            )
+        }
+        return
+    }
     AlertDialog(
-        onDismissRequest = { if (!backSaves) onDismiss() else if (canSave) onSave() },
+        onDismissRequest = onBack,
         properties = DialogProperties(dismissOnClickOutside = false),
         title = { Text(title) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp), content = content) },
-        confirmButton = {
-            TextButton(onClick = onSave, enabled = canSave, modifier = Modifier.testTag("dialogSave")) { Text(stringResource(R.string.action_save)) }
-        },
+        confirmButton = saveButton,
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
@@ -543,8 +594,10 @@ fun AddChip(label: String, tag: String, onClick: () -> Unit) {
 @Composable
 fun PhotoTile(
     coverPhotoId: String?, placeholder: ImageVector, title: String, line: String, modifier: Modifier = Modifier,
-    /** Background without a photo (a fabric's colour, SPEC 4.4); null = the plain surface. */
+    /** Background without a photo (a fabric's colour, SPEC 4.4), shown plain; null = the surface with [placeholder]. */
     placeholderBrush: Brush? = null,
+    /** Lines the title may take; a fabric's label wraps so its pattern stays readable (SPEC 4.4). */
+    titleLines: Int = 1,
     onOpen: () -> Unit,
 ) {
     Card(modifier.fillMaxWidth().clickable(onClick = onOpen)) {
@@ -558,14 +611,12 @@ fun PhotoTile(
             val px = with(LocalDensity.current) { maxWidth.roundToPx() }
             if (coverPhotoId != null) {
                 PhotoImage(coverPhotoId, minEdgePx = px, modifier = Modifier.fillMaxSize(), contentDescription = null)
-            } else {
-                // On a colour, the icon sits on a light circle, so it shows on any of them (also the rainbow).
-                val iconBack = if (tinted != null) Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), CircleShape).padding(12.dp) else Modifier
-                Icon(placeholder, null, iconBack.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            } else if (tinted == null) {
+                Icon(placeholder, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = titleLines, overflow = TextOverflow.Ellipsis)
             Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }

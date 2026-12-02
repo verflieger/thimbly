@@ -1,5 +1,7 @@
 package at.mtr.sewfar.ui
 
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
@@ -97,9 +99,15 @@ class FabricFlowTest {
         compose.onNodeWithTag("dialogSave").assertIsNotEnabled() // nothing to recognise it by yet
         compose.onNodeWithTag("fabricTypeField").performClick()
         compose.onNodeWithTag("fabricTypeItem-FLEECE").performScrollTo().performClick()
+        // Colour and pattern by tap in the form; a second tap clears (SPEC 4.4).
+        compose.onNodeWithTag("colour-RED").performScrollTo().performClick()
+        compose.onNodeWithTag("colour-BLUE").performScrollTo().performClick()
+        compose.onNodeWithTag("pattern-DOTS").performScrollTo().performClick()
+        compose.onNodeWithTag("pattern-DOTS").performClick()
+        compose.onNodeWithTag("pattern-STRIPES").performScrollTo().performClick()
         compose.onNodeWithTag("dialogSave").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("add-amount")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onAllNodesWithText("Fleece").assertCountEquals(2) // the page title (its label) and the type
+        waitFor("Fleece · Blue · Stripes") // the page title (its label)
         assertEquals(3, runBlocking { c.fabrics.observeAll().first().size })
     }
 
@@ -141,5 +149,11 @@ class FabricFlowTest {
         compose.onNodeWithTag("edit-colour").performScrollTo().performClick()
         compose.onNodeWithTag("colourClear").performClick()
         waitFor("Sweat · Dots")
+        // A typed value opens with the cursor in its field (SPEC 2).
+        compose.onNodeWithTag("add-weight").performScrollTo().performClick()
+        compose.onNodeWithTag("field-weight").assertIsFocused()
+        compose.onNodeWithTag("field-weight").performTextInput("180")
+        compose.onNodeWithTag("field-weight").performImeAction() // Done saves (SPEC 2)
+        waitFor("180 g/m²")
     }
 }

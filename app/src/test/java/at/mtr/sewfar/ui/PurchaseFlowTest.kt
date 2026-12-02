@@ -55,7 +55,7 @@ class PurchaseFlowTest {
         compose.onNodeWithTag("purchaseName").performTextInput("Thread")
         compose.onNodeWithTag("purchasePrice").performTextInput("1,234")
         compose.onNodeWithTag("dialogSave").assertIsNotEnabled()
-        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithTag("dialogCancel").performClick()
 
         add("Jersey 2 m", "18,50", "FABRIC")
         add("Scissors", "24.9", "TOOLS")

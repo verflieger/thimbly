@@ -226,7 +226,7 @@ class ProjectFlowTest {
         compose.onNodeWithTag("type-SEWING_MACHINE").performClick()
         compose.onNodeWithTag("dialogSave").performClick()
         compose.onNodeWithTag("machine-new").assertExists()
-        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithTag("dialogCancel").performClick()
         pageOpen()
         runBlocking { assertEquals(0, container.machines.observeAll().first().size) }
     }

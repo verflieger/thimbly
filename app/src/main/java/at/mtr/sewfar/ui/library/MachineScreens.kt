@@ -253,6 +253,7 @@ fun SetupDialog(
         onSave = { onSave(draft.title.trim(), draft, keys.associateWith { draft.values[it].orEmpty() }) },
         onDismiss = onDismiss,
         backSaves = editing,
+        fullScreen = true,
     ) {
         LabeledTextField(
             draft.title, { onChange(draft.copy(title = it)) }, stringResource(R.string.setup_title),
@@ -309,6 +310,7 @@ fun NewMachineDialog(initialName: String = "", onSave: (String, MachineType) -> 
         canSave = name.isNotBlank() && type != null,
         onSave = { type?.let { onSave(name.trim(), it) } },
         onDismiss = onDismiss,
+        fullScreen = true,
     ) {
         LabeledTextField(name, { name = it }, stringResource(R.string.machine_name), fieldModifier = Modifier.focusRequester(focus).testTag("dialogText"))
         ChipChoice(stringResource(R.string.machine_type_question), MachineType.entries, type, { it.label }, "type") { type = it }
@@ -321,8 +323,8 @@ fun NewMachineDialog(initialName: String = "", onSave: (String, MachineType) -> 
 private fun EditMachineDialog(machine: MachineEntity, onSave: (name: String, notes: String) -> Unit, onDismiss: () -> Unit) {
     var name by rememberSaveable { mutableStateOf(machine.name) }
     var notes by rememberSaveable { mutableStateOf(machine.notes) }
-    FormDialog(stringResource(R.string.machine_edit), canSave = name.isNotBlank(), onSave = { onSave(name.trim(), notes.trim()) }, onDismiss = onDismiss, backSaves = true) {
-        LabeledTextField(name, { name = it }, stringResource(R.string.machine_name), fieldModifier = Modifier.testTag("dialogText"))
+    FormDialog(stringResource(R.string.machine_edit), canSave = name.isNotBlank(), onSave = { onSave(name.trim(), notes.trim()) }, onDismiss = onDismiss, backSaves = true, fullScreen = true) {
+        LabeledTextField(name, { name = it }, stringResource(R.string.machine_name), fieldModifier = Modifier.testTag("dialogText"), autoFocus = true)
         LabeledTextField(
             notes, { notes = it }, stringResource(R.string.machine_notes),
             singleLine = false, minLines = 3, fieldModifier = Modifier.testTag("field-notes"),

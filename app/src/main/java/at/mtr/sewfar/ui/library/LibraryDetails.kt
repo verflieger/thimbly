@@ -201,7 +201,7 @@ fun NewPatternDialog(initialName: String = "", onSave: (String, GarmentType?) ->
     var name by rememberSaveable { mutableStateOf(initialName) }
     var type by rememberSaveable { mutableStateOf<GarmentType?>(null) }
     val focus = remember { FocusRequester() }
-    FormDialog(stringResource(R.string.pattern_new), canSave = name.isNotBlank(), onSave = { onSave(name.trim(), type) }, onDismiss = onDismiss) {
+    FormDialog(stringResource(R.string.pattern_new), canSave = name.isNotBlank(), onSave = { onSave(name.trim(), type) }, onDismiss = onDismiss, fullScreen = true) {
         LabeledTextField(name, { name = it }, stringResource(R.string.pattern_name), fieldModifier = Modifier.focusRequester(focus).testTag("dialogText"))
         ChipChoice(stringResource(R.string.pattern_type_question), GarmentType.entries, type, { it.label }, "type") { type = if (type == it) null else it }
     }

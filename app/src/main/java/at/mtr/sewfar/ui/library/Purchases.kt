@@ -160,6 +160,7 @@ fun NewPurchaseDialog(
         canSave = name.isNotBlank() && cents != null,
         onSave = { cents?.let { onSave(name.trim(), category, it, date) } },
         onDismiss = onDismiss,
+        fullScreen = true,
     ) {
         LabeledTextField(
             name, { name = it }, stringResource(R.string.purchase_name),
@@ -177,9 +178,9 @@ fun NewPurchaseDialog(
 
 /** The price input: comma or dot, at most two decimals, the currency as suffix (SPEC 4.3). */
 @Composable
-private fun PriceField(price: String, onChange: (String) -> Unit, currency: Currency, focus: FocusRequester? = null) {
+private fun PriceField(price: String, onChange: (String) -> Unit, currency: Currency, focus: FocusRequester? = null, onDone: (() -> Unit)? = null) {
     LabeledTextField(
-        price, onChange, stringResource(R.string.purchase_price),
+        price, onChange, stringResource(R.string.purchase_price), onDone = onDone,
         fieldModifier = (focus?.let { Modifier.focusRequester(it) } ?: Modifier).testTag("purchasePrice"),
         suffix = currency.getSymbol(currentLocale),
         isError = price.isNotBlank() && Money.parseCents(price) == null,
@@ -238,7 +239,7 @@ private fun PriceDialog(cents: Long, currency: Currency, onSave: (Long) -> Unit,
     val parsed = Money.parseCents(price)
     val focus = remember { FocusRequester() }
     FormDialog(stringResource(R.string.purchase_price), canSave = parsed != null, onSave = { parsed?.let(onSave) }, onDismiss = onDismiss) {
-        PriceField(price, { price = it }, currency, focus)
+        PriceField(price, { price = it }, currency, focus, onDone = { parsed?.let(onSave) })
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }

@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui.projects
 
+import at.mtr.sewfar.data.NewFabric
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -463,7 +464,7 @@ fun ProjectDetailScreen(
     newFabricName?.let { name ->
         NewFabricDialog(
             initialName = name, stage = viewModel::stagePhoto,
-            onSave = { n, type, amount, width, photo -> viewModel.createFabric(n, type, amount, width, photo); newFabricName = null },
+            onSave = { fabric, photo -> viewModel.createFabric(fabric, photo); newFabricName = null },
             onDismiss = { newFabricName = null },
         )
     }
@@ -543,7 +544,7 @@ private fun FabricUsedDialog(link: LinkedFabric, onSave: (usedCm: Int?) -> Unit,
     var used by rememberSaveable { mutableStateOf(link.usedCm?.let { metresInput(it, locale) }.orEmpty()) }
     val valid = used.isBlank() || Lengths.parseMetres(used) != null
     FormDialog(fabricLabel(link.name, link.type, link.colour, link.print), canSave = valid, onSave = { onSave(Lengths.parseMetres(used)) }, onDismiss = onDismiss, backSaves = true) {
-        MetresField(used, { used = it }, stringResource(R.string.fabric_link_used_field), "field-used")
+        MetresField(used, { used = it }, stringResource(R.string.fabric_link_used_field), "field-used", autoFocus = true, onDone = { if (valid) onSave(Lengths.parseMetres(used)) })
         link.remainingCm?.let {
             Text(
                 stringResource(R.string.fabric_left, formatMetres(maxOf(it, 0), locale)),
@@ -567,7 +568,7 @@ private fun PatternDetailsDialog(
     var size by rememberSaveable { mutableStateOf(link.size) }
     var adjustments by rememberSaveable { mutableStateOf(link.adjustments) }
     FormDialog(link.name.ifBlank { stringResource(R.string.untitled) }, canSave = true, onSave = { onSave(size, adjustments) }, onDismiss = onDismiss, backSaves = true) {
-        FormField(size, { size = it }, stringResource(R.string.project_size), tag = "field-size")
+        FormField(size, { size = it }, stringResource(R.string.project_size), tag = "field-size", autoFocus = true)
         FormField(adjustments, { adjustments = it }, stringResource(R.string.pattern_link_adjustments), singleLine = false, tag = "field-adjustments")
         // No inner padding, so the button lines up with the fields above.
         TextButton(onClick = { onOpenPattern(size, adjustments) }, contentPadding = PaddingValues(0.dp), modifier = Modifier.testTag("openPattern")) {
