@@ -13,11 +13,7 @@ guiding rule).
 
 ## Next, in order
 
-1. **Sewing room overview page** (decided 2026-11-28, UI/UX review; needed before fabrics, a further tab won't fit
-   in German): groups "Stash" (Patterns, Fabrics), "People & Machines", "Spending" (Purchases, later Shopping list),
-   each row with a count ("2026: €312") opening today's list with its "+" and search. No tabs inside groups; home
-   stays the project list.
-2. **Fabric stash** (decided 2026-12-01):
+1. **Fabric stash** (decided 2026-12-01):
    - "New fabric" dialog: photo first (camera / gallery), then name (required), amount (m), width (cm). "Add
      details" (like the project page): type, composition, weight (g/m²), colour, print, storage location, where
      bought, price, notes. Where bought and price are stored on a linked purchase (see Purchases below).
@@ -35,7 +31,7 @@ guiding rule).
    - Data sketch: `fabric` (id, name, type?, composition, weightGsm?, widthCm?, amountM?, colour, print, location,
      notes, coverPhotoId?, purchaseId?, timestamps, deletedAt), `project_fabric` (id, projectId, fabricId, usedM?,
      sortOrder, timestamps, deletedAt), `PhotoOwner.FABRIC` (appended).
-3. **Sew again** (builds on what only Thimbly records: settings, size and measurements per project). A Done
+2. **Sew again** (builds on what only Thimbly records: settings, size and measurements per project). A Done
    project's page offers "Sew again": asks for the name (pre-filled), creates a Planned project with the same
    patterns (with their size and adjustments), size, fabric text, person, machine settings and labels (not photos,
    time or notes) and opens it.

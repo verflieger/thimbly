@@ -72,7 +72,7 @@ import java.util.Currency
 @Composable
 fun PurchaseList(purchases: List<PurchaseEntity>, currency: Currency, padding: PaddingValues, query: String, onOpen: (PurchaseEntity) -> Unit) {
     if (purchases.isEmpty()) {
-        EmptyState(stringResource(R.string.purchases_empty), padding)
+        EmptyState(stringResource(R.string.purchases_empty), padding, LibraryTab.PURCHASES.icon)
         return
     }
     var filter by rememberSaveable { mutableStateOf<PurchaseCategory?>(null) }

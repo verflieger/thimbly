@@ -55,6 +55,7 @@ import at.mtr.sewfar.ui.common.shareFile
 import at.mtr.sewfar.ui.library.LibraryScreen
 import at.mtr.sewfar.ui.library.LibraryTab
 import at.mtr.sewfar.ui.library.LibraryViewModel
+import at.mtr.sewfar.ui.library.SewingRoomScreen
 import at.mtr.sewfar.ui.library.MachineScreen
 import at.mtr.sewfar.ui.library.MachineViewModel
 import at.mtr.sewfar.ui.library.PatternScreen
@@ -87,8 +88,10 @@ import java.time.ZoneId
 @Serializable object ProjectsRoute
 @Serializable object SettingsRoute
 @Serializable object ToolsRoute
-/** [tab] is a [LibraryTab] name. */
-@Serializable data class LibraryRoute(val tab: String = LibraryTab.entries.first().name)
+/** The Sewing room overview (SPEC 2). */
+@Serializable object SewingRoomRoute
+/** One Sewing room list; [tab] is a [LibraryTab] name. */
+@Serializable data class LibraryRoute(val tab: String)
 @Serializable data class ProjectRoute(val id: String)
 @Serializable data class PatternRoute(val id: String)
 @Serializable data class PersonRoute(val id: String)
@@ -222,7 +225,7 @@ fun SewFarRoot(container: AppContainer) {
                         viewModel = viewModel { ProjectListViewModel(container) },
                         trackTime = trackTime,
                         onOpenProject = { id -> nav.navigate(ProjectRoute(id)) },
-                        onOpenLibrary = { nav.navigate(LibraryRoute()) },
+                        onOpenLibrary = { nav.navigate(SewingRoomRoute) { launchSingleTop = true } },
                         onOpenTools = { nav.navigate(ToolsRoute) { launchSingleTop = true } },
                         onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
                     )
@@ -239,10 +242,18 @@ fun SewFarRoot(container: AppContainer) {
                         onOpenSetup = { nav.navigate(SetupRoute(it)) },
                     )
                 }
+                composable<SewingRoomRoute> { entry ->
+                    SewingRoomScreen(
+                        viewModel = viewModel { LibraryViewModel(container) },
+                        onBack = { nav.popFrom(entry) },
+                        onOpenList = { tab -> nav.navigate(LibraryRoute(tab.name)) { launchSingleTop = true } },
+                    )
+                }
                 composable<LibraryRoute> { entry ->
                     val tab = LibraryTab.valueOf(entry.toRoute<LibraryRoute>().tab)
                     LibraryScreen(
-                        viewModel = viewModel { LibraryViewModel(container, tab) },
+                        viewModel = viewModel { LibraryViewModel(container) },
+                        tab = tab,
                         onBack = { nav.popFrom(entry) },
                         onOpen = { t, id ->
                             nav.navigate(

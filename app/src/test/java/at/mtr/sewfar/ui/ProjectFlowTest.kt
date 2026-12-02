@@ -153,6 +153,7 @@ class ProjectFlowTest {
     @Test
     fun patternTypeGroupsTheLibrary() {
         compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("PATTERNS")
         compose.onNodeWithTag("add").performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Raglan")
         compose.onNodeWithTag("type-DRESS").performClick()
@@ -235,7 +236,7 @@ class ProjectFlowTest {
         val container = (compose.activity.application as SewFarApp).container
         runBlocking { container.machines.create("Juki", MachineType.COVERSTITCH) }
         compose.onNodeWithTag("library").performClick()
-        compose.onNodeWithTag("tab-MACHINES").performClick()
+        compose.openRoomList("MACHINES")
         compose.onNodeWithText("Juki").performClick()
         compose.onNodeWithTag("newSetup").performScrollTo().performClick()
         compose.onNodeWithText("Juki · Coverstitch").assertExists() // the machine is fixed, shown as a line
@@ -260,7 +261,7 @@ class ProjectFlowTest {
             container.machines.createSetup(machine, "Hem", mapOf("stitch_length" to "3", "looper_tension" to "4"))
         }
         compose.onNodeWithTag("library").performClick()
-        compose.onNodeWithTag("tab-MACHINES").performClick()
+        compose.openRoomList("MACHINES")
         compose.onNodeWithText("Juki").performClick()
         compose.onNodeWithText("Hem").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("edit-values").fetchSemanticsNodes().isNotEmpty() }
@@ -284,7 +285,7 @@ class ProjectFlowTest {
     @Test
     fun newMachineAsksForItsTypeOnce() {
         compose.onNodeWithTag("library").performClick()
-        compose.onNodeWithTag("tab-MACHINES").performClick()
+        compose.openRoomList("MACHINES")
         compose.onNodeWithTag("add").performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Juki")
         compose.onNodeWithTag("dialogSave").assertIsNotEnabled()
@@ -296,7 +297,7 @@ class ProjectFlowTest {
     @Test
     fun libraryTextsAreEditedInADialog() {
         compose.onNodeWithTag("library").performClick()
-        compose.onNodeWithTag("tab-PATTERNS").performClick()
+        compose.openRoomList("PATTERNS")
         compose.onNodeWithTag("add").performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Raglan")
         compose.onNodeWithTag("dialogSave").performClick()

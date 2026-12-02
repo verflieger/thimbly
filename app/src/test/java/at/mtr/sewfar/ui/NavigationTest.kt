@@ -2,6 +2,10 @@ package at.mtr.sewfar.ui
 
 import androidx.compose.ui.test.getBoundsInRoot
 import kotlinx.coroutines.runBlocking
+import androidx.compose.ui.test.hasTestTag
+import at.mtr.sewfar.domain.MachineType
+import at.mtr.sewfar.domain.PurchaseCategory
+import java.time.LocalDate
 import at.mtr.sewfar.SewFarApp
 import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.performScrollToIndex
@@ -15,6 +19,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import at.mtr.sewfar.MainActivity
 import org.junit.Rule
 import org.junit.Test
@@ -31,19 +36,56 @@ private fun androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>.waitFor
 class NavigationTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
+    /** SPEC 2: the Sewing room overview lists the types with a line each; a row opens its list, back returns. */
     @Test
-    fun libraryTabsAndBack() {
+    fun sewingRoomOverviewOpensEachListAndBack() {
         compose.waitFor("No projects yet.")
+        val c = (compose.activity.application as SewFarApp).container
+        val year = c.time.today().year
+        runBlocking {
+            c.settings.setCurrency("EUR")
+            c.patterns.create("Raglan")
+            val juki = c.machines.create("Juki", MachineType.COVERSTITCH)
+            c.machines.create("Bernina", MachineType.SEWING_MACHINE)
+            c.machines.createSetup(juki, "Hem")
+            c.purchases.create("Jersey", PurchaseCategory.FABRIC, 1850, LocalDate.of(year, 1, 2))
+            c.purchases.create("Old scissors", PurchaseCategory.TOOLS, 999, LocalDate.of(year - 1, 12, 31)) // last year: not counted
+        }
         compose.onNodeWithTag("library").performClick()
-        compose.waitFor("No patterns yet. Add a pattern") // Patterns is the first tab; empty lists explain (SPEC 2)
-        compose.onNodeWithTag("tab-PEOPLE").performClick()
-        compose.waitFor("No people yet.")
-        compose.onNodeWithTag("tab-MACHINES").performClick()
-        compose.waitFor("No machines yet.")
-        compose.onNodeWithTag("tab-PURCHASES").performClick()
-        compose.waitFor("No expenses yet.")
+        compose.waitFor("1 pattern")
+        compose.onNodeWithText("None yet").assertExists() // no people
+        compose.onNodeWithText("2 machines · 1 setting").assertExists()
+        compose.onNodeWithText("$year: €18.50").performScrollTo().assertExists()
+        for ((tab, text) in listOf("PATTERNS" to "Raglan", "PEOPLE" to "No people yet.", "MACHINES" to "Juki", "PURCHASES" to "Jersey")) {
+            compose.openRoomList(tab)
+            compose.waitFor(text)
+            compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+            compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("room-$tab")).fetchSemanticsNodes().isNotEmpty() }
+        }
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitFor("No projects yet.")
+    }
+
+    /** SPEC 2: empty types say "None yet"; machines without settings and a year without expenses. */
+    @Test
+    fun sewingRoomOverviewEmptyAndZeroCases() {
+        compose.waitFor("No projects yet.")
+        compose.onNodeWithTag("library").performClick()
+        compose.waitFor("None yet")
+        assertEquals(4, compose.onAllNodes(hasText("None yet")).fetchSemanticsNodes().size)
+        compose.onNodeWithTag("add").assertDoesNotExist() // no "+" and no search on the overview
+        compose.onNodeWithTag("librarySearch").assertDoesNotExist()
+        val c = (compose.activity.application as SewFarApp).container
+        val year = c.time.today().year
+        runBlocking {
+            c.settings.setCurrency("EUR")
+            c.machines.create("Juki", MachineType.COVERSTITCH)
+            c.machines.create("Bernina", MachineType.SEWING_MACHINE)
+            c.purchases.create("Old scissors", PurchaseCategory.TOOLS, 999, LocalDate.of(year - 1, 12, 31))
+        }
+        compose.waitFor("2 machines")
+        compose.onNodeWithText("2 machines").assertExists() // no "· 0 settings"
+        compose.onNodeWithText("$year: €0.00").performScrollTo().assertExists()
     }
 
     @Test

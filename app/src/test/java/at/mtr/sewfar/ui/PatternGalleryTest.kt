@@ -38,6 +38,7 @@ class PatternGalleryTest {
             c.photos.add(PhotoOwner.PROJECT, project) { TestDb.jpeg(60, 40).inputStream() }
         }
         compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("PATTERNS")
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Raglan")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Raglan").performClick()
         compose.onNodeWithTag("readOnlyPhotos").performScrollTo()

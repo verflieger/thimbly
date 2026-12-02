@@ -47,7 +47,7 @@ class PurchaseFlowTest {
     @Test
     fun addFilterEditDelete() {
         compose.onNodeWithTag("library").performClick()
-        compose.onNodeWithTag("tab-PURCHASES").performClick()
+        compose.openRoomList("PURCHASES")
         waitFor("No expenses yet.")
 
         // Save stays disabled while the price is not a number.

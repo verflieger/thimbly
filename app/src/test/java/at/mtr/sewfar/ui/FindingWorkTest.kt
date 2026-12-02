@@ -37,7 +37,7 @@ class FindingWorkTest {
         compose.waitUntil(5_000) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
 
     @Test
-    fun librarySearchFiltersTheOpenTabAndThePurchaseTotals() {
+    fun sewingRoomSearchFiltersItsListAndThePurchaseTotals() {
         runBlocking {
             c.settings.setCurrency("EUR")
             val raglan = c.patterns.create("Raglan", GarmentType.T_SHIRT)
@@ -47,6 +47,7 @@ class FindingWorkTest {
             c.purchases.create("Scissors", PurchaseCategory.TOOLS, 2490, LocalDate.of(2026, 3, 2))
         }
         compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("PATTERNS")
         waitFor("Raglan")
         compose.onNodeWithTag("librarySearch").performClick()
         // By type label and by designer.
@@ -59,14 +60,19 @@ class FindingWorkTest {
         compose.onNodeWithTag("search").performTextReplacement("xyz")
         compose.onNodeWithText("Nothing found.").assertExists()
 
-        // The text stays when switching tabs, and the totals follow it.
-        compose.onNodeWithTag("search").performTextReplacement("jersey")
-        compose.onNodeWithTag("tab-PURCHASES").performClick()
+        // Back closes the search, then returns to the overview; the expenses list has its own search.
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.onNodeWithTag("search").assertDoesNotExist()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.openRoomList("PURCHASES")
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("total")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("librarySearch").performClick()
+        compose.onNodeWithTag("search").performTextInput("jersey")
+        // The totals follow the search.
         compose.onNodeWithTag("total").assertTextEquals("€18.50")
         compose.onNodeWithText("Scissors").assertDoesNotExist()
 
-        // Back closes the search, not the Library.
+        // Back closes the search, not the list.
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.onNodeWithTag("search").assertDoesNotExist()
         compose.onNodeWithTag("total").assertTextEquals("€43.40")

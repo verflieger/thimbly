@@ -262,4 +262,22 @@
     <string name="band_seam_allowance">Nahtzugabe</string>
     <string name="band_result">Zuschnittlänge: %1$s</string>
     <string name="band_formula">%1$s cm × %2$s %% + 2 × %3$s cm</string>
+    <string name="room_material">Material</string>
+    <string name="room_people_machines">Personen &amp; Maschinen</string>
+    <string name="room_costs">Kosten</string>
+    <string name="room_none_yet">Noch keine</string>
+    <!-- Nähzimmer-Übersicht: Ausgaben dieses Jahres, z. B. „2026: 312 €“ (SPEC 2). -->
+    <string name="room_year_sum">%1$d: %2$s</string>
+    <plurals name="pattern_count">
+        <item quantity="one">%1$d Schnittmuster</item>
+        <item quantity="other">%1$d Schnittmuster</item>
+    </plurals>
+    <plurals name="person_count">
+        <item quantity="one">%1$d Person</item>
+        <item quantity="other">%1$d Personen</item>
+    </plurals>
+    <plurals name="machine_count">
+        <item quantity="one">%1$d Maschine</item>
+        <item quantity="other">%1$d Maschinen</item>
+    </plurals>
 </resources>

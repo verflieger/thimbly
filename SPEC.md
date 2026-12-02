@@ -36,12 +36,22 @@ screens, fields and tabs).
 - Top bar: search, **Sewing room** (a dress form; a long press shows its name), **Tools** (§11, since 2026-11-30) and **Settings** icons. At the bottom right one **+ New project** button, which shrinks to "+" once the
   list is scrolled down (2026-11-28; before, two full-width buttons "New project" and "Library" covered the list).
 - **Sewing room** ("Nähzimmer"; "Library" until 2026-11-28, renamed because it also holds people and
-  expenses): one screen with four tabs (Patterns, People, Machines, Expenses; opens on Patterns; the tab row scrolls
-  if the labels don't fit), each a list with a "+" button. A search icon in the top bar (2026-11-28) turns the title
-  into a field, as on home, that filters the open tab: patterns by name, designer and type, people, machines and
-  expenses by name (the totals follow the search, like the category chips); the text stays when switching tabs, and back closes the search; no match shows "Nothing found.", as on home. Patterns,
-  machines, settings and people can also be created right from a project, so for them the Sewing room is only needed to
-  edit or delete them; expenses live only in the Sewing room.
+  expenses): an overview page (2026-12-02; before, one screen with four tabs, which had no room for a fifth) titled
+  "Sewing room", with the back arrow to home. It lists the record types in groups under small headings, each a row
+  with an icon and one line below its name; a tap opens that type's list as its own screen:
+  - **Material** / "Material": Patterns ("12 patterns" / "12 Schnittmuster").
+  - **People & machines** / "Personen & Maschinen": People ("3 people" / "3 Personen"), Machines ("2 machines ·
+    5 settings" / "2 Maschinen · 5 Einstellungen"; without settings just "2 machines").
+  - **Costs** / "Kosten": Expenses, with the sum of the current calendar year ("2026: €312"; "2026: €0" before the
+    first expense of the year).
+  A type without records shows "None yet" / "Noch keine" as its line; rows never move or disappear. The overview has
+  no "+" and no search. Later types join their group (Fabrics under Material, a shopping list under Costs).
+- **Sewing room lists:** each list screen is titled with its type (Patterns, People, Machines, Expenses), has a "+"
+  button and a search icon in the top bar (2026-11-28) that turns the title into a field, as on home, and filters the
+  list: patterns by name, designer and type, people, machines and expenses by name (the totals follow the search, like
+  the category chips); back closes the search, then returns to the overview; no match shows "Nothing found.", as on
+  home. Patterns, machines, settings and people can also be created right from a project, so for them the Sewing room
+  is only needed to edit or delete them; expenses live only in the Sewing room.
 - **Creating (one rule since 2026-11-28):** "+" (and "Create “…”" in a picker) opens one "New …" dialog with the
   record's most important fields; only some of them are required, and Save waits for those. Today: projects and
   people: the name (required); pattern: name (required) and type (optional chips); machine: name and type (both
@@ -50,7 +60,9 @@ screens, fields and tabs).
   pre-filled). From "+", the new record's page opens, where the remaining fields (notes …) are added; from a project's
   picker the new record is linked and the project stays open; a setting created on its machine's page leaves that
   page open. Every record is edited on its page, the same way everywhere.
-- **Empty states say what a record is good for (2026-11-29),** so new users learn what Thimbly remembers:
+- **Empty states say what a record is good for (2026-11-29),** so new users learn what Thimbly remembers. An empty
+  list (and "Nothing found.") shows its text centred under a large icon: the type's icon from the Sewing room overview,
+  a garment on home, a crossed-out magnifier for no match (2026-12-02).
   - Pickers on a project (when nothing exists yet; other pickers keep "None yet – type a name above." /
     "Noch keine – tippe einen Namen ein."):
     - Pattern: "No patterns yet – type a name above. A linked pattern shows every project you sewed from it." /

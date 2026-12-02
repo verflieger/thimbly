@@ -8,7 +8,6 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.ui.graphics.Color
 import at.mtr.sewfar.domain.SearchText
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -16,6 +15,11 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCut
+import androidx.compose.material.icons.outlined.Group
+import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material.icons.outlined.Tune
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -23,9 +27,7 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.PrimaryScrollableTabRow
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -71,18 +73,17 @@ import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-/** Library sections (SPEC 2). */
-/** In the order of the tabs. */
+/** The Sewing room's lists (SPEC 2), each its own screen opened from the overview. */
 enum class LibraryTab { PATTERNS, PEOPLE, MACHINES, PURCHASES }
 
-/** A library row: title, an optional second line and, for patterns, the cover photo (SPEC 3.5) and type (SPEC 4.1). */
+/** A row of a Sewing room list: title, an optional second line and, for patterns, the cover photo (SPEC 3.5) and type (SPEC 4.1). */
 data class LibraryItem(
     val id: String, val title: String, val subtitle: String, val coverPhotoId: String? = null, val garmentType: GarmentType? = null,
 )
 
-class LibraryViewModel(private val container: AppContainer, initialTab: LibraryTab) : ViewModel() {
-    val tab = MutableStateFlow(initialTab)
-    /** Library search (SPEC 2): filters the open tab, kept when switching tabs. */
+/** The Sewing room overview and its lists (SPEC 2); each screen has its own instance. */
+class LibraryViewModel(private val container: AppContainer) : ViewModel() {
+    /** A list's search (SPEC 2). */
     val query = MutableStateFlow("")
 
     val items = combine(
@@ -119,11 +120,10 @@ class LibraryViewModel(private val container: AppContainer, initialTab: LibraryT
     suspend fun createPerson(name: String): String = container.runInApp { container.persons.create(name) }
 }
 
-/** Patterns, machines (with their settings) and people (SPEC 2, 4, 5). */
+/** One Sewing room list: patterns, people, machines (with their settings) or expenses (SPEC 2, 4, 5). */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LibraryScreen(viewModel: LibraryViewModel, onBack: () -> Unit, onOpen: (LibraryTab, String) -> Unit) {
-    val tab by viewModel.tab.collectAsState()
+fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Unit, onOpen: (LibraryTab, String) -> Unit) {
     val query by viewModel.query.collectAsState()
     var searching by rememberSaveable { mutableStateOf(false) }
     val focus = remember { FocusRequester() }
@@ -141,46 +141,37 @@ fun LibraryScreen(viewModel: LibraryViewModel, onBack: () -> Unit, onOpen: (Libr
     var creatingPurchase by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
-            Column {
-                TopAppBar(
-                    title = {
-                        if (searching) {
-                            TextField(
-                                query, { viewModel.query.value = it },
-                                placeholder = { Text(stringResource(R.string.action_search)) },
-                                singleLine = true,
-                                colors = TextFieldDefaults.colors(
-                                    focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
-                                ),
-                                modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("search"),
-                            )
-                            // Typing starts at once; not again when coming back to a search already typed.
-                            LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
-                        } else {
-                            Text(stringResource(R.string.library_title))
-                        }
-                    },
-                    navigationIcon = {
-                        IconButton(onClick = { if (searching) closeSearch() else onBack() }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
-                        }
-                    },
-                    actions = {
-                        if (!searching) {
-                            IconButton(onClick = { searching = true }, modifier = Modifier.testTag("librarySearch")) {
-                                Icon(Icons.Outlined.Search, stringResource(R.string.action_search))
-                            }
-                        }
-                    },
-                )
-                // Scrollable: four fixed tabs cut "Schnittmuster" in two on a phone.
-                PrimaryScrollableTabRow(selectedTabIndex = tab.ordinal, edgePadding = 0.dp) {
-                    LibraryTab.entries.forEach { t ->
-                        Tab(selected = tab == t, onClick = { viewModel.tab.value = t }, text = { Text(stringResource(t.title)) },
-                            modifier = Modifier.testTag("tab-$t"))
+            TopAppBar(
+                title = {
+                    if (searching) {
+                        TextField(
+                            query, { viewModel.query.value = it },
+                            placeholder = { Text(stringResource(R.string.action_search)) },
+                            singleLine = true,
+                            colors = TextFieldDefaults.colors(
+                                focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
+                            ),
+                            modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("search"),
+                        )
+                        // Typing starts at once; not again when coming back to a search already typed.
+                        LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
+                    } else {
+                        Text(stringResource(tab.title))
                     }
-                }
-            }
+                },
+                navigationIcon = {
+                    IconButton(onClick = { if (searching) closeSearch() else onBack() }) {
+                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
+                    }
+                },
+                actions = {
+                    if (!searching) {
+                        IconButton(onClick = { searching = true }, modifier = Modifier.testTag("librarySearch")) {
+                            Icon(Icons.Outlined.Search, stringResource(R.string.action_search))
+                        }
+                    }
+                },
+            )
         },
         floatingActionButton = {
             FloatingActionButton(
@@ -202,7 +193,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onBack: () -> Unit, onOpen: (Libr
         }
         val all = items?.get(tab) ?: return@Scaffold
         if (all.isEmpty()) {
-            EmptyState(stringResource(tab.empty), padding)
+            EmptyState(stringResource(tab.empty), padding, tab.icon)
             return@Scaffold
         }
         // Machines' subtitle is the setting count, not searchable text.
@@ -213,7 +204,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, onBack: () -> Unit, onOpen: (Libr
             })
         }
         if (list.isEmpty()) {
-            EmptyState(stringResource(R.string.search_nothing_found), padding)
+            EmptyState(stringResource(R.string.search_nothing_found), padding, Icons.Outlined.SearchOff)
             return@Scaffold
         }
         // Patterns are grouped by type like the home list by status, once any has a type (SPEC 4.1); untyped ones last.
@@ -282,7 +273,16 @@ fun LibraryScreen(viewModel: LibraryViewModel, onBack: () -> Unit, onOpen: (Libr
     }
 }
 
-private val LibraryTab.title: Int
+/** The list's icon, on the overview and in its empty state. */
+internal val LibraryTab.icon: ImageVector
+    get() = when (this) {
+        LibraryTab.PATTERNS -> Icons.Outlined.ContentCut
+        LibraryTab.PEOPLE -> Icons.Outlined.Group
+        LibraryTab.MACHINES -> Icons.Outlined.Tune
+        LibraryTab.PURCHASES -> Icons.AutoMirrored.Outlined.ReceiptLong
+    }
+
+internal val LibraryTab.title: Int
     get() = when (this) {
         LibraryTab.PATTERNS -> R.string.library_patterns
         LibraryTab.MACHINES -> R.string.library_machines

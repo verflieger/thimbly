@@ -3,7 +3,6 @@ package at.mtr.sewfar.ui.common
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
@@ -69,14 +68,23 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.style.TextAlign
 import at.mtr.sewfar.R
 import java.time.LocalDate
 
-/** Centered hint shown while a list is empty. */
+/** Centered hint shown while a list is empty, under the list's [icon] (SPEC 2). */
 @Composable
-fun EmptyState(text: String, padding: PaddingValues) {
-    Box(Modifier.fillMaxSize().padding(padding).padding(24.dp), contentAlignment = Alignment.Center) {
-        Text(text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
+fun EmptyState(text: String, padding: PaddingValues, icon: ImageVector) {
+    Column(
+        Modifier.fillMaxSize().padding(padding).padding(24.dp),
+        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(icon, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(
+            text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp),
+        )
     }
 }
 
@@ -480,4 +488,15 @@ fun <T : Enum<T>> ChipChoice(label: String, options: List<T>, selected: T?, labe
             }
         }
     }
+}
+
+/** A small heading above a group of rows (Settings, Sewing room overview). */
+@Composable
+fun SectionHeader(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleSmall,
+        color = MaterialTheme.colorScheme.primary,
+        modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp),
+    )
 }

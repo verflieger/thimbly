@@ -264,4 +264,22 @@
     <string name="band_seam_allowance">Seam allowance</string>
     <string name="band_result">Cut length: %1$s</string>
     <string name="band_formula">%1$s cm × %2$s %% + 2 × %3$s cm</string>
+    <string name="room_material">Material</string>
+    <string name="room_people_machines">People &amp; machines</string>
+    <string name="room_costs">Costs</string>
+    <string name="room_none_yet">None yet</string>
+    <!-- Sewing room overview: this year's expenses, e.g. "2026: €312" (SPEC 2). -->
+    <string name="room_year_sum">%1$d: %2$s</string>
+    <plurals name="pattern_count">
+        <item quantity="one">%1$d pattern</item>
+        <item quantity="other">%1$d patterns</item>
+    </plurals>
+    <plurals name="person_count">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d people</item>
+    </plurals>
+    <plurals name="machine_count">
+        <item quantity="one">%1$d machine</item>
+        <item quantity="other">%1$d machines</item>
+    </plurals>
 </resources>

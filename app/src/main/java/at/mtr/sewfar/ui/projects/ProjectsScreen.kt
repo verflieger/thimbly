@@ -28,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Checkroom
+import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.Handyman
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -203,11 +204,11 @@ fun ProjectsScreen(
         },
     ) { padding ->
         if (state.loaded && state.isEmpty) {
-            EmptyState(stringResource(R.string.projects_empty), padding)
+            EmptyState(stringResource(R.string.projects_empty), padding, Icons.Outlined.Checkroom)
             return@Scaffold
         }
         if (query.isNotBlank() && state.sections.values.all { it.isEmpty() }) {
-            EmptyState(stringResource(R.string.search_nothing_found), padding)
+            EmptyState(stringResource(R.string.search_nothing_found), padding, Icons.Outlined.SearchOff)
             return@Scaffold
         }
         // Done is a two-column gallery (SPEC 3.1); everything else spans the full width.
