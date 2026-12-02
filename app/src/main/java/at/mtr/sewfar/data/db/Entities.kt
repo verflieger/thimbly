@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.domain.MachineType
 import at.mtr.sewfar.domain.PhotoOwner
@@ -86,7 +87,7 @@ data class ProjectEntity(
     val personId: String? = null,
     /** Pattern size sewn, free text ("122", "M", "38/40"); SPEC 3.2. */
     val size: String = "",
-    /** Fabric needed, free text; stays beside linked stash fabrics later (ROADMAP v2). */
+    /** "Fabric notes", free text beside the fabrics linked from the stash (SPEC 3.2). */
     val fabric: String = "",
     val notes: String = "",
     val startedOn: LocalDate? = null,
@@ -122,6 +123,55 @@ data class ProjectPatternEntity(
     // Schema 6 (SPEC 3.2): this project's size and adjustments for the pattern.
     @ColumnInfo(defaultValue = "") val size: String = "",
     @ColumnInfo(defaultValue = "") val adjustments: String = "",
+    val createdAt: Long,
+    val updatedAt: Long,
+    val deletedAt: Long? = null,
+)
+
+/**
+ * A fabric in the stash (SPEC 4.4, schema 7). Lengths in whole cm, shown in metres; the remaining amount is computed
+ * from the Done projects' links, never stored. [purchaseId] is unused until step 2 (ROADMAP).
+ */
+@Entity(
+    tableName = "fabric",
+    foreignKeys = [ForeignKey(entity = PurchaseEntity::class, parentColumns = ["id"], childColumns = ["purchaseId"])],
+    indices = [Index("purchaseId")],
+)
+data class FabricEntity(
+    @PrimaryKey val id: String,
+    val name: String,
+    val type: FabricType? = null,
+    val composition: String = "",
+    val weightGsm: Int? = null,
+    val widthCm: Int? = null,
+    val amountCm: Int? = null,
+    val colour: String = "",
+    val print: String = "",
+    val location: String = "",
+    val notes: String = "",
+    // Pinned cover (SPEC 3.5); no FK, like pattern.coverPhotoId.
+    val coverPhotoId: String? = null,
+    val purchaseId: String? = null,
+    val createdAt: Long,
+    val updatedAt: Long,
+    val deletedAt: Long? = null,
+)
+
+/** A fabric used by a project (SPEC 3.2, schema 7); [usedCm] null = not known. */
+@Entity(
+    tableName = "project_fabric",
+    foreignKeys = [
+        ForeignKey(entity = ProjectEntity::class, parentColumns = ["id"], childColumns = ["projectId"]),
+        ForeignKey(entity = FabricEntity::class, parentColumns = ["id"], childColumns = ["fabricId"]),
+    ],
+    indices = [Index("projectId", "fabricId", unique = true), Index("fabricId")],
+)
+data class ProjectFabricEntity(
+    @PrimaryKey val id: String,
+    val projectId: String,
+    val fabricId: String,
+    val sortOrder: Int,
+    val usedCm: Int? = null,
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long? = null,

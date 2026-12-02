@@ -6,6 +6,9 @@ import at.mtr.sewfar.AppContainer
 import at.mtr.sewfar.data.ProjectDetailState
 import at.mtr.sewfar.data.patternCovers
 import at.mtr.sewfar.data.db.DeletionToken
+import at.mtr.sewfar.data.db.FabricWithUse
+import at.mtr.sewfar.data.fabricCovers
+import at.mtr.sewfar.ui.photos.ImageSource
 import at.mtr.sewfar.data.db.MachineEntity
 import at.mtr.sewfar.data.db.PatternEntity
 import at.mtr.sewfar.data.db.PersonEntity
@@ -32,6 +35,9 @@ data class Choices(
     val patternCovers: Map<String, String> = emptyMap(),
     /** Tag names in use on any project (SPEC 3.2). */
     val tags: List<String> = emptyList(),
+    /** The fabric stash (SPEC 4.4) with fabric ID → cover photo ID. */
+    val fabrics: List<FabricWithUse> = emptyList(),
+    val fabricCovers: Map<String, String> = emptyMap(),
 )
 
 /** One project, edited in place (SPEC 3). Writes run in the app scope so they finish after leaving the screen. */
@@ -45,9 +51,12 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
     val choices: StateFlow<Choices> = combine(
         combine(container.persons.observeAll(), container.patterns.observeAll()) { p, pt -> p to pt },
         container.machines.observeSetups(), container.machines.observeAll(), container.photos.observeAllOfType(PhotoOwner.PATTERN),
-        projects.observeAllTags(),
-    ) { (persons, patterns), setups, machines, photos, tags ->
-        Choices(persons, patterns, setups, machines, patternCovers(patterns, photos), tags.values.flatten().distinct())
+        combine(projects.observeAllTags(), container.fabrics.observeAll(), container.photos.observeAllOfType(PhotoOwner.FABRIC)) { t, f, fp -> Triple(t, f, fp) },
+    ) { (persons, patterns), setups, machines, photos, (tags, fabrics, fabricPhotos) ->
+        Choices(
+            persons, patterns, setups, machines, patternCovers(patterns, photos), tags.values.flatten().distinct(),
+            fabrics, fabricCovers(fabrics, fabricPhotos),
+        )
     }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Choices())
 
@@ -72,6 +81,15 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
     fun createPattern(patternName: String, type: GarmentType?) = write { container.projectPage.createPattern(id, patternName, type) }
     suspend fun removePattern(linkId: String): DeletionToken? = run { projects.removePattern(linkId) }
     fun setPatternDetails(linkId: String, size: String, adjustments: String) = write { projects.setPatternDetails(linkId, size, adjustments) }
+
+    fun addFabric(fabricId: String) = write { projects.addFabric(id, fabricId) }
+    fun setFabricUsed(linkId: String, usedCm: Int?) = write { projects.setFabricUsed(linkId, usedCm) }
+    suspend fun removeFabric(linkId: String): DeletionToken? = run { projects.removeFabric(linkId) }
+    suspend fun stagePhoto(source: ImageSource): String = container.stagePhoto(source)
+
+    /** "New fabric" from the picker (SPEC 4.4): created with its photo and linked; the project stays open. */
+    fun createFabric(name: String, amountCm: Int?, widthCm: Int?, photoPath: String?) =
+        write { container.createFabric(name, amountCm, widthCm, photoPath, projectId = id) }
 
     fun addTag(name: String) = write { projects.addTag(id, name) }
     fun renameTag(old: String, new: String) = write { projects.renameTag(old, new) }

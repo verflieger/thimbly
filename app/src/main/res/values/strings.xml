@@ -161,7 +161,7 @@
     <string name="project_add_setup">Machine setting</string>
     <string name="project_finished_on">Finished %1$s</string>
     <string name="project_size">Size</string>
-    <string name="project_fabric">Fabric</string>
+    <string name="project_fabric">Fabric notes</string>
     <string name="project_notes">Notes</string>
     <string name="project_patterns">Patterns</string>
     <string name="pattern_link_size">Size %1$s</string>
@@ -281,5 +281,53 @@
     <plurals name="machine_count">
         <item quantity="one">%1$d machine</item>
         <item quantity="other">%1$d machines</item>
+    </plurals>
+    <!-- Fabric stash (SPEC 4.4) -->
+    <string name="library_fabrics">Fabrics</string>
+    <string name="fabric_new">New fabric</string>
+    <string name="fabric_name">Name</string>
+    <string name="fabric_amount">Amount</string>
+    <string name="fabric_width">Width</string>
+    <string name="unit_m">m</string>
+    <string name="unit_gsm">g/m²</string>
+    <string name="fabric_type_question">What fabric?</string>
+    <string name="fabric_left">%1$s left</string>
+    <string name="fabric_of">of %1$s</string>
+    <string name="fabric_wide">%1$s wide</string>
+    <string name="fabric_add_amount">Add amount</string>
+    <string name="fabric_amount_width">Amount and width</string>
+    <string name="fabric_composition">Composition</string>
+    <string name="fabric_weight">Weight</string>
+    <string name="fabric_colour">Colour</string>
+    <string name="fabric_print">Print</string>
+    <string name="fabric_location">Storage location</string>
+    <string name="fabric_deleted">Fabric deleted</string>
+    <string name="fabric_used_up">Used up</string>
+    <string name="fabrics_empty">No fabrics yet. Add the fabrics on your shelf with a photo; each project shows what it used and the stash what is left.</string>
+    <string name="picker_choose_fabric">Choose fabric</string>
+    <string name="picker_empty_fabric">No fabrics yet – type a name above. The stash shows how much of each fabric is left.</string>
+    <string name="project_fabrics">Fabric</string>
+    <string name="project_add_fabric">Fabric</string>
+    <string name="project_add_fabric_stash">Fabric from stash</string>
+    <string name="fabric_link_used">Used %1$s</string>
+    <string name="fabric_link_add_used">Add amount used</string>
+    <string name="fabric_link_used_field">Used</string>
+    <string name="fabric_link_open">Open fabric</string>
+    <string name="fabric_jersey">Jersey</string>
+    <string name="fabric_sweat">Sweat</string>
+    <string name="fabric_ribbing">Ribbing</string>
+    <string name="fabric_french_terry">French terry</string>
+    <string name="fabric_woven_cotton">Woven cotton</string>
+    <string name="fabric_linen">Linen</string>
+    <string name="fabric_denim">Denim</string>
+    <string name="fabric_viscose">Viscose</string>
+    <string name="fabric_muslin">Muslin / double gauze</string>
+    <string name="fabric_fleece">Fleece</string>
+    <string name="fabric_wool">Wool</string>
+    <string name="fabric_softshell">Softshell</string>
+    <string name="fabric_other">Other</string>
+    <plurals name="fabric_count">
+        <item quantity="one">%1$d fabric</item>
+        <item quantity="other">%1$d fabrics</item>
     </plurals>
 </resources>

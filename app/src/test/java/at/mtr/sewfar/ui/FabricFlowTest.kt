@@ -1,0 +1,96 @@
+package at.mtr.sewfar.ui
+
+import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextInput
+import at.mtr.sewfar.MainActivity
+import at.mtr.sewfar.SewFarApp
+import at.mtr.sewfar.domain.FabricType
+import at.mtr.sewfar.domain.ProjectStatus
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+/** SPEC 3.2, 4.4: fabrics from the stash on a project, the amount used and what is left; the stash list. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "en")
+class FabricFlowTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    private val c get() = (compose.activity.application as SewFarApp).container
+
+    private fun waitFor(text: String) =
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
+
+    @Test
+    fun aFabricCreatedOnAProjectShowsWhatIsLeftOnceTheProjectIsDone() {
+        compose.onNodeWithTag("newProject").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Dress")
+        compose.onNodeWithTag("dialogSave").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("status-DONE").fetchSemanticsNodes().isNotEmpty() }
+
+        compose.onNodeWithTag("addFabric").performScrollTo().performClick()
+        compose.onNodeWithTag("pickerSearch").performTextInput("Linen")
+        compose.onNodeWithText("Create “Linen”").performClick()
+        compose.onNodeWithTag("dialogText").assertTextEquals("Linen") // New fabric dialog with the name filled in
+        compose.onNodeWithTag("field-amount").performTextInput("3")
+        compose.onNodeWithTag("field-width").performTextInput("140")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("Add amount used") // linked, the project stays open; linking asks for nothing
+
+        compose.onNodeWithText("Add amount used").performScrollTo().performClick()
+        compose.onNodeWithText("3 m left").assertExists() // the hint in the dialog
+        compose.onNodeWithTag("field-used").performTextInput("1,2")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("Used 1.2 m")
+
+        compose.onNodeWithTag("status-DONE").performScrollTo().performClick()
+        compose.onNodeWithText("Used 1.2 m").performScrollTo().performClick()
+        waitFor("1.8 m left") // only Done projects count
+        compose.onNodeWithTag("openFabric").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("amount")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("of 3 m · 140 cm wide").assertExists()
+        compose.onNodeWithText("Done · 1.2 m").performScrollTo().assertExists() // Used in, with the amount
+    }
+
+    @Test
+    fun theStashListsNewestFirstWithUsedUpFabricsFolded() {
+        runBlocking {
+            val rest = c.fabrics.create("Old rest", amountCm = 100)
+            c.fabrics.edit(rest) { it.copy(type = FabricType.JERSEY) }
+            val project = c.projects.create("Shirt")
+            c.projects.addFabric(project, rest)
+            c.projects.setFabricUsed(c.projects.observeFabrics(project).first().single().linkId, 100)
+            c.projects.setStatus(project, ProjectStatus.DONE)
+            c.fabrics.edit(c.fabrics.create("Blue linen")) { it.copy(type = FabricType.LINEN) }
+        }
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("FABRICS")
+        waitFor("Blue linen")
+        compose.onNodeWithText("Old rest").assertDoesNotExist() // used up: folded away
+        compose.onNodeWithText("Used up (1)").performClick()
+        waitFor("Old rest")
+        compose.onNodeWithText("0 m left · Jersey").assertExists()
+        compose.onNodeWithTag("fabricType-LINEN").performClick()
+        compose.onNodeWithText("Old rest").assertDoesNotExist()
+        compose.onNodeWithText("Blue linen").assertExists()
+
+        // "+" creates a fabric and opens its page.
+        compose.onNodeWithTag("add").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Velvet")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("Add amount")
+        assertEquals(3, runBlocking { c.fabrics.observeAll().first().size })
+    }
+}

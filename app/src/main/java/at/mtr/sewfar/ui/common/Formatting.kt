@@ -34,3 +34,10 @@ fun currencyOf(code: String?): Currency =
 /** "18,50 €" / "€18.50": hundredths of [currency] in the locale's format; never rounded to whole yen etc. */
 fun formatMoney(cents: Long, currency: Currency, locale: Locale): String =
     NumberFormat.getCurrencyInstance(locale).apply { this.currency = currency; maximumFractionDigits = 2 }.format(BigDecimal.valueOf(cents, 2))
+
+/** A length stored in cm shown in metres with up to two decimals (SPEC 4.4): "1.5 m" / "1,5 m". */
+fun formatMetres(cm: Int, locale: Locale): String = metresInput(cm, locale) + " m"
+
+/** The editable form of a length in cm: "1.5" / "1,5", no grouping, so [at.mtr.sewfar.domain.Lengths] reads it back. */
+fun metresInput(cm: Int, locale: Locale): String =
+    NumberFormat.getNumberInstance(locale).apply { maximumFractionDigits = 2; isGroupingUsed = false }.format(cm / 100.0)

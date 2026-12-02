@@ -3,6 +3,7 @@ package at.mtr.sewfar
 import android.content.Context
 import android.net.Uri
 import android.util.Log
+import at.mtr.sewfar.data.FabricRepository
 import at.mtr.sewfar.data.MachineRepository
 import at.mtr.sewfar.data.PatternRepository
 import at.mtr.sewfar.data.PersonRepository
@@ -28,6 +29,11 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import at.mtr.sewfar.domain.Ids
+import at.mtr.sewfar.domain.PhotoOwner
+import java.io.File
+import java.io.InputStream
 
 /** Creates and owns long-lived objects (database, repositories, settings). */
 class AppContainer(private val context: Context) {
@@ -45,6 +51,7 @@ class AppContainer(private val context: Context) {
     val persons: PersonRepository by lazy { PersonRepository(database, deleter, time) }
     val machines: MachineRepository by lazy { MachineRepository(database, deleter, time) }
     val purchases: PurchaseRepository by lazy { PurchaseRepository(database, deleter, time) }
+    val fabrics: FabricRepository by lazy { FabricRepository(database, deleter, time) }
 
     val photoFiles: PhotoFiles by lazy { PhotoFiles(context.filesDir) }
     val photos: PhotoRepository by lazy {
@@ -52,7 +59,7 @@ class AppContainer(private val context: Context) {
             if (settings.finePhotos.first()) ImageProcessor.FineEdge else ImageProcessor.MaxEdge
         }
     }
-    val projectPage: ProjectPage by lazy { ProjectPage(database, projects, persons, patterns, machines, photos) }
+    val projectPage: ProjectPage by lazy { ProjectPage(database, projects, persons, patterns, machines, fabrics, photos) }
     val photoLoader: PhotoLoader by lazy { PhotoLoader(photoFiles) }
     val timerNotification: TimerNotification by lazy { TimerNotification(context, projects.observeRunning()) }
 
@@ -90,6 +97,30 @@ class AppContainer(private val context: Context) {
             AutoBackupWorker.schedule(context, enabled = true) // in appScope: leaving the screen doesn't skip it
         }
     }.onFailure { Log.w("SewFar", "Could not use the backup folder", it) }.isSuccess
+
+    /**
+     * "New fabric" (SPEC 4.4): processes the chosen photo into the cache, where it waits until the fabric exists
+     * (oriented, so its thumbnail shows upright; storing it re-encodes once more, a small loss accepted for that);
+     * returns its path. Leftovers older than a day are removed.
+     */
+    suspend fun stagePhoto(open: () -> InputStream): String = withContext(Dispatchers.IO) {
+        val dir = File(context.cacheDir, "staged").apply { mkdirs() }
+        dir.listFiles().orEmpty().filter { it.lastModified() < time.nowMillis() - 86_400_000L }.forEach { it.delete() }
+        File(dir, "${Ids.random()}.jpg").also { ImageProcessor.process(open, it, ImageProcessor.FineEdge) }.path
+    }
+
+    /**
+     * Creates a fabric with its staged photo (SPEC 4.4), linked to [projectId] when created from a project's picker;
+     * returns its ID. A photo that can't be stored leaves the fabric without one.
+     */
+    suspend fun createFabric(name: String, amountCm: Int?, widthCm: Int?, photoPath: String?, projectId: String? = null): String = runInApp {
+        val id = if (projectId != null) projectPage.createFabric(projectId, name, amountCm, widthCm) else fabrics.create(name, amountCm, widthCm)
+        photoPath?.let(::File)?.let { file ->
+            runCatching { photos.add(PhotoOwner.FABRIC, id) { file.inputStream() } }.onFailure { Log.w("SewFar", "Fabric photo not stored", it) }
+            file.delete()
+        }
+        id
+    }
 
     /** Re-applies the weekly auto-backup schedule on start (KEEP: an existing schedule stays as it is). */
     fun keepAutoBackupScheduled() {

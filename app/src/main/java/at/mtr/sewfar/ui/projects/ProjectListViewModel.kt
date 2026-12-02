@@ -62,8 +62,10 @@ class ProjectListViewModel(private val container: AppContainer) : ViewModel() {
         container.persons.observeAll(),
         container.projects.observeAllTime(),
         container.photos.observeAllOfType(PhotoOwner.PROJECT),
-        combine(container.projects.observeAllPatternNames(), container.projects.observeAllTags()) { p, t -> p to t },
-    ) { projects, persons, time, photos, (patternNames, tags) ->
+        combine(container.projects.observeAllPatternNames(), container.projects.observeAllTags(), container.projects.observeAllFabricNames()) { p, t, f ->
+            Triple(p, t, f)
+        },
+    ) { projects, persons, time, photos, (patternNames, tags, fabricNames) ->
         val personById = persons.associateBy { it.id }
         val timeByProject = time.groupBy { it.projectId }
         val photosByProject = photos.groupBy { it.ownerId }
@@ -82,7 +84,7 @@ class ProjectListViewModel(private val container: AppContainer) : ViewModel() {
                 tags = projectTags,
                 // The project's own size only counts while it is shown, i.e. without patterns (SPEC 3.2).
                 searchFields = listOfNotNull(p.name, personName, p.size.takeIf { patternNames[p.id].isNullOrEmpty() }, p.fabric, p.notes) + projectTags +
-                    patternNames[p.id].orEmpty().flatMap { listOf(it.name, it.size, it.adjustments) },
+                    patternNames[p.id].orEmpty().flatMap { listOf(it.name, it.size, it.adjustments) } + fabricNames[p.id].orEmpty(),
             )
         }
     }

@@ -70,6 +70,14 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
+import androidx.compose.ui.platform.LocalDensity
+import at.mtr.sewfar.ui.photos.PhotoImage
+import androidx.compose.foundation.background
 import at.mtr.sewfar.R
 import java.time.LocalDate
 
@@ -499,4 +507,40 @@ fun SectionHeader(text: String) {
         color = MaterialTheme.colorScheme.primary,
         modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 4.dp),
     )
+}
+
+/** "+ <label>": links or adds something, in a section or in an "Add details" row (SPEC 3.2, 4.4). */
+@Composable
+fun AddChip(label: String, tag: String, onClick: () -> Unit) {
+    AssistChip(
+        onClick = onClick,
+        label = { Text(label) },
+        leadingIcon = { Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)) },
+        modifier = Modifier.testTag(tag),
+    )
+}
+
+/**
+ * A tile of a photo grid (SPEC 3.1 Done gallery, 4.4 fabrics): square cover ([placeholder] icon without one), [title]
+ * and one [line] below, always shown so tiles in a row keep one height.
+ */
+@Composable
+fun PhotoTile(coverPhotoId: String?, placeholder: ImageVector, title: String, line: String, modifier: Modifier = Modifier, onOpen: () -> Unit) {
+    Card(modifier.fillMaxWidth().clickable(onClick = onOpen)) {
+        BoxWithConstraints(
+            Modifier.fillMaxWidth().aspectRatio(1f).background(MaterialTheme.colorScheme.surfaceVariant),
+            contentAlignment = Alignment.Center,
+        ) {
+            val px = with(LocalDensity.current) { maxWidth.roundToPx() }
+            if (coverPhotoId != null) {
+                PhotoImage(coverPhotoId, minEdgePx = px, modifier = Modifier.fillMaxSize(), contentDescription = null)
+            } else {
+                Icon(placeholder, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(line, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+    }
 }

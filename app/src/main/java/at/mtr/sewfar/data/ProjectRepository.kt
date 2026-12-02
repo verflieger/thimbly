@@ -2,10 +2,12 @@ package at.mtr.sewfar.data
 
 import androidx.room.withTransaction
 import at.mtr.sewfar.data.db.DeletionToken
+import at.mtr.sewfar.data.db.LinkedFabric
 import at.mtr.sewfar.data.db.LinkedPattern
 import at.mtr.sewfar.data.db.LinkedSetup
 import at.mtr.sewfar.data.db.LinkedTag
 import at.mtr.sewfar.data.db.ProjectEntity
+import at.mtr.sewfar.data.db.ProjectFabricEntity
 import at.mtr.sewfar.data.db.ProjectPatternEntity
 import at.mtr.sewfar.data.db.ProjectPatternName
 import at.mtr.sewfar.data.db.ProjectSetupEntity
@@ -131,6 +133,37 @@ class ProjectRepository(private val db: SewFarDatabase, private val deleter: Sof
     suspend fun removePattern(linkId: String): DeletionToken? = db.withTransaction {
         val link = dao.getPattern(linkId) ?: return@withTransaction null
         deleter.delete("project_pattern", linkId).also { dao.touch(link.projectId, time.nowMillis()) }
+    }
+
+    // ---- Fabrics (SPEC 3.2, 4.4) ----
+
+    fun observeFabrics(projectId: String): Flow<List<LinkedFabric>> = dao.observeFabrics(projectId)
+
+    /** Linked fabric names per project ID, for the list's search. */
+    fun observeAllFabricNames(): Flow<Map<String, List<String>>> =
+        dao.observeAllFabricNames().map { rows -> rows.groupBy({ it.projectId }, { it.name }) }
+
+    /** Links a fabric (at most once per project); a removed link comes back with its amount used, like [addPattern]. */
+    suspend fun addFabric(projectId: String, fabricId: String) = db.withTransaction {
+        addLink(
+            projectId, dao.getFabricAny(projectId, fabricId), { it.deletedAt != null },
+            insert = { now -> dao.insertFabric(ProjectFabricEntity(Ids.random(), projectId, fabricId, dao.nextFabricOrder(projectId), createdAt = now, updatedAt = now)) },
+            revive = { old, now -> dao.updateFabric(old.copy(sortOrder = dao.nextFabricOrder(projectId), deletedAt = null, updatedAt = now)) },
+        )
+    }
+
+    /** How much of a linked fabric this project used (SPEC 3.2); null = not known. */
+    suspend fun setFabricUsed(linkId: String, usedCm: Int?) = db.withTransaction {
+        val link = dao.getFabric(linkId) ?: return@withTransaction
+        if (link.usedCm == usedCm) return@withTransaction
+        val now = time.nowMillis()
+        dao.updateFabric(link.copy(usedCm = usedCm, updatedAt = now))
+        dao.touch(link.projectId, now)
+    }
+
+    suspend fun removeFabric(linkId: String): DeletionToken? = db.withTransaction {
+        val link = dao.getFabric(linkId) ?: return@withTransaction null
+        deleter.delete("project_fabric", linkId).also { dao.touch(link.projectId, time.nowMillis()) }
     }
 
     // ---- Tags (SPEC 3.2) ----

@@ -2,6 +2,7 @@ package at.mtr.sewfar.ui.common
 
 import androidx.annotation.StringRes
 import at.mtr.sewfar.R
+import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.domain.MachineType
 import at.mtr.sewfar.domain.ProjectStatus
@@ -74,3 +75,20 @@ fun fieldLabel(key: String): Int = when (key) {
     "stabilizer" -> R.string.field_stabilizer
     else -> error("Unknown field $key")
 }
+
+val FabricType.label: Int
+    get() = when (this) {
+        FabricType.JERSEY -> R.string.fabric_jersey
+        FabricType.SWEAT -> R.string.fabric_sweat
+        FabricType.RIBBING -> R.string.fabric_ribbing
+        FabricType.FRENCH_TERRY -> R.string.fabric_french_terry
+        FabricType.WOVEN_COTTON -> R.string.fabric_woven_cotton
+        FabricType.LINEN -> R.string.fabric_linen
+        FabricType.DENIM -> R.string.fabric_denim
+        FabricType.VISCOSE -> R.string.fabric_viscose
+        FabricType.MUSLIN -> R.string.fabric_muslin
+        FabricType.FLEECE -> R.string.fabric_fleece
+        FabricType.WOOL -> R.string.fabric_wool
+        FabricType.SOFTSHELL -> R.string.fabric_softshell
+        FabricType.OTHER -> R.string.fabric_other
+    }

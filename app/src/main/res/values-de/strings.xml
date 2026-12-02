@@ -159,7 +159,7 @@
     <string name="project_add_setup">Maschineneinstellung</string>
     <string name="project_finished_on">Fertig am %1$s</string>
     <string name="project_size">Größe</string>
-    <string name="project_fabric">Stoff</string>
+    <string name="project_fabric">Stoffnotizen</string>
     <string name="project_notes">Notizen</string>
     <string name="project_patterns">Schnittmuster</string>
     <string name="pattern_link_size">Größe %1$s</string>
@@ -279,5 +279,53 @@
     <plurals name="machine_count">
         <item quantity="one">%1$d Maschine</item>
         <item quantity="other">%1$d Maschinen</item>
+    </plurals>
+    <!-- Stoffvorrat (SPEC 4.4) -->
+    <string name="library_fabrics">Stoffe</string>
+    <string name="fabric_new">Neuer Stoff</string>
+    <string name="fabric_name">Name</string>
+    <string name="fabric_amount">Menge</string>
+    <string name="fabric_width">Breite</string>
+    <string name="unit_m">m</string>
+    <string name="unit_gsm">g/m²</string>
+    <string name="fabric_type_question">Welcher Stoff?</string>
+    <string name="fabric_left">%1$s übrig</string>
+    <string name="fabric_of">von %1$s</string>
+    <string name="fabric_wide">%1$s breit</string>
+    <string name="fabric_add_amount">Menge hinzufügen</string>
+    <string name="fabric_amount_width">Menge und Breite</string>
+    <string name="fabric_composition">Zusammensetzung</string>
+    <string name="fabric_weight">Grammatur</string>
+    <string name="fabric_colour">Farbe</string>
+    <string name="fabric_print">Motiv</string>
+    <string name="fabric_location">Lagerort</string>
+    <string name="fabric_deleted">Stoff gelöscht</string>
+    <string name="fabric_used_up">Aufgebraucht</string>
+    <string name="fabrics_empty">Noch keine Stoffe. Lege die Stoffe aus deinem Regal mit einem Foto an; jedes Projekt zeigt, was es verbraucht hat, und der Vorrat, was noch da ist.</string>
+    <string name="picker_choose_fabric">Stoff wählen</string>
+    <string name="picker_empty_fabric">Noch keine Stoffe – tippe einen Namen ein, um einen anzulegen. Der Vorrat zeigt, wie viel von jedem Stoff übrig ist.</string>
+    <string name="project_fabrics">Stoff</string>
+    <string name="project_add_fabric">Stoff</string>
+    <string name="project_add_fabric_stash">Stoff aus dem Vorrat</string>
+    <string name="fabric_link_used">Verbraucht %1$s</string>
+    <string name="fabric_link_add_used">Verbrauch hinzufügen</string>
+    <string name="fabric_link_used_field">Verbraucht</string>
+    <string name="fabric_link_open">Stoff öffnen</string>
+    <string name="fabric_jersey">Jersey</string>
+    <string name="fabric_sweat">Sweat</string>
+    <string name="fabric_ribbing">Bündchen</string>
+    <string name="fabric_french_terry">French Terry</string>
+    <string name="fabric_woven_cotton">Baumwollwebware</string>
+    <string name="fabric_linen">Leinen</string>
+    <string name="fabric_denim">Denim</string>
+    <string name="fabric_viscose">Viskose</string>
+    <string name="fabric_muslin">Musselin</string>
+    <string name="fabric_fleece">Fleece</string>
+    <string name="fabric_wool">Wolle</string>
+    <string name="fabric_softshell">Softshell</string>
+    <string name="fabric_other">Sonstiges</string>
+    <plurals name="fabric_count">
+        <item quantity="one">%1$d Stoff</item>
+        <item quantity="other">%1$d Stoffe</item>
     </plurals>
 </resources>

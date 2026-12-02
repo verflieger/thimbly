@@ -217,7 +217,7 @@ class BackupTest {
         assertEquals("1.3", t.machines.observeValues(setup.setupId).first().single().value)
         assertEquals(mapOf("waist" to 74.5), t.persons.observeMeasurements(project.personId!!).first()!!.valuesCm)
         // Tables added later (format 3: project_tag) are empty after restoring format 1.
-        for (table in at.mtr.sewfar.data.db.SoftDeleter.AllTables - "project_tag" - "purchase") assertTrue(table, t.count(table) > 0)
+        for (table in at.mtr.sewfar.data.db.SoftDeleter.AllTables - "project_tag" - "purchase" - "fabric" - "project_fabric") assertTrue(table, t.count(table) > 0)
         assertEquals("format 1 has no pinned pattern cover", null, t.patterns.observeAll().first().single().coverPhotoId)
     }
 
@@ -242,7 +242,7 @@ class BackupTest {
         assertEquals(at.mtr.sewfar.domain.GarmentType.DRESS, t.patterns.observeAll().first().single().garmentType)
         val project = t.projects.observeAll().first().single()
         assertEquals(listOf("Fixture tag"), t.projects.observeTags(project.id).first().map { it.name })
-        for (table in at.mtr.sewfar.data.db.SoftDeleter.AllTables - "purchase") assertTrue(table, t.count(table) > 0)
+        for (table in at.mtr.sewfar.data.db.SoftDeleter.AllTables - "purchase" - "fabric" - "project_fabric") assertTrue(table, t.count(table) > 0)
     }
 
     /** Format 4 adds purchases (SPEC 8.1). */
@@ -254,7 +254,7 @@ class BackupTest {
         assertEquals(listOf("Fixture jersey", at.mtr.sewfar.domain.PurchaseCategory.FABRIC, 1850L, java.time.LocalDate.of(2026, 11, 28)),
             listOf(purchase.name, purchase.category, purchase.priceCents, purchase.boughtOn))
         assertEquals("format 4 has no purchase notes", "", purchase.notes)
-        for (table in at.mtr.sewfar.data.db.SoftDeleter.AllTables) assertTrue(table, t.count(table) > 0)
+        for (table in at.mtr.sewfar.data.db.SoftDeleter.AllTables - "fabric" - "project_fabric") assertTrue(table, t.count(table) > 0)
     }
 
     /** Format 5 adds notes on purchases (SPEC 8.1). */
@@ -283,6 +283,25 @@ class BackupTest {
         val link = t.projects.observePatterns(project.id).first().single()
         assertEquals(listOf("128", "Fixture adjustment"), listOf(link.size, link.adjustments))
         assertTrue(t.photos.observe(PhotoOwner.PROJECT, project.id).first().all { it.caption == "Fixture caption" })
+    }
+
+    /** Format 8 adds the fabric stash, fabrics per project and fabric photos (SPEC 8.1); every table has a row. */
+    @Test
+    fun formatEightFixtureKeepsFabrics() = runTest {
+        backup.import(backup.prepareImport(javaClass.classLoader!!.getResourceAsStream("backup/format8.zip")!!))
+        for (table in at.mtr.sewfar.data.db.SoftDeleter.AllTables) assertTrue(table, t.count(table) > 0)
+        val fabric = t.fabrics.observeAll().first().single()
+        assertEquals(
+            listOf("Fixture fabric", at.mtr.sewfar.domain.FabricType.JERSEY, 300, 150, 220, "Blue", "Shelf 2"),
+            with(fabric.fabric) { listOf(name, type, amountCm, widthCm, weightGsm, colour, location) },
+        )
+        assertEquals(180, fabric.remainingCm) // 3 m minus 1.2 m used by the Done project
+        val photos = t.photos.observe(PhotoOwner.FABRIC, fabric.fabric.id).first()
+        assertEquals(fabric.fabric.coverPhotoId, photos.single().id)
+        assertTrue(t.photoFiles.file(photos.single().id).exists())
+        val project = t.projects.observeAll().first().single()
+        assertEquals(120, t.projects.observeFabrics(project.id).first().single().usedCm)
+        assertEquals("Fixture notes", project.fabric)
     }
 
     /** SPEC 8.1: a backup older than format 7 restores like the schema 6 migration: the project's size on its patterns. */

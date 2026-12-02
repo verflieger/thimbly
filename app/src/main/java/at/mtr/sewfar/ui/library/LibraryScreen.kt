@@ -17,7 +17,10 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.SearchOff
+import androidx.compose.material.icons.outlined.Texture
 import androidx.compose.material.icons.outlined.Tune
+import at.mtr.sewfar.ui.photos.ImageSource
+import at.mtr.sewfar.data.fabricCovers
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -74,7 +77,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The Sewing room's lists (SPEC 2), each its own screen opened from the overview. */
-enum class LibraryTab { PATTERNS, PEOPLE, MACHINES, PURCHASES }
+enum class LibraryTab { PATTERNS, FABRICS, PEOPLE, MACHINES, PURCHASES }
 
 /** A row of a Sewing room list: title, an optional second line and, for patterns, the cover photo (SPEC 3.5) and type (SPEC 4.1). */
 data class LibraryItem(
@@ -98,6 +101,17 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
             LibraryTab.PEOPLE to persons.map { LibraryItem(it.id, it.name, "") },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** The fabric stash (SPEC 4.4), newest first, with covers and what is left. */
+    val fabrics = combine(container.fabrics.observeAll(), container.photos.observeAllOfType(PhotoOwner.FABRIC)) { fabrics, photos ->
+        val covers = fabricCovers(fabrics, photos)
+        fabrics.map { FabricItem(it, covers[it.fabric.id]) }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    suspend fun stagePhoto(source: ImageSource): String = container.stagePhoto(source)
+
+    suspend fun createFabric(name: String, amountCm: Int?, widthCm: Int?, photoPath: String?): String =
+        container.createFabric(name, amountCm, widthCm, photoPath)
 
     /** Purchases (SPEC 4.3), newest first, and the chosen currency code (null = the phone's). */
     val purchases = container.purchases.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -135,6 +149,8 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
     var creatingPerson by rememberSaveable { mutableStateOf(false) }
     var creatingMachine by rememberSaveable { mutableStateOf(false) }
     var creatingPattern by rememberSaveable { mutableStateOf(false) }
+    var creatingFabric by rememberSaveable { mutableStateOf(false) }
+    val fabrics by viewModel.fabrics.collectAsStateWithLifecycle()
     val purchases by viewModel.purchases.collectAsStateWithLifecycle()
     val currencyCode by viewModel.currency.collectAsStateWithLifecycle()
     val currency = currencyOf(currencyCode)
@@ -180,6 +196,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
                         LibraryTab.PURCHASES -> creatingPurchase = true
                         LibraryTab.MACHINES -> creatingMachine = true
                         LibraryTab.PATTERNS -> creatingPattern = true
+                        LibraryTab.FABRICS -> creatingFabric = true
                         LibraryTab.PEOPLE -> creatingPerson = true
                     }
                 },
@@ -187,6 +204,10 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
             ) { Icon(Icons.Outlined.Add, stringResource(tab.addLabel)) }
         },
     ) { padding ->
+        if (tab == LibraryTab.FABRICS) {
+            fabrics?.let { FabricGrid(it, padding, query, onOpen = { id -> onOpen(LibraryTab.FABRICS, id) }) }
+            return@Scaffold
+        }
         if (tab == LibraryTab.PURCHASES) {
             purchases?.let { PurchaseList(it, currency, padding, query, onOpen = { p -> onOpen(LibraryTab.PURCHASES, p.id) }) }
             return@Scaffold
@@ -262,6 +283,19 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
             onDismiss = { creatingPattern = false },
         )
     }
+    if (creatingFabric) {
+        NewFabricDialog(
+            stage = viewModel::stagePhoto,
+            onSave = { name, amount, width, photo ->
+                creatingFabric = false
+                scope.launch {
+                    val id = viewModel.createFabric(name, amount, width, photo)
+                    withContext(Dispatchers.Main) { onOpen(LibraryTab.FABRICS, id) }
+                }
+            },
+            onDismiss = { creatingFabric = false },
+        )
+    }
     if (creatingMachine) {
         NewMachineDialog(
             onSave = { name, type ->
@@ -277,6 +311,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
 internal val LibraryTab.icon: ImageVector
     get() = when (this) {
         LibraryTab.PATTERNS -> Icons.Outlined.ContentCut
+        LibraryTab.FABRICS -> Icons.Outlined.Texture
         LibraryTab.PEOPLE -> Icons.Outlined.Group
         LibraryTab.MACHINES -> Icons.Outlined.Tune
         LibraryTab.PURCHASES -> Icons.AutoMirrored.Outlined.ReceiptLong
@@ -285,6 +320,7 @@ internal val LibraryTab.icon: ImageVector
 internal val LibraryTab.title: Int
     get() = when (this) {
         LibraryTab.PATTERNS -> R.string.library_patterns
+        LibraryTab.FABRICS -> R.string.library_fabrics
         LibraryTab.MACHINES -> R.string.library_machines
         LibraryTab.PEOPLE -> R.string.library_people
         LibraryTab.PURCHASES -> R.string.library_purchases
@@ -293,6 +329,7 @@ internal val LibraryTab.title: Int
 private val LibraryTab.addLabel: Int
     get() = when (this) {
         LibraryTab.PATTERNS -> R.string.pattern_new
+        LibraryTab.FABRICS -> R.string.fabric_new
         LibraryTab.MACHINES -> R.string.machine_new
         LibraryTab.PEOPLE -> R.string.person_new
         LibraryTab.PURCHASES -> R.string.purchase_new
@@ -301,6 +338,7 @@ private val LibraryTab.addLabel: Int
 private val LibraryTab.empty: Int
     get() = when (this) {
         LibraryTab.PATTERNS -> R.string.patterns_empty
+        LibraryTab.FABRICS -> R.string.fabrics_empty
         LibraryTab.MACHINES -> R.string.machines_empty
         LibraryTab.PEOPLE -> R.string.people_empty
         LibraryTab.PURCHASES -> R.string.purchases_empty

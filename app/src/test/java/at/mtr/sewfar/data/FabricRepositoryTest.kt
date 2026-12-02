@@ -1,0 +1,112 @@
+package at.mtr.sewfar.data
+
+import at.mtr.sewfar.domain.ProjectStatus
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
+import at.mtr.sewfar.domain.PhotoOwner
+import at.mtr.sewfar.domain.PurchaseCategory
+import java.time.LocalDate
+
+/** SPEC 4.4: the remaining amount, computed from the Done projects; deleting a fabric with its links. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class FabricRepositoryTest {
+    private lateinit var t: TestDb
+
+    @Before fun setUp() { t = TestDb() }
+    @After fun tearDown() = t.close()
+
+    private suspend fun fabric(id: String) = t.fabrics.observe(id).first()!!
+
+    private suspend fun linkUsing(fabric: String, usedCm: Int?, status: ProjectStatus): String {
+        val project = t.projects.create("P")
+        t.projects.addFabric(project, fabric)
+        t.projects.setFabricUsed(t.projects.observeFabrics(project).first().single().linkId, usedCm)
+        t.projects.setStatus(project, status)
+        return project
+    }
+
+    @Test
+    fun remainingCountsOnlyDoneProjects() = runTest {
+        val jersey = t.fabrics.create("Jersey", amountCm = 300)
+        assertEquals(300, fabric(jersey).remainingCm)
+        linkUsing(jersey, 120, ProjectStatus.DONE)
+        linkUsing(jersey, 100, ProjectStatus.IN_PROGRESS) // not counted yet
+        linkUsing(jersey, null, ProjectStatus.DONE) // no amount: counts 0
+        assertEquals(180, fabric(jersey).remainingCm)
+        val deleted = linkUsing(jersey, 50, ProjectStatus.DONE)
+        assertEquals(130, fabric(jersey).remainingCm)
+        t.projects.delete(deleted) // a deleted project no longer counts
+        assertEquals(180, fabric(jersey).remainingCm)
+        assertFalse(fabric(jersey).usedUp)
+    }
+
+    @Test
+    fun usedUpAtZeroAndNeverWithoutAmount() = runTest {
+        val rest = t.fabrics.create("Rest", amountCm = 100)
+        linkUsing(rest, 120, ProjectStatus.DONE)
+        assertEquals(-20, fabric(rest).remainingCm)
+        assertTrue(fabric(rest).usedUp)
+        val unknown = t.fabrics.create("Unknown")
+        linkUsing(unknown, 500, ProjectStatus.DONE)
+        assertNull(fabric(unknown).remainingCm)
+        assertFalse(fabric(unknown).usedUp)
+    }
+
+    @Test
+    fun deletingAFabricTakesItsLinksAndUndoBringsThemBack() = runTest {
+        val jersey = t.fabrics.create("Jersey", amountCm = 300)
+        val project = linkUsing(jersey, 120, ProjectStatus.DONE)
+        val token = t.fabrics.delete(jersey)!!
+        assertTrue(t.projects.observeFabrics(project).first().isEmpty())
+        t.deleter.undo(token)
+        assertEquals(120, t.projects.observeFabrics(project).first().single().usedCm)
+    }
+
+    @Test
+    fun relinkingWithinTheUndoWindowRevivesTheAmountUsed() = runTest {
+        val jersey = t.fabrics.create("Jersey")
+        val project = linkUsing(jersey, 80, ProjectStatus.PLANNED)
+        t.projects.removeFabric(t.projects.observeFabrics(project).first().single().linkId)
+        t.projects.addFabric(project, jersey)
+        assertEquals(80, t.projects.observeFabrics(project).first().single().usedCm)
+    }
+
+    /** SPEC 6: after the Undo window a deleted fabric goes for good with its links and photos, each logged. */
+    @Test
+    fun purgeRemovesADeletedFabricWithItsLinksAndPhotos() = runTest {
+        val jersey = t.fabrics.create("Jersey")
+        val project = linkUsing(jersey, 50, ProjectStatus.DONE)
+        val photo = t.photos.add(PhotoOwner.FABRIC, jersey) { TestDb.jpeg(20, 20).inputStream() }
+        t.fabrics.delete(jersey)
+        t.time.advance(120_000)
+        t.photoFiles.file(photo).setLastModified(0) // files carry the real clock, the test runs on FakeTime
+        t.purge()
+        for (table in listOf("fabric", "project_fabric", "photo")) assertEquals(table, 0, t.count(table, live = false))
+        assertEquals(3, t.count("deletion_log", live = false))
+        assertFalse(t.photoFiles.file(photo).exists())
+        assertEquals(1, t.count("project", "id = '$project'"))
+    }
+
+    /** Step 2 (ROADMAP): purging a deleted expense leaves its fabric in the stash, without the link. */
+    @Test
+    fun purgingAnExpenseDetachesItsFabric() = runTest {
+        val purchase = t.purchases.create("Jersey 2 m", PurchaseCategory.FABRIC, 1850, LocalDate.of(2026, 12, 2))
+        val jersey = t.fabrics.create("Jersey")
+        t.fabrics.edit(jersey) { it.copy(purchaseId = purchase) }
+        t.purchases.delete(purchase)
+        t.time.advance(120_000)
+        t.purge()
+        assertNull(fabric(jersey).fabric.purchaseId)
+    }
+}

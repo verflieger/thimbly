@@ -150,8 +150,8 @@ class SoftDeleter(
          * `TableRegistryTest` checks both against the schema.
          */
         val AllTables = listOf(
-            "person", "measurement", "measurement_value", "pattern", "project", "project_pattern", "project_tag", "time_entry", "photo",
-            "machine", "setup", "setup_value", "project_setup", "purchase",
+            "person", "measurement", "measurement_value", "pattern", "purchase", "fabric", "project", "project_pattern", "project_fabric",
+            "project_tag", "time_entry", "photo", "machine", "setup", "setup_value", "project_setup",
         )
 
         /** Child rows that a deletion of a row in the key table also deletes (SPEC 6, cascade table). */
@@ -162,10 +162,12 @@ class SoftDeleter(
                 Ref("project_pattern", "projectId"),
                 Ref("project_tag", "projectId"),
                 Ref("project_setup", "projectId"),
+                Ref("project_fabric", "projectId"),
                 Ref("time_entry", "projectId"),
                 Ref("photo", "ownerId", ownerType = "PROJECT"),
             ),
             "pattern" to listOf(Ref("project_pattern", "patternId"), Ref("photo", "ownerId", ownerType = "PATTERN")),
+            "fabric" to listOf(Ref("project_fabric", "fabricId"), Ref("photo", "ownerId", ownerType = "FABRIC")),
             "machine" to listOf(Ref("setup", "machineId")),
             "setup" to listOf(Ref("setup_value", "setupId"), Ref("project_setup", "setupId")),
         )
@@ -173,6 +175,8 @@ class SoftDeleter(
         /** References that survive their parent's deletion; the purge clears them (a deleted person's projects stay). */
         val Detach: Map<String, List<Ref>> = mapOf(
             "person" to listOf(Ref("project", "personId")),
+            // Step 2 (ROADMAP): a deleted expense leaves its fabric in the stash.
+            "purchase" to listOf(Ref("fabric", "purchaseId")),
         )
     }
 }

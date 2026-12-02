@@ -407,9 +407,10 @@ class BackupRepository(
          * (older backups restore without a pinned pattern cover, as missing columns keep their default). 3:
          * `pattern.garmentType` and the `project_tag` table (older backups restore without types and tags). 4: the `purchase` table (older backups restore without purchases). 5: `purchase.notes` (older purchases restore
          * without notes, from the column default). 6: `settings` (older backups keep the current settings). 7: `photo.caption`,
-         * `project_pattern.size` and `.adjustments` (older backups restore with empty ones, each project's size copied onto its pattern links).
+         * `project_pattern.size` and `.adjustments` (older backups restore with empty ones, each project's size copied onto its pattern links). 8: `fabric`,
+         * `project_fabric` and fabric photos (older backups restore without fabrics).
          */
-        const val FORMAT = 7
+        const val FORMAT = 8
         private const val LogTable = "deletion_log"
 
         /** Tables in a backup, in restore order. */

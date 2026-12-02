@@ -56,6 +56,8 @@ import at.mtr.sewfar.ui.library.LibraryScreen
 import at.mtr.sewfar.ui.library.LibraryTab
 import at.mtr.sewfar.ui.library.LibraryViewModel
 import at.mtr.sewfar.ui.library.SewingRoomScreen
+import at.mtr.sewfar.ui.library.FabricScreen
+import at.mtr.sewfar.ui.library.FabricViewModel
 import at.mtr.sewfar.ui.library.MachineScreen
 import at.mtr.sewfar.ui.library.MachineViewModel
 import at.mtr.sewfar.ui.library.PatternScreen
@@ -94,6 +96,7 @@ import java.time.ZoneId
 @Serializable data class LibraryRoute(val tab: String)
 @Serializable data class ProjectRoute(val id: String)
 @Serializable data class PatternRoute(val id: String)
+@Serializable data class FabricRoute(val id: String)
 @Serializable data class PersonRoute(val id: String)
 @Serializable data class MachineRoute(val id: String)
 @Serializable data class PurchaseRoute(val id: String)
@@ -240,6 +243,7 @@ fun SewFarRoot(container: AppContainer) {
                         onOpenPattern = { nav.navigate(PatternRoute(it)) },
                         onOpenPerson = { nav.navigate(PersonRoute(it)) },
                         onOpenSetup = { nav.navigate(SetupRoute(it)) },
+                        onOpenFabric = { nav.navigate(FabricRoute(it)) },
                     )
                 }
                 composable<SewingRoomRoute> { entry ->
@@ -259,6 +263,7 @@ fun SewFarRoot(container: AppContainer) {
                             nav.navigate(
                                 when (t) {
                                     LibraryTab.PATTERNS -> PatternRoute(id)
+                                    LibraryTab.FABRICS -> FabricRoute(id)
                                     LibraryTab.MACHINES -> MachineRoute(id)
                                     LibraryTab.PEOPLE -> PersonRoute(id)
                                     LibraryTab.PURCHASES -> PurchaseRoute(id)
@@ -274,6 +279,14 @@ fun SewFarRoot(container: AppContainer) {
                         onBack = { nav.popFrom(entry) }, onOpenProject = openProject,
                         onOpenPhoto = { photoId -> nav.navigate(PhotoViewerRoute(PhotoOwner.PATTERN.name, route.id, photoId)) },
                         onOpenProjectPhoto = { photoId -> nav.navigate(PatternGalleryRoute(route.id, photoId)) },
+                    )
+                }
+                composable<FabricRoute> { entry ->
+                    val route = entry.toRoute<FabricRoute>()
+                    FabricScreen(
+                        viewModel = viewModel { FabricViewModel(container, route.id) },
+                        onBack = { nav.popFrom(entry) }, onOpenProject = openProject,
+                        onOpenPhoto = { photoId -> nav.navigate(PhotoViewerRoute(PhotoOwner.FABRIC.name, route.id, photoId)) },
                     )
                 }
                 composable<PersonRoute> { entry ->
@@ -326,8 +339,11 @@ fun SewFarRoot(container: AppContainer) {
                     val owner = PhotoOwner.valueOf(route.ownerType)
                     val photos by container.photos.observe(owner, route.ownerId).collectAsState(initial = null)
                     val pinnedId by remember(route.ownerId) {
-                        if (owner == PhotoOwner.PROJECT) container.projects.observe(route.ownerId).map { it?.coverPhotoId }
-                        else container.patterns.observe(route.ownerId).map { it?.coverPhotoId }
+                        when (owner) {
+                            PhotoOwner.PROJECT -> container.projects.observe(route.ownerId).map { it?.coverPhotoId }
+                            PhotoOwner.PATTERN -> container.patterns.observe(route.ownerId).map { it?.coverPhotoId }
+                            PhotoOwner.FABRIC -> container.fabrics.observe(route.ownerId).map { it?.fabric?.coverPhotoId }
+                        }
                     }.collectAsState(initial = null)
                     val messages = LocalMessages.current
                     val deletedText = stringResource(R.string.photo_deleted)

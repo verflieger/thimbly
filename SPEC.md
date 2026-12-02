@@ -39,14 +39,16 @@ screens, fields and tabs).
   expenses): an overview page (2026-12-02; before, one screen with four tabs, which had no room for a fifth) titled
   "Sewing room", with the back arrow to home. It lists the record types in groups under small headings, each a row
   with an icon and one line below its name; a tap opens that type's list as its own screen:
-  - **Material** / "Material": Patterns ("12 patterns" / "12 Schnittmuster").
+  - **Material** / "Material": Patterns ("12 patterns" / "12 Schnittmuster"), Fabrics (§4.4; "12 fabrics · 23.5 m" /
+    "12 Stoffe · 23,5 m": the fabrics not used up and the metres left of them, without metres while none has an
+    amount).
   - **People & machines** / "Personen & Maschinen": People ("3 people" / "3 Personen"), Machines ("2 machines ·
     5 settings" / "2 Maschinen · 5 Einstellungen"; without settings just "2 machines").
   - **Costs** / "Kosten": Expenses, with the sum of the current calendar year ("2026: €312"; "2026: €0" before the
     first expense of the year).
   A type without records shows "None yet" / "Noch keine" as its line; rows never move or disappear. The overview has
   no "+" and no search. Later types join their group (Fabrics under Material, a shopping list under Costs).
-- **Sewing room lists:** each list screen is titled with its type (Patterns, People, Machines, Expenses), has a "+"
+- **Sewing room lists:** each list screen is titled with its type (Patterns, Fabrics, People, Machines, Expenses), has a "+"
   button and a search icon in the top bar (2026-11-28) that turns the title into a field, as on home, and filters the
   list: patterns by name, designer and type, people, machines and expenses by name (the totals follow the search, like
   the category chips); back closes the search, then returns to the overview; no match shows "Nothing found.", as on
@@ -57,7 +59,7 @@ screens, fields and tabs).
   people: the name (required); pattern: name (required) and type (optional chips); machine: name and type (both
   required, the type never changes); setting: name and machine (required) and the values of the machine's type
   (optional; 2026-11-29, §5.2); purchase: name, price, category and date (all required, category and date
-  pre-filled). From "+", the new record's page opens, where the remaining fields (notes …) are added; from a project's
+  pre-filled); fabric: photo, name (required), amount and width (§4.4). From "+", the new record's page opens, where the remaining fields (notes …) are added; from a project's
   picker the new record is linked and the project stays open; a setting created on its machine's page leaves that
   page open. Every record is edited on its page, the same way everywhere.
 - **Empty states say what a record is good for (2026-11-29),** so new users learn what Thimbly remembers. An empty
@@ -124,7 +126,7 @@ screens, fields and tabs).
 - **Done as a gallery (2026-11-28):** Done projects show as a two-column grid of tiles instead of cards: the cover
   photo (square, cropped; a garment icon without one), below it the name and "person · finish month" (e.g.
   "Anna · Mar 2026"). A tap opens the project; tiles have no timer. Also while searching.
-- Search matches name, person, pattern names, tags, size (also each pattern's), adjustments, fabric and notes. While the search field is empty it shows
+- Search matches name, person, pattern names, tags, size (also each pattern's), adjustments, linked fabric names, fabric notes and notes. While the search field is empty it shows
   the tags and people of the projects as chips ("Labels", "People"); a tap searches for one, so filtering is the search
   (no separate filter row, 2026-11-27). No match shows "Nothing found."; back closes the search.
 - "New project" asks for the name, creates a Planned project and opens it.
@@ -145,9 +147,16 @@ Above the sections, the cover photo (§3.5) fills the width at 4:3 (cropped) onc
    Size (one line, e.g. "122", "M", "38/40"), Adjustments (several lines), and "Open pattern" (saves, then opens the
    pattern), Cancel and Save; back saves. "+ Pattern" below the rows picks or creates one. A project without patterns
    keeps one **Size** line for the whole project (repairs, alterations); linking a pattern to a project that has none
-   yet pre-fills that pattern's size with it. Below the patterns, **Fabric** (free text, e.g. "1,5 m jersey, 150 cm
-   wide; ribbing 30 cm"). The project's Size line and Fabric are shown like notes: "Add size" / "Add fabric" or ✎
-   opens a text dialog.
+   yet pre-fills that pattern's size with it. The project's Size line is shown like notes: "Add size" or ✎ opens a
+   text dialog.
+   **Fabric** (2026-12-02), below the patterns: the fabrics linked from the stash (§4.4), one row each: "Fabric ·
+   Type" with × (removes, with Undo) and below it "Used 1.2 m" ("Add amount used" while empty). A tap on the row opens
+   a dialog titled with the fabric's name: "Used (m)" (numbers with comma or dot, at most two decimals; empty = not
+   known), the fabric's remaining amount as a hint ("3 m left"), and "Open fabric" (saves, then opens the fabric),
+   Cancel and Save; back saves. Linking asks for nothing. "+ Fabric" below the rows picks or creates one (§2). Below
+   them, **Fabric notes** / "Stoffnotizen" (free text, e.g. "1,5 m jersey, 150 cm wide; ribbing 30 cm"; until
+   2026-12-02 "Fabric", the stored text stays): for everything not in the stash, and for people who don't keep a
+   stash. Shown like notes: "Add fabric notes" or ✎ opens a text dialog.
 5. Sewn for (one person, same chip pattern). Below it, read-only, the person's measurements (§4.2) under a heading
    "Measurements from <date> (<count>)": the newest ones, or once Done, the newest ones measured on or before the
    finish date (none if there are none). They start collapsed on every visit (2026-12-01, they crowded the page); a tap
@@ -167,7 +176,7 @@ Above the sections, the cover photo (§3.5) fills the width at 4:3 (cropped) onc
    offers no day after today, no start after the finish and no finish before the start.
 
 Sections 4–8 show only once filled (2026-11-25): empty ones fold into one row of chips below them (pattern,
-size (only without patterns), fabric, person, machine setting, tag, notes), so a new project shows little more than status and photos. The row
+size (only without patterns), fabric from stash, fabric notes, person, machine setting, tag, notes), so a new project shows little more than status and photos. The row
 is headed "Add details" / "Details hinzufügen" (2026-11-29; before "Add", which read like optional extras). A filled
 section keeps its own add chip where more can be linked (patterns, settings, tags).
 
@@ -237,7 +246,7 @@ from an imported older backup) is appended to the notes.
   seconds later left the row with an empty or missing file). A deleted photo's file is removed with its row after the 60 s Undo window (§6); files without a row
   (e.g. after a crash) are removed once older than that window.
 
-## 4. Sewing room: patterns, people, expenses
+## 4. Sewing room: patterns, people, expenses, fabrics
 
 ### 4.1 Patterns
 
@@ -291,6 +300,42 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   are shown, not the amounts. Prices are stored in hundredths, shown in the locale's format with up to two decimals
   (also for currencies without cents).
 - Later (ROADMAP, stash): stash items get an optional link to a purchase, so totals stay in this one table.
+
+### 4.4 Fabrics
+
+**(2026-12-02, step 1)** A stash of fabrics: what is on the shelf, how much is left, and which projects used it.
+Step 2 (ROADMAP) adds price and where bought (on a linked expense) and "which setting worked for this fabric".
+
+- **New fabric** ("+" in the list, or "Create “…”" in a project's fabric picker): one dialog with an "Add photo"
+  tile on top (optional; a tap offers "Take photo" or "From gallery", the chosen photo then shows in the tile with ×),
+  name (required), amount (m, numbers with comma or dot, at most two decimals) and width (cm, whole numbers). Save
+  waits only for the name; then the fabric's page opens (from a project: the fabric is linked, the project stays
+  open). The photo becomes the fabric's first photo.
+- **Type**, one of: jersey, sweat, ribbing, French terry, woven cotton, linen, denim, viscose, muslin / double gauze,
+  fleece, wool, softshell, other ("Jersey", "Sweat", "Bündchen", "French Terry", "Baumwollwebware", "Leinen",
+  "Denim", "Viskose", "Musselin", "Fleece", "Wolle", "Softshell", "Sonstiges"). Chosen on the page ("What fabric?"),
+  can be changed but not cleared, like a pattern's type.
+- **Page:** top bar with the name (✎ renames) and delete (with Undo; the fabric also leaves its projects). Photos
+  (§3.5) first. Below them the remaining amount large, "1.8 m left", with "of 3 m · 150 cm wide" beside it ("Add
+  amount" while none is known); a tap opens one dialog with amount and width. Then the filled details read-only, a
+  tap or ✎ edits one: type, composition ("95 % cotton, 5 % elastane"), weight (g/m², whole numbers), colour, print,
+  storage location, notes; empty ones fold into an "Add details" chip row, like the project page (§3.2). Then
+  "Used in": the projects linking it, newest activity first, each with its cover thumbnail, status and amount used
+  ("Done · 1.2 m").
+- **Remaining** = amount − the amounts used by the Done projects linking it (links without an amount count 0).
+  It is computed, never stored, so finishing a project opens no dialog (§3.4), Undo needs nothing extra and a later
+  sync has nothing to merge. Projects not yet Done don't count. A fabric is **used up** once its remaining amount is
+  0 or less; without an amount it is never used up.
+- **List** (Sewing room → Fabrics): a two-column grid of tiles like the Done gallery (§3.1): the cover (square,
+  cropped; a fabric icon on a plain background without a photo), below it the name and "1.5 m left · Jersey" (only
+  the type while no amount is known; the line stays, also empty, so tiles keep one height). Newest first. Used-up
+  fabrics come last under a heading "Used up (n)", collapsed on every visit; a tap opens them. Type chips above the
+  grid filter it (a tap picks one type, a second tap shows all again); the search icon filters by name, type,
+  composition, colour, print and storage location, like the other lists (§2). No fabric yet: "No fabrics yet. Add
+  the fabrics on your shelf with a photo; each project shows what it used and the stash what is left." / "Noch keine
+  Stoffe. Lege die Stoffe aus deinem Regal mit einem Foto an; jedes Projekt zeigt, was es verbraucht hat, und der
+  Vorrat, was noch da ist."
+- Cover: the pinned photo, otherwise the oldest one (usually the one from the "New fabric" dialog), like a pattern.
 
 ## 5. Machines and machine settings
 
@@ -351,7 +396,7 @@ stays open). Deleting a machine deletes its settings and their project links (wi
   in `deletion_log` (table, row ID, deletion time; never pruned). A deleted person's projects stay and lose the
   person. Re-adding a removed link or value within the window revives its row.
 - Cascade: person → measurements → their values; project → pattern links, tags, setting links, time entries, photos;
-  pattern → its project links and photos;
+  pattern → its project links and photos; fabric → its project links and photos;
   machine → settings; setting → values and project links.
 
 ## 7. Data model (Room)
@@ -367,12 +412,15 @@ Exception: `deletion_log` (rowId, tableName, deletedAt), see §6.
 - `project_pattern` (projectId, patternId, sortOrder, size, adjustments — schema 6; unique pair)
 - `project_tag` (projectId, name, sortOrder; unique pair — schema 3)
 - `time_entry` (projectId, startedAt, endedAt? — null = running)
-- `photo` (ownerType PROJECT|PATTERN, ownerId, sortOrder, caption — schema 6)
+- `photo` (ownerType PROJECT|PATTERN|FABRIC — FABRIC since schema 7, ownerId, sortOrder, caption — schema 6)
 - `machine` (name, type, notes)
 - `setup` (machineId, title, notes)
 - `setup_value` (setupId, key, value; unique pair)
 - `project_setup` (projectId, setupId, sortOrder; unique pair)
 - `purchase` (name, category, priceCents, boughtOn — schema 4; notes — schema 5)
+- `fabric` (name, type?, composition, weightGsm?, widthCm?, amountCm?, colour, print, location, notes, coverPhotoId?,
+  purchaseId? — unused until step 2, §4.4; schema 7). Amounts are stored in whole centimetres and shown in metres.
+- `project_fabric` (projectId, fabricId, sortOrder, usedCm?; unique pair — schema 7)
 
 The database file is `sewfar2.db`; the incompatible `sewfar.db` of the 1.0 prototype is deleted on start.
 Enums are stored by name; never rename or remove an entry. A new entry raises the backup format (§8.1), so an
@@ -380,13 +428,13 @@ older app rejects a backup that holds it instead of crashing on the unknown name
 (`SchemaFreezeTest`); every change needs a new version, a migration and a migration test (`MigrationTest`).
 Version 2 adds `pattern.coverPhotoId`, version 3 `pattern.garmentType` and `project_tag`, version 4 `purchase`, version 5 `purchase.notes`, version 6 `photo.caption`,
 `project_pattern.size` and `.adjustments` (the migration copies each project's size onto its pattern links; `project.size`
-stays as it was).
+stays as it was), version 7 `fabric` and `project_fabric`.
 
 ## 8. Backup
 
 ### 8.1 Format
 
-A zip with `backup.json` (`{ "format": 7, "appVersion", "exportedAt", "tables": { "<table>": [rows] }, "settings": {…} }`, read in
+A zip with `backup.json` (`{ "format": 8, "appVersion", "exportedAt", "tables": { "<table>": [rows] }, "settings": {…} }`, read in
 one transaction) and `photos/<photoId>.jpg` for every live photo. Tables hold live rows only (rows inside the Undo
 window are left out, references to them cleared) plus `deletion_log`; importing an older backup drops its deleted
 rows the same way.
@@ -401,7 +449,8 @@ keep the previous settings. Format 1 is frozen since v0.1, format 2 adds `patter
 (a format 1 backup restores without pinned pattern covers), format 3 `pattern.garmentType` and `project_tag` (older
 backups restore without types and tags), format 4 `purchase` (older backups restore without purchases), format 5 `purchase.notes` (older
 backups restore purchases without notes), format 6 `settings` (older backups keep the current settings), format 7 `photo.caption`, `project_pattern.size` and
-`.adjustments` (older backups restore with empty captions and adjustments and each project's size on its pattern links, like the migration); every app version reads every older format; each format has a fixture in
+`.adjustments` (older backups restore with empty captions and adjustments and each project's size on its pattern links, like the migration), format 8 `fabric`, `project_fabric` and fabric photos (older backups restore without fabrics);
+every app version reads every older format; each format has a fixture in
 `src/test/resources/backup/format<n>.zip`. Backups of the discarded 1.0 prototype (also "format 1", but other tables)
 are rejected with their own message.
 

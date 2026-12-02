@@ -2,6 +2,7 @@ package at.mtr.sewfar.data
 
 import androidx.room.withTransaction
 import at.mtr.sewfar.data.db.DeletionToken
+import at.mtr.sewfar.data.db.FabricWithUse
 import at.mtr.sewfar.data.db.PatternEntity
 import at.mtr.sewfar.data.db.PhotoEntity
 import at.mtr.sewfar.data.db.SewFarDatabase
@@ -70,6 +71,8 @@ class PhotoRepository(
             PhotoOwner.PROJECT -> projects.edit(ownerId) { it.copy(coverPhotoId = photoId) }
             PhotoOwner.PATTERN -> db.patternDao().get(ownerId)
                 ?.let { db.patternDao().update(it.copy(coverPhotoId = photoId, updatedAt = time.nowMillis())) }
+            PhotoOwner.FABRIC -> db.fabricDao().get(ownerId)
+                ?.let { db.fabricDao().update(it.copy(coverPhotoId = photoId, updatedAt = time.nowMillis())) }
         }
     }
 
@@ -97,10 +100,21 @@ fun coverOf(photos: List<PhotoEntity>, pinnedId: String?): String? =
  * Pattern ID → cover photo ID (SPEC 3.5): the pinned photo if it still exists, else the oldest one (usually the
  * envelope, taken first). Patterns without photos have no entry.
  */
-fun patternCovers(patterns: List<PatternEntity>, photos: List<PhotoEntity>): Map<String, String> {
-    val byPattern = photos.groupBy { it.ownerId }
-    return patterns.mapNotNull { p ->
-        val own = byPattern[p.id] ?: return@mapNotNull null
-        p.id to (own.firstOrNull { it.id == p.coverPhotoId } ?: own.minBy { it.sortOrder }).id
+fun patternCovers(patterns: List<PatternEntity>, photos: List<PhotoEntity>): Map<String, String> =
+    oldestCovers(patterns.associate { it.id to it.coverPhotoId }, photos)
+
+/** Fabric ID → cover photo ID, like patterns (SPEC 4.4). */
+fun fabricCovers(fabrics: List<FabricWithUse>, photos: List<PhotoEntity>): Map<String, String> =
+    oldestCovers(fabrics.associate { it.fabric.id to it.fabric.coverPhotoId }, photos)
+
+/**
+ * Owner ID → cover photo ID for patterns and fabrics (SPEC 3.5, 4.4): the pinned photo ([pinned] owner ID → pinned
+ * photo ID) if it still exists, else the oldest one. Owners without photos have no entry.
+ */
+fun oldestCovers(pinned: Map<String, String?>, photos: List<PhotoEntity>): Map<String, String> {
+    val byOwner = photos.groupBy { it.ownerId }
+    return pinned.mapNotNull { (id, pin) ->
+        val own = byOwner[id] ?: return@mapNotNull null
+        id to (own.firstOrNull { it.id == pin } ?: own.minBy { it.sortOrder }).id
     }.toMap()
 }

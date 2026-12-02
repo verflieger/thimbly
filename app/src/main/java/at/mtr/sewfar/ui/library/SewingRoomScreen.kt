@@ -33,6 +33,7 @@ import at.mtr.sewfar.R
 import at.mtr.sewfar.ui.common.SectionHeader
 import at.mtr.sewfar.ui.common.currencyOf
 import at.mtr.sewfar.ui.common.currentLocale
+import at.mtr.sewfar.ui.common.formatMetres
 import at.mtr.sewfar.ui.common.formatMoney
 
 /**
@@ -44,6 +45,7 @@ import at.mtr.sewfar.ui.common.formatMoney
 fun SewingRoomScreen(viewModel: LibraryViewModel, onBack: () -> Unit, onOpenList: (LibraryTab) -> Unit) {
     val items by viewModel.items.collectAsStateWithLifecycle()
     val purchases by viewModel.purchases.collectAsStateWithLifecycle()
+    val fabrics by viewModel.fabrics.collectAsStateWithLifecycle()
     val currencyCode by viewModel.currency.collectAsStateWithLifecycle()
     val none = stringResource(R.string.room_none_yet)
     val year = viewModel.today().year
@@ -61,6 +63,7 @@ fun SewingRoomScreen(viewModel: LibraryViewModel, onBack: () -> Unit, onOpenList
         // Nothing until the data is there, so no "None yet" flashes up.
         val lists = items ?: return@Scaffold
         val expenses = purchases ?: return@Scaffold
+        val stash = fabrics ?: return@Scaffold
         val machines = lists.getValue(LibraryTab.MACHINES)
         // A machine's subtitle is its setting count (LibraryViewModel).
         val settings = machines.sumOf { it.subtitle.toInt() }
@@ -69,6 +72,12 @@ fun SewingRoomScreen(viewModel: LibraryViewModel, onBack: () -> Unit, onOpenList
             SectionHeader(stringResource(R.string.room_material))
             RoomRow(LibraryTab.PATTERNS, lists.getValue(LibraryTab.PATTERNS).size.takeIf { it > 0 }
                 ?.let { pluralStringResource(R.plurals.pattern_count, it, it) } ?: none, onOpenList)
+            // The fabrics not used up and the metres left of them; no metres while none has an amount (SPEC 2).
+            val onShelf = stash.filterNot { it.fabric.usedUp }
+            val metres = onShelf.mapNotNull { it.fabric.remainingCm }.takeIf { it.isNotEmpty() }?.sum()
+            val fabricLine = if (stash.isEmpty()) none else pluralStringResource(R.plurals.fabric_count, onShelf.size, onShelf.size) +
+                (metres?.let { " · " + formatMetres(it, currentLocale) } ?: "")
+            RoomRow(LibraryTab.FABRICS, fabricLine, onOpenList)
             SectionHeader(stringResource(R.string.room_people_machines))
             RoomRow(LibraryTab.PEOPLE, lists.getValue(LibraryTab.PEOPLE).size.takeIf { it > 0 }
                 ?.let { pluralStringResource(R.plurals.person_count, it, it) } ?: none, onOpenList)

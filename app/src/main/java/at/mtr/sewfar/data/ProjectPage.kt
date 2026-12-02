@@ -1,6 +1,7 @@
 package at.mtr.sewfar.data
 
 import androidx.room.withTransaction
+import at.mtr.sewfar.data.db.LinkedFabric
 import at.mtr.sewfar.data.db.LinkedPattern
 import at.mtr.sewfar.data.db.LinkedSetup
 import at.mtr.sewfar.data.db.LinkedTag
@@ -27,6 +28,7 @@ data class ProjectDetailState(
     val project: ProjectEntity? = null,
     val person: PersonEntity? = null,
     val patterns: List<LinkedPattern> = emptyList(),
+    val fabrics: List<LinkedFabric> = emptyList(),
     val setups: List<LinkedSetup> = emptyList(),
     val tags: List<LinkedTag> = emptyList(),
     val time: List<TimeEntryEntity> = emptyList(),
@@ -38,6 +40,10 @@ data class ProjectDetailState(
     val running: TimeEntryEntity? get() = time.firstOrNull { it.endedAt == null }
 }
 
+private data class Links(
+    val patterns: List<LinkedPattern>, val setups: List<LinkedSetup>, val tags: List<LinkedTag>, val fabrics: List<LinkedFabric>,
+)
+
 /** What the project page shows (SPEC 3.2) and its writes that span several repositories. */
 class ProjectPage(
     private val db: SewFarDatabase,
@@ -45,6 +51,7 @@ class ProjectPage(
     private val persons: PersonRepository,
     private val patterns: PatternRepository,
     private val machines: MachineRepository,
+    private val fabrics: FabricRepository,
     private val photos: PhotoRepository,
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -54,13 +61,15 @@ class ProjectPage(
         return combine(
             projects.observe(id),
             persons.observeAll(),
-            combine(projects.observePatterns(id), projects.observeSetups(id), projects.observeTags(id)) { p, s, t -> Triple(p, s, t) },
+            combine(projects.observePatterns(id), projects.observeSetups(id), projects.observeTags(id), projects.observeFabrics(id)) { p, s, t, f ->
+                Links(p, s, t, f)
+            },
             combine(projects.observeTime(id), measurements) { t, m -> t to m },
             photos.observe(PhotoOwner.PROJECT, id),
-        ) { project, allPersons, (linkedPatterns, setups, tags), (time, m), projectPhotos ->
+        ) { project, allPersons, links, (time, m), projectPhotos ->
             ProjectDetailState(
                 loaded = true, project = project, person = allPersons.firstOrNull { it.id == project?.personId },
-                patterns = linkedPatterns, setups = setups, tags = tags, time = time, photos = projectPhotos, measurements = m,
+                patterns = links.patterns, fabrics = links.fabrics, setups = links.setups, tags = links.tags, time = time, photos = projectPhotos, measurements = m,
             )
         }
     }
@@ -72,6 +81,11 @@ class ProjectPage(
 
     suspend fun createPattern(id: String, name: String, type: GarmentType?) = db.withTransaction {
         projects.addPattern(id, patterns.create(name, type))
+    }
+
+    /** "New fabric" from the project's picker (SPEC 4.4): creates it, links it and returns its ID (the photo follows). */
+    suspend fun createFabric(id: String, name: String, amountCm: Int?, widthCm: Int?): String = db.withTransaction {
+        fabrics.create(name, amountCm, widthCm).also { projects.addFabric(id, it) }
     }
 
     /**

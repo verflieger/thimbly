@@ -13,24 +13,13 @@ guiding rule).
 
 ## Next, in order
 
-1. **Fabric stash** (decided 2026-12-01):
-   - "New fabric" dialog: photo first (camera / gallery), then name (required), amount (m), width (cm). "Add
-     details" (like the project page): type, composition, weight (g/m²), colour, print, storage location, where
-     bought, price, notes. Where bought and price are stored on a linked purchase (see Purchases below).
-   - Type is a fixed enum, stored by name, append only (e.g. JERSEY, SWEAT, RIBBING, FRENCH_TERRY, WOVEN_COTTON,
-     LINEN, DENIM, OTHER); missing types get appended later.
-   - Projects link fabrics (like patterns) with an optional used amount. Remaining = amount − used amounts of Done
-     projects; computed, never written, so Done opens no dialog (SPEC 3.4), Undo keeps working and nothing needs
-     merging in a later sync. The project's free-text Fabric field stays for extras; nothing is converted.
-   - List: photo grid like the Done gallery with the remaining amount on each tile; used-up fabrics under a collapsed
-     "Used up" heading; search with type chips as filters.
+1. **Fabric stash, step 2** (decided 2026-12-01; step 1, the stash itself, shipped 2026-12-02, SPEC 4.4):
+   - Where bought and price on the fabric page ("Add details"), stored on a linked purchase (`fabric.purchaseId`
+     exists since schema 7).
    - Purchases: "Add to stash" on a purchase pre-fills a fabric; a fabric with a price creates its purchase, so
      totals stay in one table.
    - "Which setting worked for this fabric?" is derived from projects that link both a fabric and machine settings;
      no link table between settings and fabrics.
-   - Data sketch: `fabric` (id, name, type?, composition, weightGsm?, widthCm?, amountM?, colour, print, location,
-     notes, coverPhotoId?, purchaseId?, timestamps, deletedAt), `project_fabric` (id, projectId, fabricId, usedM?,
-     sortOrder, timestamps, deletedAt), `PhotoOwner.FABRIC` (appended).
 2. **Sew again** (builds on what only Thimbly records: settings, size and measurements per project). A Done
    project's page offers "Sew again": asks for the name (pre-filled), creates a Planned project with the same
    patterns (with their size and adjustments), size, fabric text, person, machine settings and labels (not photos,

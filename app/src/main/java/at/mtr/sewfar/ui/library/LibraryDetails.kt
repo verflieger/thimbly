@@ -63,6 +63,8 @@ import at.mtr.sewfar.ui.common.MeasurementsView
 import at.mtr.sewfar.ui.common.SectionLabel
 import at.mtr.sewfar.ui.common.TextDialog
 import at.mtr.sewfar.ui.common.format
+import at.mtr.sewfar.ui.common.formatMetres
+import at.mtr.sewfar.ui.common.currentLocale
 import at.mtr.sewfar.ui.common.formatCm
 import at.mtr.sewfar.ui.common.label
 import at.mtr.sewfar.ui.common.measurementLabel
@@ -168,7 +170,10 @@ fun <T : Any> RecordScreen(
                             ListItem(
                                 leadingContent = { CoverThumbnail(p.coverPhotoId, Icons.Outlined.Checkroom, 48.dp) },
                                 headlineContent = { Text(p.name.ifBlank { stringResource(R.string.project_untitled) }) },
-                                supportingContent = { Text(stringResource(p.status.label)) },
+                                // A fabric's projects also show the amount used (SPEC 4.4).
+                                supportingContent = {
+                                    Text(listOfNotNull(stringResource(p.status.label), p.usedCm?.let { formatMetres(it, currentLocale) }).joinToString(" · "))
+                                },
                                 colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                                 modifier = Modifier.clickable { onOpenProject(p.id) },
                             )

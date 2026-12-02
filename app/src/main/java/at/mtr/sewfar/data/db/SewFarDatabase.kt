@@ -9,7 +9,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * SPEC 7. Schema version 1 is frozen since v0.1, version 2 adds `pattern.coverPhotoId`, version 3 `pattern.garmentType` and `project_tag`, version 4 `purchase`, version 5 `purchase.notes`, version 6 `photo.caption` and `project_pattern.size`/`adjustments` (`SchemaFreezeTest` pins v1's identity hash). Every schema change raises
+ * SPEC 7. Schema version 1 is frozen since v0.1, version 2 adds `pattern.coverPhotoId`, version 3 `pattern.garmentType` and `project_tag`, version 4 `purchase`, version 5 `purchase.notes`, version 6 `photo.caption` and `project_pattern.size`/`adjustments`, version 7 `fabric` and `project_fabric` (`SchemaFreezeTest` pins v1's identity hash). Every schema change raises
  * the version, ships a migration in [MIGRATIONS] and a migration test; the database is never dropped.
  */
 @Database(
@@ -17,7 +17,8 @@ import androidx.sqlite.db.SupportSQLiteDatabase
     entities = [
         PersonEntity::class, MeasurementEntity::class, MeasurementValueEntity::class, PatternEntity::class, ProjectEntity::class, ProjectPatternEntity::class, ProjectTagEntity::class,
         TimeEntryEntity::class, PhotoEntity::class, MachineEntity::class, SetupEntity::class,
-        SetupValueEntity::class, ProjectSetupEntity::class, PurchaseEntity::class, DeletionLogEntity::class,
+        SetupValueEntity::class, ProjectSetupEntity::class, PurchaseEntity::class, FabricEntity::class, ProjectFabricEntity::class,
+        DeletionLogEntity::class,
     ],
 )
 @TypeConverters(Converters::class)
@@ -28,10 +29,11 @@ abstract class SewFarDatabase : RoomDatabase() {
     abstract fun photoDao(): PhotoDao
     abstract fun machineDao(): MachineDao
     abstract fun purchaseDao(): PurchaseDao
+    abstract fun fabricDao(): FabricDao
 
     companion object {
         /** Current schema version. Raise it with every schema change (and add a migration). */
-        const val VERSION = 6
+        const val VERSION = 7
 
         /** Schema 6 (SPEC 3.2): each project's size onto its pattern links; also run when restoring a backup older than format 7. */
         const val COPY_PROJECT_SIZE_TO_PATTERNS =
@@ -74,6 +76,28 @@ abstract class SewFarDatabase : RoomDatabase() {
                     db.execSQL("ALTER TABLE project_pattern ADD COLUMN size TEXT NOT NULL DEFAULT ''")
                     db.execSQL("ALTER TABLE project_pattern ADD COLUMN adjustments TEXT NOT NULL DEFAULT ''")
                     db.execSQL(COPY_PROJECT_SIZE_TO_PATTERNS)
+                }
+            },
+            // 7: the fabric stash and fabrics per project (SPEC 4.4, 3.2).
+            object : Migration(6, 7) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `fabric` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `type` TEXT, `composition` TEXT NOT NULL, " +
+                            "`weightGsm` INTEGER, `widthCm` INTEGER, `amountCm` INTEGER, `colour` TEXT NOT NULL, `print` TEXT NOT NULL, " +
+                            "`location` TEXT NOT NULL, `notes` TEXT NOT NULL, `coverPhotoId` TEXT, `purchaseId` TEXT, `createdAt` INTEGER NOT NULL, " +
+                            "`updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, PRIMARY KEY(`id`), " +
+                            "FOREIGN KEY(`purchaseId`) REFERENCES `purchase`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+                    )
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `index_fabric_purchaseId` ON `fabric` (`purchaseId`)")
+                    db.execSQL(
+                        "CREATE TABLE IF NOT EXISTS `project_fabric` (`id` TEXT NOT NULL, `projectId` TEXT NOT NULL, `fabricId` TEXT NOT NULL, " +
+                            "`sortOrder` INTEGER NOT NULL, `usedCm` INTEGER, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, " +
+                            "`deletedAt` INTEGER, PRIMARY KEY(`id`), " +
+                            "FOREIGN KEY(`projectId`) REFERENCES `project`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION , " +
+                            "FOREIGN KEY(`fabricId`) REFERENCES `fabric`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+                    )
+                    db.execSQL("CREATE UNIQUE INDEX IF NOT EXISTS `index_project_fabric_projectId_fabricId` ON `project_fabric` (`projectId`, `fabricId`)")
+                    db.execSQL("CREATE INDEX IF NOT EXISTS `index_project_fabric_fabricId` ON `project_fabric` (`fabricId`)")
                 }
             },
         )

@@ -11,8 +11,32 @@ import kotlinx.coroutines.flow.Flow
 
 // Reads return live rows only (deletedAt IS NULL) unless the name says otherwise ("Any").
 
-/** A project linked to a pattern, person or setup, for "Used in" lists. */
-data class ProjectRef(val id: String, val name: String, val status: ProjectStatus, val coverPhotoId: String?)
+/** A project linked to a pattern, person, setup or fabric, for "Used in" lists; [usedCm] only for a fabric (SPEC 4.4). */
+data class ProjectRef(val id: String, val name: String, val status: ProjectStatus, val coverPhotoId: String?, val usedCm: Int?)
+
+/**
+ * Column `usedDoneCm` of fabric `f` (SPEC 4.4): the amounts used by its live Done projects; links without an amount
+ * count 0. The remaining amount is computed from it, never stored.
+ */
+private const val UsedDoneCm = "(SELECT COALESCE(SUM(pf.usedCm), 0) FROM project_fabric pf JOIN project p ON p.id = pf.projectId " +
+    "WHERE pf.fabricId = f.id AND pf.deletedAt IS NULL AND p.deletedAt IS NULL AND p.status = 'DONE') AS usedDoneCm"
+
+/** A fabric with what its Done projects used (SPEC 4.4). */
+data class FabricWithUse(@androidx.room.Embedded val fabric: FabricEntity, val usedDoneCm: Int) {
+    /** Null while the amount is not known. */
+    val remainingCm: Int? get() = fabric.amountCm?.minus(usedDoneCm)
+    val usedUp: Boolean get() = remainingCm?.let { it <= 0 } ?: false
+}
+
+/** A fabric linked to a project (SPEC 3.2), with its remaining amount for the "Used" dialog's hint. */
+data class LinkedFabric(
+    val linkId: String, val fabricId: String, val name: String, val type: at.mtr.sewfar.domain.FabricType?, val usedCm: Int?,
+    val amountCm: Int?, val usedDoneCm: Int,
+) {
+    val remainingCm: Int? get() = amountCm?.minus(usedDoneCm)
+}
+
+data class ProjectFabricName(val projectId: String, val name: String)
 
 /**
  * Column `coverPhotoId` of project `p` for "Used in" (SPEC 3.5, same rule as `coverOf`): the pinned photo if it still
@@ -66,7 +90,7 @@ interface PersonDao {
     @Query("SELECT * FROM person WHERE deletedAt IS NULL ORDER BY name COLLATE NOCASE")
     fun observeAll(): Flow<List<PersonEntity>>
 
-    @Query("SELECT p.id, p.name, p.status, $ProjectCover FROM project p WHERE p.personId = :id AND p.deletedAt IS NULL ORDER BY p.lastActivityAt DESC")
+    @Query("SELECT p.id, p.name, p.status, $ProjectCover, NULL AS usedCm FROM project p WHERE p.personId = :id AND p.deletedAt IS NULL ORDER BY p.lastActivityAt DESC")
     fun observeProjects(id: String): Flow<List<ProjectRef>>
 
     // ---- Measurements (SPEC 4.2) ----
@@ -108,7 +132,7 @@ interface PatternDao {
     fun observeAll(): Flow<List<PatternEntity>>
 
     @Query(
-        "SELECT p.id, p.name, p.status, $ProjectCover FROM project_pattern pp JOIN project p ON p.id = pp.projectId " +
+        "SELECT p.id, p.name, p.status, $ProjectCover, NULL AS usedCm FROM project_pattern pp JOIN project p ON p.id = pp.projectId " +
             "WHERE pp.patternId = :id AND pp.deletedAt IS NULL AND p.deletedAt IS NULL ORDER BY p.lastActivityAt DESC",
     )
     fun observeProjects(id: String): Flow<List<ProjectRef>>
@@ -178,6 +202,35 @@ interface ProjectDao {
             "WHERE pp.deletedAt IS NULL AND p.deletedAt IS NULL ORDER BY pp.sortOrder",
     )
     fun observeAllPatternNames(): Flow<List<ProjectPatternName>>
+
+    // ---- Fabrics (SPEC 3.2, 4.4) ----
+
+    @Insert suspend fun insertFabric(link: ProjectFabricEntity)
+    @Update suspend fun updateFabric(link: ProjectFabricEntity)
+
+    @Query("SELECT * FROM project_fabric WHERE id = :id AND deletedAt IS NULL")
+    suspend fun getFabric(id: String): ProjectFabricEntity?
+
+    /** Including a tombstone, for revival (SPEC 1). */
+    @Query("SELECT * FROM project_fabric WHERE projectId = :projectId AND fabricId = :fabricId")
+    suspend fun getFabricAny(projectId: String, fabricId: String): ProjectFabricEntity?
+
+    @Query("SELECT COALESCE(MAX(sortOrder) + 1, 0) FROM project_fabric WHERE projectId = :projectId")
+    suspend fun nextFabricOrder(projectId: String): Int
+
+    @Query(
+        "SELECT l.id AS linkId, f.id AS fabricId, f.name, f.type, l.usedCm, f.amountCm, $UsedDoneCm FROM project_fabric l " +
+            "JOIN fabric f ON f.id = l.fabricId " +
+            "WHERE l.projectId = :projectId AND l.deletedAt IS NULL AND f.deletedAt IS NULL ORDER BY l.sortOrder",
+    )
+    fun observeFabrics(projectId: String): Flow<List<LinkedFabric>>
+
+    /** Linked fabric names per project, for the list's search. */
+    @Query(
+        "SELECT l.projectId, f.name FROM project_fabric l JOIN fabric f ON f.id = l.fabricId " +
+            "WHERE l.deletedAt IS NULL AND f.deletedAt IS NULL ORDER BY l.sortOrder",
+    )
+    fun observeAllFabricNames(): Flow<List<ProjectFabricName>>
 
     // ---- Tags (SPEC 3.2) ----
 
@@ -321,7 +374,7 @@ interface MachineDao {
     fun observeValues(setupId: String): Flow<List<SetupValueEntity>>
 
     @Query(
-        "SELECT p.id, p.name, p.status, $ProjectCover FROM project_setup ps JOIN project p ON p.id = ps.projectId " +
+        "SELECT p.id, p.name, p.status, $ProjectCover, NULL AS usedCm FROM project_setup ps JOIN project p ON p.id = ps.projectId " +
             "WHERE ps.setupId = :id AND ps.deletedAt IS NULL AND p.deletedAt IS NULL ORDER BY p.lastActivityAt DESC",
     )
     fun observeProjects(id: String): Flow<List<ProjectRef>>
@@ -341,4 +394,27 @@ interface PurchaseDao {
     /** Newest first (SPEC 4.3). */
     @Query("SELECT * FROM purchase WHERE deletedAt IS NULL ORDER BY boughtOn DESC, createdAt DESC")
     fun observeAll(): Flow<List<PurchaseEntity>>
+}
+
+@Dao
+interface FabricDao {
+    @Insert suspend fun insert(fabric: FabricEntity)
+    @Update suspend fun update(fabric: FabricEntity)
+
+    @Query("SELECT * FROM fabric WHERE id = :id AND deletedAt IS NULL")
+    suspend fun get(id: String): FabricEntity?
+
+    @Query("SELECT f.*, $UsedDoneCm FROM fabric f WHERE f.id = :id AND f.deletedAt IS NULL")
+    fun observeOne(id: String): Flow<FabricWithUse?>
+
+    /** Newest first (SPEC 4.4). */
+    @Query("SELECT f.*, $UsedDoneCm FROM fabric f WHERE f.deletedAt IS NULL ORDER BY f.createdAt DESC")
+    fun observeAll(): Flow<List<FabricWithUse>>
+
+    /** "Used in" (SPEC 4.4): the projects linking it, with the amount each used. */
+    @Query(
+        "SELECT p.id, p.name, p.status, $ProjectCover, l.usedCm FROM project_fabric l JOIN project p ON p.id = l.projectId " +
+            "WHERE l.fabricId = :id AND l.deletedAt IS NULL AND p.deletedAt IS NULL ORDER BY p.lastActivityAt DESC",
+    )
+    fun observeProjects(id: String): Flow<List<ProjectRef>>
 }

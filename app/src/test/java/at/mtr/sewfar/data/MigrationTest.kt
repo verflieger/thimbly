@@ -89,6 +89,22 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun sixToSevenAddsAnEmptyFabricStash() {
+        helper.createDatabase(DB, 6).use { db ->
+            db.execSQL(
+                "INSERT INTO project (id, name, status, size, fabric, notes, learned, lastActivityAt, createdAt, updatedAt) " +
+                    "VALUES ('p1', 'Dress', 'DONE', '', '2 m jersey', '', '', 1, 1, 1)",
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 7, true, *SewFarDatabase.MIGRATIONS).use { db ->
+            db.query("SELECT COUNT(*) FROM fabric").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
+            db.query("SELECT COUNT(*) FROM project_fabric").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
+            // The fabric text stays as the project's fabric notes (SPEC 3.2).
+            db.query("SELECT fabric FROM project WHERE id = 'p1'").use { c -> c.moveToFirst(); assertEquals("2 m jersey", c.getString(0)) }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test"
     }
