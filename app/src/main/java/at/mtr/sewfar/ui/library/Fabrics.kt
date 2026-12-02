@@ -1,5 +1,23 @@
 package at.mtr.sewfar.ui.library
 
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.FocusRequester
+import at.mtr.sewfar.ui.common.DatePickDialog
+import at.mtr.sewfar.ui.common.LocalMessages
+import at.mtr.sewfar.ui.common.format
+import at.mtr.sewfar.ui.common.formatMoney
+import at.mtr.sewfar.ui.common.currencyOf
+import at.mtr.sewfar.domain.Money
+import java.text.DecimalFormatSymbols
+import java.util.Currency
+import java.time.LocalDate
+import at.mtr.sewfar.data.db.DeletionToken
+import at.mtr.sewfar.data.db.PurchaseEntity
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import at.mtr.sewfar.ui.common.ChipChoice
 import at.mtr.sewfar.data.NewFabric
 import android.graphics.BitmapFactory
@@ -292,7 +310,7 @@ private fun WholeField(
     )
 }
 
-private fun validOrBlank(text: String, parse: (String) -> Int?) = text.isBlank() || parse(text) != null
+private fun validOrBlank(text: String, parse: (String) -> Any?) = text.isBlank() || parse(text) != null
 
 /**
  * "New fabric" (SPEC 4.4), full screen: photo, type, colour and pattern by tap, then amount and width, the name last;
@@ -302,6 +320,8 @@ private fun validOrBlank(text: String, parse: (String) -> Int?) = text.isBlank()
 @Composable
 fun NewFabricDialog(
     initialName: String = "",
+    currency: Currency,
+    today: LocalDate,
     stage: suspend (ImageSource) -> String,
     onSave: (NewFabric, photoPath: String?) -> Unit,
     onDismiss: () -> Unit,
@@ -312,6 +332,10 @@ fun NewFabricDialog(
     var pattern by rememberSaveable { mutableStateOf<FabricPattern?>(null) }
     var amount by rememberSaveable { mutableStateOf("") }
     var width by rememberSaveable { mutableStateOf("") }
+    var priceCents by rememberSaveable { mutableStateOf<Long?>(null) }
+    var shop by rememberSaveable { mutableStateOf("") }
+    var boughtOn by rememberSaveable { mutableStateOf<LocalDate?>(null) }
+    var editingBought by rememberSaveable { mutableStateOf(false) }
     var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
     // Not saveable: a recreated dialog has no staging coroutine left to clear it.
     var staging by remember { mutableStateOf(false) }
@@ -333,10 +357,27 @@ fun NewFabricDialog(
     // Something to recognise it by, so no empty tile lands in the stash (SPEC 4.4).
     val canSave = (name.isNotBlank() || photoPath != null || type != null) &&
         validOrBlank(amount, Lengths::parseMetres) && validOrBlank(width, Lengths::parseWhole)
+    val label = fabricLabel(name.trim(), type, colour?.name.orEmpty(), pattern?.name.orEmpty())
+    // One dialog at a time: "Bought" takes the place of the form while open, the form's state stays.
+    if (editingBought) {
+        BoughtDialog(
+            priceCents, shop, boughtOn ?: today, currency,
+            onSave = { c, s, d -> priceCents = c; shop = s; boughtOn = d; editingBought = false },
+            onRemove = { priceCents = null; shop = ""; boughtOn = null; editingBought = false }.takeIf { priceCents != null },
+            onDismiss = { editingBought = false },
+        )
+        return
+    }
     FormDialog(
         stringResource(R.string.fabric_new), canSave = canSave && !staging,
         onSave = {
-            onSave(NewFabric(name.trim(), type, colour?.name.orEmpty(), pattern?.name.orEmpty(), Lengths.parseMetres(amount), Lengths.parseWhole(width)), photoPath)
+            onSave(
+                NewFabric(
+                    name.trim(), type, colour?.name.orEmpty(), pattern?.name.orEmpty(), Lengths.parseMetres(amount), Lengths.parseWhole(width),
+                    priceCents = priceCents, shop = shop, boughtOn = boughtOn, expenseName = label,
+                ),
+                photoPath,
+            )
         },
         onDismiss = { photoPath?.let { File(it).delete() }; onDismiss() },
         fullScreen = true,
@@ -370,6 +411,10 @@ fun NewFabricDialog(
             MetresField(amount, { amount = it }, stringResource(R.string.fabric_amount), "field-amount", modifier = Modifier.weight(1f))
             WholeField(width, { width = it }, stringResource(R.string.fabric_width), stringResource(R.string.unit_cm), "field-width", modifier = Modifier.weight(1f))
         }
+        // The same "Bought" form as on the page; it creates the fabric's expense (SPEC 4.4).
+        val cents = priceCents
+        if (cents == null) AddChip(stringResource(R.string.fabric_price), "add-price") { editingBought = true }
+        else EditableValue(stringResource(R.string.fabric_bought), "bought", boughtLine(cents, shop, boughtOn ?: today, currency)) { editingBought = true }
         // The auto label as placeholder shows that a name isn't needed (SPEC 4.4).
         LabeledTextField(
             name, { name = it }, stringResource(R.string.fabric_name_optional), fieldModifier = Modifier.testTag("dialogText"),
@@ -522,6 +567,22 @@ class FabricViewModel(container: AppContainer, private val id: String) : RecordV
 
     fun edit(change: (FabricEntity) -> FabricEntity) = write { repo.edit(id, change) }
 
+    /** The fabric's expense: price, where bought and date (SPEC 4.4). */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val purchase: StateFlow<PurchaseEntity?> = record.flatMapLatest { it?.fabric?.purchaseId?.let(container.purchases::observe) ?: flowOf(null) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val currency: StateFlow<String?> = container.settings.currency.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    fun today(): LocalDate = container.time.today()
+
+    fun setBought(expenseName: String, priceCents: Long, shop: String, boughtOn: LocalDate) = write {
+        container.pinCurrency()
+        repo.setBought(id, expenseName, priceCents, shop, boughtOn)
+    }
+
+    /** Deletes the fabric's expense (Undo, SPEC 6). */
+    suspend fun removePrice(): DeletionToken? = container.runInApp { purchase.value?.let { container.purchases.delete(it.id) } }
+
     suspend fun addPhotos(sources: List<() -> InputStream>): Int = container.runInApp {
         sources.count { runCatching { container.photos.add(PhotoOwner.FABRIC, id, it) }.isFailure }
     }
@@ -549,8 +610,13 @@ private val FabricTexts = listOf(
 fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: (String) -> Unit, onOpenPhoto: (String) -> Unit) {
     val photos by viewModel.photos.collectAsStateWithLifecycle()
     val coverId by viewModel.coverPhotoId.collectAsStateWithLifecycle()
+    val purchase by viewModel.purchase.collectAsStateWithLifecycle()
+    val currency = currencyOf(viewModel.currency.collectAsStateWithLifecycle().value)
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val locale = currentLocale
+    val messages = LocalMessages.current
+    val scope = rememberCoroutineScope()
+    val removedText = stringResource(R.string.fabric_price_removed)
     RecordScreen(
         viewModel, stringResource(R.string.fabric_deleted), onBack, onOpenProject,
         titleOf = { fabricLabel(it.fabric) }, nameOf = { it.fabric.name }, nameLabel = stringResource(R.string.fabric_name_optional), nameRequired = false,
@@ -562,6 +628,11 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
         // Without an amount there is nothing to show large: "+ Amount" leads the Add details row (SPEC 4.4).
         if (f.amountCm != null || f.widthCm != null) AmountBlock(item, locale) { editing = "amount" }
         if (f.amountCm == null) adds += { AddChip(stringResource(R.string.fabric_amount), "add-amount") { editing = "amount" } }
+        // Price, where bought and date live on the fabric's expense (SPEC 4.4).
+        val bought = purchase
+        if (bought != null) {
+            EditableValue(stringResource(R.string.fabric_bought), "bought", boughtLine(bought.priceCents, bought.shop, bought.boughtOn, currency)) { editing = "bought" }
+        } else adds += { AddChip(stringResource(R.string.fabric_price), "add-price") { editing = "bought" } }
         // Type: the same grouped menu as in "New fabric", opened from the value or its add chip (SPEC 4.4).
         var typeOpen by remember { mutableStateOf(false) }
         if (f.type != null) {
@@ -606,6 +677,19 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
                 onPick = { p -> viewModel.edit { it.copy(print = p.name) }; editing = null }, onDismiss = { editing = null },
                 onClear = { viewModel.edit { it.copy(print = "") }; editing = null }.takeIf { f.print.isNotEmpty() },
             )
+            "bought" -> {
+                val label = fabricLabel(f)
+                BoughtDialog(
+                    bought?.priceCents, bought?.shop.orEmpty(), bought?.boughtOn ?: viewModel.today(), currency,
+                    onSave = { cents, shop, date -> viewModel.setBought(label, cents, shop, date); editing = null },
+                    onRemove = {
+                        editing = null
+                        scope.launch { viewModel.removePrice()?.let { messages.showUndo(removedText, it) } }
+                        Unit
+                    }.takeIf { bought != null },
+                    onDismiss = { editing = null },
+                )
+            }
             "weight" -> WeightDialog(f.weightGsm, onSave = { g -> viewModel.edit { it.copy(weightGsm = g) }; editing = null }, onDismiss = { editing = null })
             null -> Unit
             else -> FabricTexts.firstOrNull { it.key == key }?.let { t ->
@@ -657,6 +741,44 @@ private fun AmountDialog(fabric: FabricEntity, locale: Locale, onSave: (amountCm
     FormDialog(stringResource(R.string.fabric_amount_width), canSave = canSave, onSave = save, onDismiss = onDismiss, backSaves = true) {
         MetresField(amount, { amount = it }, stringResource(R.string.fabric_amount), "field-amount", autoFocus = true)
         WholeField(width, { width = it }, stringResource(R.string.fabric_width), stringResource(R.string.unit_cm), "field-width", onDone = { if (canSave) save() })
+    }
+}
+
+/** "€24.90 · Stoffkiste · 3 Mar 2026", where bought only if set (SPEC 4.4). */
+@Composable
+private fun boughtLine(cents: Long, shop: String, date: LocalDate, currency: Currency): String =
+    listOfNotNull(formatMoney(cents, currency, currentLocale), shop.trim().ifBlank { null }, date.format()).joinToString(" · ")
+
+/** "Bought": price (required), where bought, date; "Remove price" once there is one (SPEC 4.4). */
+@Composable
+private fun BoughtDialog(
+    priceCents: Long?, initialShop: String, boughtOn: LocalDate, currency: Currency,
+    onSave: (priceCents: Long, shop: String, boughtOn: LocalDate) -> Unit, onRemove: (() -> Unit)?, onDismiss: () -> Unit,
+) {
+    val separator = DecimalFormatSymbols.getInstance(currentLocale).decimalSeparator
+    var price by rememberSaveable { mutableStateOf(priceCents?.let { Money.toInput(it, separator) }.orEmpty()) }
+    var shop by rememberSaveable { mutableStateOf(initialShop) }
+    var date by rememberSaveable { mutableStateOf(boughtOn) }
+    var pickingDate by rememberSaveable { mutableStateOf(false) }
+    val cents = Money.parseCents(price)
+    if (pickingDate) {
+        DatePickDialog(date, onPick = { date = it; pickingDate = false }, onDismiss = { pickingDate = false })
+        return
+    }
+    val save = { cents?.let { onSave(it, shop.trim(), date) }; Unit }
+    FormDialog(stringResource(R.string.fabric_bought), canSave = cents != null, onSave = save, onDismiss = onDismiss, backSaves = true,
+        changed = cents != priceCents || shop != initialShop || date != boughtOn, fullScreen = true,
+    ) {
+        PriceField(price, { price = it }, currency, label = stringResource(R.string.fabric_price), autoFocus = true)
+        LabeledTextField(
+            shop, { shop = it }, stringResource(R.string.purchase_shop), fieldModifier = Modifier.testTag("field-shop"),
+            onDone = { if (cents != null) save() },
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SectionLabel(stringResource(R.string.purchase_date))
+            OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.testTag("boughtDate")) { Text(date.format()) }
+        }
+        onRemove?.let { TextButton(onClick = it, modifier = Modifier.testTag("removePrice")) { Text(stringResource(R.string.fabric_remove_price)) } }
     }
 }
 

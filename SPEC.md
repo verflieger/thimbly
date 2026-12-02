@@ -59,7 +59,7 @@ screens, fields and tabs).
   people: the name (required); pattern: name (required) and type (optional chips); machine: name and type (both
   required, the type never changes); setting: name and machine (required) and the values of the machine's type
   (optional; 2026-11-29, §5.2); purchase: name, price, category and date (all required, category and date
-  pre-filled); fabric: photo, type, colour, pattern, amount, width and name (all optional, §4.4). From "+", the new record's page opens, where the remaining fields (notes …) are added; from a project's
+  pre-filled); fabric: photo, type, colour, pattern, amount, width, price with where bought and name (all optional, §4.4). From "+", the new record's page opens, where the remaining fields (notes …) are added; from a project's
   picker the new record is linked and the project stays open; a setting created on its machine's page leaves that
   page open. Every record is edited on its page, the same way everywhere.
 - **Values on a record's page (2026-12-02):** the label with its ✎ and the value below are one tap target, so a tap
@@ -117,7 +117,8 @@ screens, fields and tabs).
   - Nothing asks "Discard changes?": a tap outside a dialog does nothing and Cancel discards. Back in a text dialog
     that edits existing text saves, like back in a form (2026-11-29, long notes got lost); back in a "New …" dialog
     discards, so nothing is created by accident. In a form ✕ discards and back saves. While a text dialog or form
-    can't be saved (an emptied name, a measurement that is not a number), back does nothing.
+    can't be saved (an emptied name, a measurement that is not a number), back does nothing; one left unchanged
+    closes (2026-12-02, an empty "Bought" form trapped back).
   - Status, timer, photos, linking or unlinking patterns, person, settings and tags, and a machine's or pattern's
     type (on its page) apply immediately. A type is picked from its fixed list in a dialog; a tap picks.
   - Every text field has its label fixed above it (as on the read-only page), never floating inside, so fields
@@ -297,12 +298,13 @@ machines. Not linked to projects. Shown as "Expenses" / "Ausgaben" since 2026-11
 "Einkäufe"); one entry is "an expense" / "eine Ausgabe", its name is asked as "What for?" / "Wofür?" and
 its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backup keep the name purchase.
 
-- A purchase has a name ("Jersey 2 m"), a price, a category, a date and notes (optional, 2026-11-28, schema 5).
+- A purchase has a name ("Jersey 2 m"), a price, a category, a date, notes (optional, 2026-11-28, schema 5) and
+  where it was bought ("Where bought" / "Wo gekauft", optional, one line, e.g. a shop or market; 2026-12-02, schema 8).
   Categories are a fixed list: Fabric, Notions, Patterns, Tools, Machines, Other.
 - "+" opens one dialog with the required fields: name, price (numbers with comma or dot, at most two decimals; the field shows
   the currency), category (chips, Fabric preselected) and date (today, a tap opens the date picker). Save is disabled
   while the name is blank or the price is not a number. Save opens the new purchase's page; tapping a purchase in the
-  list opens it too, like any Sewing room record: price, category, date and notes read-only ("Tap to add" while notes
+  list opens it too, like any Sewing room record: price, category, date, where bought and notes read-only ("Tap to add" while notes
   are empty), a tap edits one (price dialog, category choice, date picker, notes dialog), ✎ renames, the trash icon
   deletes (Undo, §6).
 - The list shows the total on top, then the purchases by year, newest first, each year with its sum. Category chips
@@ -311,22 +313,34 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   with the first purchase so a later region change doesn't relabel the amounts. Changing it changes only how amounts
   are shown, not the amounts. Prices are stored in hundredths, shown in the locale's format with up to two decimals
   (also for currencies without cents).
-- Later (ROADMAP, stash): stash items get an optional link to a purchase, so totals stay in this one table.
+- A fabric's price is an expense too (§4.4, 2026-12-02), so totals stay in this one table: one record seen from the
+  money side. Its page shows a read-only row "Fabric" with the fabric's thumbnail and label; a tap opens the fabric.
+  Deleting it leaves the fabric in the stash without a price; changing its category keeps the link.
 
 ### 4.4 Fabrics
 
 **(2026-12-02, step 1)** A stash of fabrics: what is on the shelf, how much is left, and which projects used it.
-Step 2 (ROADMAP) adds price and where bought (on a linked expense) and "which setting worked for this fabric".
+**(2026-12-02, step 2)** Price and where bought, stored on a linked expense (§4.3).
 
 - **New fabric** ("+" in the list, or "Create “…”" in a project's fabric picker, which fills in the name): a
   full-screen form (§2; 2026-12-02, taps first and typing last, so it stays quick) with an "Add photo" tile on top (a
   tap offers "Take photo" or "From gallery", the chosen photo then shows in the tile with ×), the type field ("Fabric
   type" / "Stoffart", empty until chosen), the colour swatches and the pattern chips (none chosen; a second tap
   clears), amount (m, numbers with comma or dot, at most two decimals) and width (cm, whole numbers) side by side,
-  and last the name ("Name (optional)"), showing the label of what is chosen as its placeholder. Weight,
+  a "+ Price" chip (step 2) that opens the same "Bought" form as the page (below) in place of this one, and once
+  filled shows "€24.90 · Stoffkiste · 3 Mar 2026" (a tap edits it, "Remove price" clears it), and last the name ("Name (optional)"), showing the label of what is chosen as its placeholder. Weight,
   composition and notes are added on the page. All are optional, but Save waits
   for a photo, a type or a name, so no empty tile lands in the stash; then the fabric's page opens (from a project:
-  the fabric is linked, the project stays open). The photo becomes the fabric's first photo.
+  the fabric is linked, the project stays open). The photo becomes the fabric's first photo; a price creates the
+  fabric's expense (below).
+- **Price and where bought (2026-12-02, step 2):** kept on an expense of category Fabric linked from the fabric
+  (`fabric.purchaseId`), never twice. On the page a "Bought" detail: "€24.90 · Stoffkiste · 3 Mar 2026" (where bought
+  only if set); without an expense it is the "+ Price" chip in "Add details". A tap opens one full-screen form
+  "Bought" / "Gekauft" (§2): price (required), where bought, date (today, a tap opens the date picker). Saving the
+  first time creates the expense, named like the fabric (its name, or its label without one; renaming the fabric
+  later leaves the expense's name), and links it; later saves change that expense. "Remove price" at the bottom of
+  the form (only once there is one) deletes the expense (Undo, §6); a new price within the Undo window brings that expense back, so Undo can't count it twice. The word "expense" isn't needed on the fabric
+  page. Deleting the fabric keeps its expense (the money was spent).
 - **Name optional (2026-12-02):** a stash is mostly "the blue striped jersey", recognised by its photo. Wherever a
   name would show (tile, project row, picker, page title), a fabric without one shows its **label**: type · colour ·
   pattern from what is set ("Jersey · Blue · Stripes", "Jersey"; "Plain" and "Other" are left out), or "Fabric" /
@@ -352,7 +366,7 @@ Step 2 (ROADMAP) adds price and where bought (on a linked expense) and "which se
   (§3.5) first. Below them the remaining amount large, "1.8 m left", with "of 3 m · 150 cm wide" beside it; a tap
   opens one dialog with amount and width. Without an amount, "+ Amount" leads the "Add details" chips (only the width
   shows, if known). Then the filled details read-only, a
-  tap or ✎ edits one: type, composition ("95 % cotton, 5 % elastane"), weight (g/m², whole numbers), colour (with its
+  tap or ✎ edits one: bought (above), type, composition ("95 % cotton, 5 % elastane"), weight (g/m², whole numbers), colour (with its
   swatch), pattern, storage location, notes; empty ones fold into an "Add details" chip row, like the project page (§3.2). Then
   "Used in": the projects linking it, newest activity first, each with its cover thumbnail, status and amount used
   ("Done · 1.2 m").
@@ -455,9 +469,9 @@ Exception: `deletion_log` (rowId, tableName, deletedAt), see §6.
 - `setup` (machineId, title, notes)
 - `setup_value` (setupId, key, value; unique pair)
 - `project_setup` (projectId, setupId, sortOrder; unique pair)
-- `purchase` (name, category, priceCents, boughtOn — schema 4; notes — schema 5)
+- `purchase` (name, category, priceCents, boughtOn — schema 4; notes — schema 5; shop — schema 8)
 - `fabric` (name, type?, composition, weightGsm?, widthCm?, amountCm?, colour, print, location, notes, coverPhotoId?,
-  purchaseId? — unused until step 2, §4.4; schema 7). Amounts are stored in whole centimetres and shown in metres.
+  purchaseId? — the fabric's expense, §4.4; schema 7). Amounts are stored in whole centimetres and shown in metres.
 - `project_fabric` (projectId, fabricId, sortOrder, usedCm?; unique pair — schema 7)
 
 The database file is `sewfar2.db`; the incompatible `sewfar.db` of the 1.0 prototype is deleted on start.
@@ -466,13 +480,13 @@ older app rejects a backup that holds it instead of crashing on the unknown name
 (`SchemaFreezeTest`); every change needs a new version, a migration and a migration test (`MigrationTest`).
 Version 2 adds `pattern.coverPhotoId`, version 3 `pattern.garmentType` and `project_tag`, version 4 `purchase`, version 5 `purchase.notes`, version 6 `photo.caption`,
 `project_pattern.size` and `.adjustments` (the migration copies each project's size onto its pattern links; `project.size`
-stays as it was), version 7 `fabric` and `project_fabric`.
+stays as it was), version 7 `fabric` and `project_fabric`, version 8 `purchase.shop`.
 
 ## 8. Backup
 
 ### 8.1 Format
 
-A zip with `backup.json` (`{ "format": 8, "appVersion", "exportedAt", "tables": { "<table>": [rows] }, "settings": {…} }`, read in
+A zip with `backup.json` (`{ "format": 9, "appVersion", "exportedAt", "tables": { "<table>": [rows] }, "settings": {…} }`, read in
 one transaction) and `photos/<photoId>.jpg` for every live photo. Tables hold live rows only (rows inside the Undo
 window are left out, references to them cleared) plus `deletion_log`; importing an older backup drops its deleted
 rows the same way.
@@ -487,7 +501,8 @@ keep the previous settings. Format 1 is frozen since v0.1, format 2 adds `patter
 (a format 1 backup restores without pinned pattern covers), format 3 `pattern.garmentType` and `project_tag` (older
 backups restore without types and tags), format 4 `purchase` (older backups restore without purchases), format 5 `purchase.notes` (older
 backups restore purchases without notes), format 6 `settings` (older backups keep the current settings), format 7 `photo.caption`, `project_pattern.size` and
-`.adjustments` (older backups restore with empty captions and adjustments and each project's size on its pattern links, like the migration), format 8 `fabric`, `project_fabric` and fabric photos (older backups restore without fabrics);
+`.adjustments` (older backups restore with empty captions and adjustments and each project's size on its pattern links, like the migration), format 8 `fabric`, `project_fabric` and fabric photos (older backups restore without fabrics), format 9 `purchase.shop`
+(older backups restore expenses without where bought);
 every app version reads every older format; each format has a fixture in
 `src/test/resources/backup/format<n>.zip`. Backups of the discarded 1.0 prototype (also "format 1", but other tables)
 are rejected with their own message.

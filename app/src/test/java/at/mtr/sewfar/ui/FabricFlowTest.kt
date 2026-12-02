@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.test.espresso.Espresso
 import at.mtr.sewfar.MainActivity
 import at.mtr.sewfar.SewFarApp
 import at.mtr.sewfar.domain.FabricColour
@@ -53,6 +54,13 @@ class FabricFlowTest {
         compose.onNodeWithTag("dialogText").assertTextEquals("Linen") // New fabric dialog with the name filled in
         compose.onNodeWithTag("field-amount").performTextInput("3")
         compose.onNodeWithTag("field-width").performTextInput("140")
+        // "+ Price" opens the "Bought" form in place of this one; its Save returns here (SPEC 4.4).
+        compose.onNodeWithTag("add-price").performScrollTo().performClick()
+        compose.onNodeWithTag("purchasePrice").performTextInput("12,5")
+        compose.onNodeWithTag("field-shop").performTextInput("Market")
+        compose.onNodeWithTag("dialogSave").performClick()
+        compose.onNodeWithText("Market", substring = true).performScrollTo().assertExists()
+        compose.onNodeWithTag("dialogText").assertTextEquals("Linen") // the form kept what was typed
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("Add amount used") // linked, the project stays open; linking asks for nothing
 
@@ -69,6 +77,55 @@ class FabricFlowTest {
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("amount")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("of 3 m · 140 cm wide").assertExists()
         compose.onNodeWithText("Done · 1.2 m").performScrollTo().assertExists() // Used in, with the amount
+        val purchase = runBlocking { c.purchases.observeAll().first().single() }
+        assertEquals(listOf("Linen", 1250L, "Market"), listOf(purchase.name, purchase.priceCents, purchase.shop))
+    }
+
+    /** SPEC 4.3, 4.4: price, where bought and date on the fabric's expense; the expense links back; "Remove price" with Undo. */
+    @Test
+    fun aPriceIsTheFabricsExpenseAndCanBeRemoved() {
+        runBlocking { c.fabrics.create("Jersey", amountCm = 200) }
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("FABRICS")
+        waitFor("Jersey")
+        compose.onNodeWithText("Jersey").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("add-price")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("add-price").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogSave").assertIsNotEnabled() // the price is required
+        Espresso.pressBack() // unchanged, so back closes it (SPEC 2)
+        compose.onNodeWithTag("dialogSave").assertDoesNotExist()
+        compose.onNodeWithTag("add-price").performScrollTo().performClick()
+        compose.onNodeWithTag("purchasePrice").assertIsFocused()
+        compose.onNodeWithTag("purchasePrice").performTextInput("18,50")
+        compose.onNodeWithTag("field-shop").performTextInput("Stoffkiste")
+        compose.onNodeWithTag("removePrice").assertDoesNotExist()
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("18.50 · Stoffkiste")
+        val purchase = runBlocking { c.purchases.observeAll().first().single() }
+        assertEquals(listOf("Jersey", 1850L, "Stoffkiste"), listOf(purchase.name, purchase.priceCents, purchase.shop))
+
+        compose.onNodeWithTag("edit-bought").performScrollTo().performClick()
+        compose.onNodeWithTag("removePrice").performScrollTo().performClick()
+        waitFor("Price removed")
+        compose.onNodeWithTag("add-price").performScrollTo().assertExists()
+        compose.onNodeWithText("Undo").performClick()
+        waitFor("18.50 · Stoffkiste")
+    }
+
+    @Test
+    fun aFabricsExpenseOpensTheFabric() {
+        runBlocking {
+            val id = c.fabrics.create("Linen", amountCm = 150)
+            c.fabrics.setBought(id, "Linen", 990, "Market", c.time.today())
+        }
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("PURCHASES")
+        waitFor("Linen")
+        compose.onNodeWithText("Linen").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("purchaseFabric")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("Market").performScrollTo().assertExists() // Where bought
+        compose.onNodeWithTag("purchaseFabric").performScrollTo().performClick()
+        waitFor("1.5 m left")
     }
 
     @Test

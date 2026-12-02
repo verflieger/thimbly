@@ -130,7 +130,7 @@ data class ProjectPatternEntity(
 
 /**
  * A fabric in the stash (SPEC 4.4, schema 7). Lengths in whole cm, shown in metres; the remaining amount is computed
- * from the Done projects' links, never stored. [purchaseId] is unused until step 2 (ROADMAP).
+ * from the Done projects' links, never stored. [purchaseId] is the fabric's expense: its price and where bought (SPEC 4.4).
  */
 @Entity(
     tableName = "fabric",
@@ -295,6 +295,8 @@ data class PurchaseEntity(
     val boughtOn: LocalDate,
     // Schema 5; the column default fills rows from older backups and the migration.
     @ColumnInfo(defaultValue = "") val notes: String = "",
+    // Schema 8: where it was bought (SPEC 4.3).
+    @ColumnInfo(defaultValue = "") val shop: String = "",
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long? = null,

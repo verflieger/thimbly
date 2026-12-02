@@ -110,6 +110,53 @@ class FabricRepositoryTest {
         assertNull(fabric(jersey).fabric.purchaseId)
     }
 
+    /** SPEC 4.4: the first price creates the fabric's expense, later ones change it; removing it is a deletion with Undo. */
+    @Test
+    fun aPriceLivesOnTheFabricsExpense() = runTest {
+        val jersey = t.fabrics.create("Jersey")
+        t.fabrics.setBought(jersey, "Jersey", 1850, " Stoffkiste ", LocalDate.of(2026, 12, 1))
+        val id = fabric(jersey).fabric.purchaseId!!
+        val first = t.purchases.observe(id).first()!!
+        assertEquals(listOf("Jersey", PurchaseCategory.FABRIC, 1850L, "Stoffkiste"), listOf(first.name, first.category, first.priceCents, first.shop))
+        t.fabrics.setBought(jersey, "Other name", 2000, "", LocalDate.of(2026, 12, 2))
+        assertEquals(id, fabric(jersey).fabric.purchaseId)
+        val second = t.purchases.observeAll().first().single()
+        assertEquals(listOf("Jersey", 2000L, "", LocalDate.of(2026, 12, 2)), listOf(second.name, second.priceCents, second.shop, second.boughtOn))
+        assertEquals(jersey, t.fabrics.observeByPurchase(id).first()!!.fabric.id)
+        val token = t.purchases.delete(id)!!
+        assertNull(t.purchases.observe(id).first())
+        t.deleter.undo(token)
+        assertEquals(2000L, t.purchases.observe(id).first()!!.priceCents)
+        // Deleting the fabric keeps the money spent.
+        t.fabrics.delete(jersey)
+        assertEquals(1, t.purchases.observeAll().first().size)
+        assertNull(t.fabrics.observeByPurchase(id).first())
+    }
+
+    /** SPEC 4.4: a new price within the Undo window of "Remove price" revives the expense; Undo then adds no second one. */
+    @Test
+    fun aNewPriceAfterRemovingRevivesTheExpense() = runTest {
+        val jersey = t.fabrics.create("Jersey")
+        t.fabrics.setBought(jersey, "Jersey", 1850, "", LocalDate.of(2026, 12, 1))
+        val id = fabric(jersey).fabric.purchaseId!!
+        val token = t.purchases.delete(id)!!
+        t.fabrics.setBought(jersey, "Jersey", 900, "", LocalDate.of(2026, 12, 2))
+        t.deleter.undo(token)
+        val live = t.purchases.observeAll().first()
+        assertEquals(listOf(id to 900L), live.map { it.id to it.priceCents })
+        assertEquals(id, fabric(jersey).fabric.purchaseId)
+    }
+
+    /** SPEC 4.4: a price in "New fabric" creates the expense, dated today; none creates nothing. */
+    @Test
+    fun newFabricWithAPriceCreatesItsExpense() = runTest {
+        val jersey = t.fabrics.create(NewFabric(priceCents = 1250, expenseName = "Jersey · Blue"))
+        t.fabrics.create(NewFabric(name = "No price"))
+        val purchase = t.purchases.observeAll().first().single()
+        assertEquals(listOf("Jersey · Blue", 1250L, t.time.today()), listOf(purchase.name, purchase.priceCents, purchase.boughtOn))
+        assertEquals(purchase.id, fabric(jersey).fabric.purchaseId)
+    }
+
     /** SPEC 3.2: the dropped fabric notes move to the end of the notes once; running it again changes nothing. */
     @Test
     fun fabricNotesFoldIntoTheNotesOnce() = runTest {

@@ -404,6 +404,10 @@ interface PurchaseDao {
     @Query("SELECT * FROM purchase WHERE id = :id AND deletedAt IS NULL")
     fun observeOne(id: String): Flow<PurchaseEntity?>
 
+    /** Also inside the Undo window, so a fabric's new price revives its deleted expense (SPEC 4.4). */
+    @Query("SELECT * FROM purchase WHERE id = :id")
+    suspend fun getIncludingDeleted(id: String): PurchaseEntity?
+
     /** Newest first (SPEC 4.3). */
     @Query("SELECT * FROM purchase WHERE deletedAt IS NULL ORDER BY boughtOn DESC, createdAt DESC")
     fun observeAll(): Flow<List<PurchaseEntity>>
@@ -419,6 +423,10 @@ interface FabricDao {
 
     @Query("SELECT f.*, $UsedDoneCm FROM fabric f WHERE f.id = :id AND f.deletedAt IS NULL")
     fun observeOne(id: String): Flow<FabricWithUse?>
+
+    /** The fabric whose price is expense [purchaseId] (SPEC 4.3). */
+    @Query("SELECT f.*, $UsedDoneCm FROM fabric f WHERE f.purchaseId = :purchaseId AND f.deletedAt IS NULL LIMIT 1")
+    fun observeByPurchase(purchaseId: String): Flow<FabricWithUse?>
 
     /** Newest first (SPEC 4.4). */
     @Query("SELECT f.*, $UsedDoneCm FROM fabric f WHERE f.deletedAt IS NULL ORDER BY f.createdAt DESC")

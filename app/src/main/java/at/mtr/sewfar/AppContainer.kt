@@ -114,11 +114,17 @@ class AppContainer(private val context: Context) {
         File(dir, "${Ids.random()}.jpg").also { ImageProcessor.process(open, it, ImageProcessor.FineEdge) }.path
     }
 
+    /** Stores the phone's currency on the first expense, so a later region change doesn't relabel the amounts (SPEC 4.3). */
+    suspend fun pinCurrency() {
+        if (settings.currency.first() == null) settings.setCurrency(at.mtr.sewfar.ui.common.currencyOf(null).currencyCode)
+    }
+
     /**
      * Creates a fabric with its staged photo (SPEC 4.4), linked to [projectId] when created from a project's picker;
      * returns its ID. A photo that can't be stored leaves the fabric without one.
      */
     suspend fun createFabric(fabric: NewFabric, photoPath: String?, projectId: String? = null): String = runInApp {
+        if (fabric.priceCents != null) pinCurrency()
         val id = if (projectId != null) projectPage.createFabric(projectId, fabric) else fabrics.create(fabric)
         photoPath?.let(::File)?.let { file ->
             runCatching { photos.add(PhotoOwner.FABRIC, id) { file.inputStream() } }.onFailure { Log.w("SewFar", "Fabric photo not stored", it) }

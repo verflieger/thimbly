@@ -1,5 +1,15 @@
 package at.mtr.sewfar.ui.library
 
+import androidx.compose.ui.graphics.Color
+import androidx.compose.material3.ListItemDefaults
+import at.mtr.sewfar.ui.photos.CoverThumbnail
+import at.mtr.sewfar.data.fabricCovers
+import at.mtr.sewfar.domain.PhotoOwner
+import at.mtr.sewfar.data.db.FabricEntity
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.ExperimentalCoroutinesApi
 import at.mtr.sewfar.domain.SearchText
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -178,9 +188,12 @@ fun NewPurchaseDialog(
 
 /** The price input: comma or dot, at most two decimals, the currency as suffix (SPEC 4.3). */
 @Composable
-private fun PriceField(price: String, onChange: (String) -> Unit, currency: Currency, focus: FocusRequester? = null, onDone: (() -> Unit)? = null) {
+internal fun PriceField(
+    price: String, onChange: (String) -> Unit, currency: Currency, focus: FocusRequester? = null, onDone: (() -> Unit)? = null,
+    label: String = stringResource(R.string.purchase_price), autoFocus: Boolean = false,
+) {
     LabeledTextField(
-        price, onChange, stringResource(R.string.purchase_price), onDone = onDone,
+        price, onChange, label, onDone = onDone, autoFocus = autoFocus,
         fieldModifier = (focus?.let { Modifier.focusRequester(it) } ?: Modifier).testTag("purchasePrice"),
         suffix = currency.getSymbol(currentLocale),
         isError = price.isNotBlank() && Money.parseCents(price) == null,
@@ -196,14 +209,25 @@ class PurchaseViewModel(container: AppContainer, private val id: String) : Recor
     override val projectsFlow = emptyFlow<List<ProjectRef>>()
     val currency: StateFlow<String?> = container.settings.currency.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
+    /** The fabric whose price this is, with its cover (SPEC 4.3). */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val fabric: StateFlow<Pair<FabricEntity, String?>?> = container.fabrics.observeByPurchase(id).flatMapLatest { f ->
+        if (f == null) flowOf(null)
+        else container.photos.observe(PhotoOwner.FABRIC, f.fabric.id).map { ps -> f.fabric to fabricCovers(listOf(f), ps)[f.fabric.id] }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     override suspend fun delete() = container.runInApp { repo.delete(id) }
 
     fun change(change: (PurchaseEntity) -> PurchaseEntity) = write { repo.edit(id, change) }
 }
 
-/** A purchase's page: price, category, date and notes read-only, each edited by a tap; ✎ renames, the trash icon deletes. */
+/**
+ * A purchase's page: price, category, date, where bought and notes read-only, each edited by a tap; ✎ renames, the
+ * trash icon deletes. A fabric's price links back to the fabric (SPEC 4.3).
+ */
 @Composable
-fun PurchaseScreen(viewModel: PurchaseViewModel, onBack: () -> Unit) {
+fun PurchaseScreen(viewModel: PurchaseViewModel, onBack: () -> Unit, onOpenFabric: (String) -> Unit) {
+    val fabric by viewModel.fabric.collectAsStateWithLifecycle()
     val currencyCode by viewModel.currency.collectAsStateWithLifecycle()
     val currency = currencyOf(currencyCode)
     val locale = currentLocale
@@ -224,7 +248,19 @@ fun PurchaseScreen(viewModel: PurchaseViewModel, onBack: () -> Unit) {
             PurchaseCategory.entries, { it.label },
         ) { category -> viewModel.change { it.copy(category = category) } }
         EditableValue(stringResource(R.string.purchase_date), "date", purchase.boughtOn.format()) { editing = "date" }
+        EditableText(stringResource(R.string.purchase_shop), purchase.shop, "shop", singleLine = true) { shop -> viewModel.change { it.copy(shop = shop.trim()) } }
         EditableText(stringResource(R.string.purchase_notes), purchase.notes, "notes") { notes -> viewModel.change { it.copy(notes = notes) } }
+        fabric?.let { (f, cover) ->
+            Column {
+                SectionLabel(stringResource(R.string.project_fabrics))
+                ListItem(
+                    leadingContent = { CoverThumbnail(cover, LibraryTab.FABRICS.icon, 48.dp) },
+                    headlineContent = { Text(fabricLabel(f)) },
+                    colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                    modifier = Modifier.clickable { onOpenFabric(f.id) }.testTag("purchaseFabric"),
+                )
+            }
+        }
         when (editing) {
             "price" -> PriceDialog(purchase.priceCents, currency, onSave = { cents -> editing = null; viewModel.change { it.copy(priceCents = cents) } }, onDismiss = { editing = null })
             "date" -> DatePickDialog(purchase.boughtOn, onPick = { date -> editing = null; viewModel.change { it.copy(boughtOn = date) } }, onDismiss = { editing = null })

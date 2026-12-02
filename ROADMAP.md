@@ -13,14 +13,7 @@ guiding rule).
 
 ## Next, in order
 
-1. **Fabric stash, step 2** (decided 2026-12-01; step 1, the stash itself, shipped 2026-12-02, SPEC 4.4):
-   - Where bought and price on the fabric page ("Add details"), stored on a linked purchase (`fabric.purchaseId`
-     exists since schema 7).
-   - Purchases: "Add to stash" on a purchase pre-fills a fabric; a fabric with a price creates its purchase, so
-     totals stay in one table.
-   - "Which setting worked for this fabric?" is derived from projects that link both a fabric and machine settings;
-     no link table between settings and fabrics.
-2. **Sew again** (builds on what only Thimbly records: settings, size and measurements per project). A Done
+1. **Sew again** (builds on what only Thimbly records: settings, size and measurements per project). A Done
    project's page offers "Sew again": asks for the name (pre-filled), creates a Planned project with the same
    patterns (with their size and adjustments), size, fabric text, person, machine settings and labels (not photos,
    time or notes) and opens it.
@@ -33,6 +26,8 @@ guiding rule).
 
 ## Ideas, unordered
 
+- "Add to stash" on an expense: pre-fills a "New fabric" from it and links them (left out of stash step 2 on
+  2026-12-02: fabric is entered fabric-first, and a price on the fabric creates its expense).
 - Costs per project.
 - Status Abandoned and maybe On hold (both left out of the captions release on 2026-12-01; On hold
   is probably not needed, since In progress is sorted by last activity). UI expert's design:
@@ -66,6 +61,8 @@ guiding rule).
 
 - Keeping camera originals or "Fine photos" by default; 2048 px is enough for garment photos (2026-11-28).
 - Notions as stash items (2026-12-01).
+- "Which setting worked for this fabric?" (2026-12-02): with several fabrics and settings per project it can't be
+  derived cleanly, a clean link costs a choice per setting, and setting names already say the fabric ("Jersey hem").
 - Subtracting the used fabric amount when a project is finished (2026-12-01; computed instead).
 
 ## Distribution

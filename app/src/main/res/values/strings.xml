@@ -242,6 +242,11 @@
     <string name="purchase_price">Amount</string>
     <string name="purchase_category">Category</string>
     <string name="purchase_notes">Notes</string>
+    <string name="purchase_shop">Where bought</string>
+    <string name="fabric_bought">Bought</string>
+    <string name="fabric_price">Price</string>
+    <string name="fabric_remove_price">Remove price</string>
+    <string name="fabric_price_removed">Price removed</string>
     <string name="purchase_date">Date</string>
     <string name="purchases_total">Total</string>
     <string name="purchases_empty">No expenses yet. Note what you spend on sewing to see what your hobby costs.</string>

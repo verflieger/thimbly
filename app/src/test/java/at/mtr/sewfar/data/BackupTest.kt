@@ -316,6 +316,15 @@ class BackupTest {
         assertEquals(listOf("", "Fixture notes"), listOf(project.fabric, project.notes))
     }
 
+    /** Format 9 adds where an expense was bought (SPEC 8.1); the fixture's fabric keeps its expense. */
+    @Test
+    fun formatNineFixtureKeepsTheShop() = runTest {
+        backup.import(backup.prepareImport(javaClass.classLoader!!.getResourceAsStream("backup/format9.zip")!!))
+        val purchase = t.purchases.observeAll().first().single()
+        assertEquals("Fixture shop", purchase.shop)
+        assertEquals(purchase.id, t.fabrics.observeAll().first().single().fabric.purchaseId)
+    }
+
     /** SPEC 8.1: a backup older than format 7 restores like the schema 6 migration: the project's size on its patterns. */
     @Test
     fun olderBackupsCopyTheProjectSizeOntoItsPatterns() = runTest {

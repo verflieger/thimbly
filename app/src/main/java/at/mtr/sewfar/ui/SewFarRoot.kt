@@ -306,7 +306,10 @@ fun SewFarRoot(container: AppContainer) {
                 }
                 composable<PurchaseRoute> { entry ->
                     val route = entry.toRoute<PurchaseRoute>()
-                    PurchaseScreen(viewModel = viewModel { PurchaseViewModel(container, route.id) }, onBack = { nav.popFrom(entry) })
+                    PurchaseScreen(
+                        viewModel = viewModel { PurchaseViewModel(container, route.id) }, onBack = { nav.popFrom(entry) },
+                        onOpenFabric = { nav.navigate(FabricRoute(it)) },
+                    )
                 }
                 composable<SetupRoute> { entry ->
                     val route = entry.toRoute<SetupRoute>()

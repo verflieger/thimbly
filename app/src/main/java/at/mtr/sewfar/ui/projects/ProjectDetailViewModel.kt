@@ -50,6 +50,9 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
     val state: StateFlow<ProjectDetailState> = container.projectPage.state(id)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProjectDetailState())
 
+    /** For a price in "New fabric" (SPEC 4.4); null = the phone's. */
+    val currency: StateFlow<String?> = container.settings.currency.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
     val choices: StateFlow<Choices> = combine(
         combine(container.persons.observeAll(), container.patterns.observeAll()) { p, pt -> p to pt },
         container.machines.observeSetups(), container.machines.observeAll(), container.photos.observeAllOfType(PhotoOwner.PATTERN),

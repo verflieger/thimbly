@@ -519,11 +519,13 @@ fun FormDialog(
     onDismiss: () -> Unit,
     /** Back saves (while [canSave]), for dialogs that edit an existing record (SPEC 2); "New …" dialogs discard. */
     backSaves: Boolean = false,
+    /** False while nothing was changed: then back closes even if the form can't be saved (SPEC 2). */
+    changed: Boolean = true,
     /** Full screen with ✕ and Save on top: creating or editing a record's several fields (SPEC 2). */
     fullScreen: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val onBack = { if (!backSaves) onDismiss() else if (canSave) onSave() }
+    val onBack = { if (!backSaves || !changed) onDismiss() else if (canSave) onSave() }
     val saveButton = @Composable {
         TextButton(onClick = onSave, enabled = canSave, modifier = Modifier.testTag("dialogSave")) { Text(stringResource(R.string.action_save)) }
     }

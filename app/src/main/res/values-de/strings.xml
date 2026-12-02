@@ -240,6 +240,11 @@
     <string name="purchase_price">Betrag</string>
     <string name="purchase_category">Kategorie</string>
     <string name="purchase_notes">Notizen</string>
+    <string name="purchase_shop">Wo gekauft</string>
+    <string name="fabric_bought">Gekauft</string>
+    <string name="fabric_price">Preis</string>
+    <string name="fabric_remove_price">Preis entfernen</string>
+    <string name="fabric_price_removed">Preis entfernt</string>
     <string name="purchase_date">Datum</string>
     <string name="purchases_total">Gesamt</string>
     <string name="purchases_empty">Noch keine Ausgaben. Notiere, was du fürs Nähen ausgibst, um zu sehen, was dein Hobby kostet.</string>

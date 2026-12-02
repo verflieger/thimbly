@@ -122,8 +122,7 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
 
     suspend fun createPurchase(name: String, category: PurchaseCategory, priceCents: Long, boughtOn: LocalDate): String =
         container.runInApp {
-            // Store the default on first use, so a later region change doesn't relabel the amounts (SPEC 4.3).
-            if (container.settings.currency.first() == null) container.settings.setCurrency(currencyOf(null).currencyCode)
+            container.pinCurrency()
             container.purchases.create(name, category, priceCents, boughtOn)
         }
 
@@ -286,7 +285,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
     }
     if (creatingFabric) {
         NewFabricDialog(
-            stage = viewModel::stagePhoto,
+            currency = currency, today = viewModel.today(), stage = viewModel::stagePhoto,
             onSave = { fabric, photo ->
                 creatingFabric = false
                 scope.launch {

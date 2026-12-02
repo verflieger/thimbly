@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui.projects
 
+import at.mtr.sewfar.ui.common.currencyOf
 import at.mtr.sewfar.data.NewFabric
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -463,7 +464,7 @@ fun ProjectDetailScreen(
     }
     newFabricName?.let { name ->
         NewFabricDialog(
-            initialName = name, stage = viewModel::stagePhoto,
+            initialName = name, currency = currencyOf(viewModel.currency.collectAsStateWithLifecycle().value), today = LocalDate.now(), stage = viewModel::stagePhoto,
             onSave = { fabric, photo -> viewModel.createFabric(fabric, photo); newFabricName = null },
             onDismiss = { newFabricName = null },
         )
