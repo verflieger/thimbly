@@ -50,6 +50,9 @@ import at.mtr.sewfar.R
 import at.mtr.sewfar.data.db.ProjectRef
 import at.mtr.sewfar.ui.common.EditableChoice
 import at.mtr.sewfar.ui.common.EditableText
+import at.mtr.sewfar.ui.common.AddDetails
+import at.mtr.sewfar.ui.common.TextDetail
+import at.mtr.sewfar.ui.common.TextDialog
 import at.mtr.sewfar.ui.common.EditableValue
 import at.mtr.sewfar.ui.common.currencyOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -142,14 +145,15 @@ fun PurchaseList(purchases: List<PurchaseEntity>, currency: Currency, padding: P
 }
 
 /**
- * Adds a purchase with its required fields in one dialog (SPEC 2, 4.3). Save is disabled while the name is blank or the
- * price is not a number. Notes and editing are on the purchase's page ([PurchaseScreen]), which opens after Save.
+ * Adds a purchase with its required fields in one dialog (SPEC 2, 4.3), where bought and notes under "Add details" as
+ * on its page ([PurchaseScreen], which opens after Save). Save is disabled while the name is blank or the price is not
+ * a number.
  */
 @Composable
 fun NewPurchaseDialog(
     currency: Currency,
     today: LocalDate,
-    onSave: (name: String, category: PurchaseCategory, priceCents: Long, boughtOn: LocalDate) -> Unit,
+    onSave: (name: String, category: PurchaseCategory, priceCents: Long, boughtOn: LocalDate, shop: String, notes: String) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf("") }
@@ -157,6 +161,9 @@ fun NewPurchaseDialog(
     var category by rememberSaveable { mutableStateOf(PurchaseCategory.FABRIC) }
     var date by rememberSaveable { mutableStateOf(today) }
     var pickingDate by rememberSaveable { mutableStateOf(false) }
+    var shop by rememberSaveable { mutableStateOf("") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) } // "shop" or "notes", in place of the form
     val focus = remember { FocusRequester() }
     val cents = Money.parseCents(price)
     // Before the early return, so coming back from the date picker doesn't run it again.
@@ -165,10 +172,18 @@ fun NewPurchaseDialog(
         DatePickDialog(date, onPick = { date = it; pickingDate = false }, onDismiss = { pickingDate = false })
         return
     }
+    val shopLabel = stringResource(R.string.purchase_shop)
+    val notesLabel = stringResource(R.string.purchase_notes)
+    when (editing) {
+        "shop" -> return TextDialog(shopLabel, shopLabel, initial = shop, required = false, onSave = { shop = it; editing = null }, onDismiss = { editing = null })
+        "notes" -> return TextDialog(
+            notesLabel, notesLabel, initial = notes, singleLine = false, required = false, onSave = { notes = it; editing = null }, onDismiss = { editing = null },
+        )
+    }
     FormDialog(
         title = stringResource(R.string.purchase_new),
         canSave = name.isNotBlank() && cents != null,
-        onSave = { cents?.let { onSave(name.trim(), category, it, date) } },
+        onSave = { cents?.let { onSave(name.trim(), category, it, date, shop, notes) } },
         onDismiss = onDismiss,
         fullScreen = true,
     ) {
@@ -183,6 +198,10 @@ fun NewPurchaseDialog(
             SectionLabel(stringResource(R.string.purchase_date))
             OutlinedButton(onClick = { pickingDate = true }) { Text(date.format()) }
         }
+        val adds = mutableListOf<@Composable () -> Unit>()
+        TextDetail(shopLabel, shop, "shop", adds) { editing = "shop" }
+        TextDetail(notesLabel, notes, "notes", adds) { editing = "notes" }
+        AddDetails(adds)
     }
 }
 
@@ -243,13 +262,15 @@ fun PurchaseScreen(viewModel: PurchaseViewModel, onBack: () -> Unit, onOpenFabri
         onRename = { name -> viewModel.change { it.copy(name = name) } },
     ) { purchase, _ ->
         EditableValue(stringResource(R.string.purchase_price), "price", formatMoney(purchase.priceCents, currency, locale)) { editing = "price" }
+        val adds = mutableListOf<@Composable () -> Unit>()
         EditableChoice(
             stringResource(R.string.purchase_category), purchase.category, "category", stringResource(R.string.purchase_category),
-            PurchaseCategory.entries, { it.label },
+            PurchaseCategory.entries, { it.label }, adds,
         ) { category -> viewModel.change { it.copy(category = category) } }
         EditableValue(stringResource(R.string.purchase_date), "date", purchase.boughtOn.format()) { editing = "date" }
-        EditableText(stringResource(R.string.purchase_shop), purchase.shop, "shop", singleLine = true) { shop -> viewModel.change { it.copy(shop = shop.trim()) } }
-        EditableText(stringResource(R.string.purchase_notes), purchase.notes, "notes") { notes -> viewModel.change { it.copy(notes = notes) } }
+        EditableText(stringResource(R.string.purchase_shop), purchase.shop, "shop", adds, singleLine = true) { shop -> viewModel.change { it.copy(shop = shop.trim()) } }
+        EditableText(stringResource(R.string.purchase_notes), purchase.notes, "notes", adds) { notes -> viewModel.change { it.copy(notes = notes) } }
+        AddDetails(adds)
         fabric?.let { (f, cover) ->
             Column {
                 SectionLabel(stringResource(R.string.project_fabrics))

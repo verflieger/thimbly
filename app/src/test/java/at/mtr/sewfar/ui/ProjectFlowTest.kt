@@ -177,7 +177,7 @@ class ProjectFlowTest {
         compose.onNodeWithTag("type-BAG").performClick()
         compose.onNodeWithTag("type-BAG").performClick()
         compose.onNodeWithTag("dialogSave").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("edit-garmentType").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("add-garmentType").fetchSemanticsNodes().isNotEmpty() }
         back()
         waitFor("No type (1)")
         // On the page too, a tap on the ticked type clears it (SPEC 2).
@@ -209,7 +209,7 @@ class ProjectFlowTest {
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("Size 38 fits")
         compose.onNodeWithTag("dialogSave").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("edit-garmentType").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("add-garmentType").fetchSemanticsNodes().isNotEmpty() }
         waitFor("Lotte")
         listOf("Fadenkäfer", "fadenkaefer.de/lotte", "Size 38 fits").forEach { compose.onNodeWithText(it).assertExists() }
     }
@@ -335,13 +335,14 @@ class ProjectFlowTest {
         compose.onNodeWithTag("dialogText").performTextInput("Raglan")
         compose.onNodeWithTag("dialogSave").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Raglan")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("edit-designer").performClick()
+        // Empty texts are chips in "Add details" (SPEC 2).
+        compose.onNodeWithTag("add-designer").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Studio X")
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("Studio X")
         // SPEC 4.1: the link is kept as typed; ↗ shows only once there is one.
         compose.onAllNodesWithTag("openLink").assertCountEquals(0)
-        compose.onNodeWithTag("edit-link").performScrollTo().performClick()
+        compose.onNodeWithTag("add-link").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("studio-x.de/raglan")
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("studio-x.de/raglan")

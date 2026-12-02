@@ -57,13 +57,21 @@ screens, fields and tabs).
 - **Creating (one rule since 2026-11-28):** "+" (and "Create “…”" in a picker) opens one "New …" dialog with the
   record's most important fields (several fields: full screen, §2 Editing); only some of them are required, and Save waits for those. Today: projects and
   people: the name (required); pattern: photo, name (required), type (optional chips) and designer, then link and notes under "Add details" (2026-12-02); machine: name and type (both
-  required, the type never changes); setting: name and machine (required) and the values of the machine's type
-  (optional; 2026-11-29, §5.2); purchase: name, price, category and date (all required, category and date
-  pre-filled); fabric: photo, type, colour, pattern, amount, width, price with where bought and name (all optional, §4.4). From "+", the new record's page opens, where the remaining fields (notes …) are added; from a project's
+  required, the type never changes), notes under "Add details" (not in a machine created inside "New setting", which
+  gets its notes on its page); setting: name and machine (required) and the values of the machine's type
+  (optional; 2026-11-29, §5.2), notes under "Add details"; purchase: name, price, category and date (all required,
+  category and date pre-filled), where bought and notes under "Add details"; fabric: photo, type, colour, pattern,
+  amount, width and name (all optional, §4.4), price, composition, weight, location and notes under "Add details"
+  (2026-12-02: "Add details" in every "New …" form with more than a name). From "+", the new record's page opens; from a project's
   picker the new record is linked and the project stays open; a setting created on its machine's page leaves that
   page open. Every record is edited on its page, the same way everywhere.
 - **Values on a record's page (2026-12-02):** the label with its ✎ and the value below are one tap target, so a tap
-  anywhere on it edits it (not only on the text or ✎).
+  anywhere on it edits it (not only on the text or ✎). **Every page shows only what is filled (2026-12-02; before,
+  only projects and fabrics did, other pages showed "Tap to add" under each empty field):** its empty optional
+  fields are chips in one "Add details" row below the filled ones (a tap opens the field's dialog; once filled it
+  becomes a row), the same row as in its "New …" form. A pattern's photos come first, as on a fabric and in "New
+  pattern". Required values (an expense's price, category, date; a machine's type) and groups with their own empty
+  text (a person's measurements, a setting's values) always show.
 - **Empty states say what a record is good for (2026-11-29),** so new users learn what Thimbly remembers. An empty
   list (and "Nothing found.") shows its text centred under a large icon: the type's icon from the Sewing room overview,
   a garment on home, a crossed-out magnifier for no match (2026-12-02).
@@ -284,7 +292,7 @@ projects (with Undo).
 2026-11-28, so older patterns typed that way may be other tops), trousers, jacket (also coats), bag (also
 accessories), other; who it is for comes from the person. Optional: the "New pattern" dialog (from "+" and
 from a project's "Create “…”") shows the type chips under the name, none preselected, a second tap deselects
-(2026-11-28); without one the page shows "Tap to add". Shown read-only, a tap or ✎ opens the choice dialog
+(2026-11-28); without one it is a chip in the page's "Add details". Shown read-only, a tap or ✎ opens the choice dialog
 "What is it?"; it can be changed any time, and a tap on the ticked type clears it (2026-12-02). The Sewing room's pattern list is grouped by
 type like the home list by status ("Dress (3)", not collapsible) once any pattern has a type; patterns without one come
 last under "No type". A project shows it in its pattern chip.
@@ -322,8 +330,8 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
 - "+" opens one dialog with the required fields: name, price (numbers with comma or dot, at most two decimals; the field shows
   the currency), category (chips, Fabric preselected) and date (today, a tap opens the date picker). Save is disabled
   while the name is blank or the price is not a number. Save opens the new purchase's page; tapping a purchase in the
-  list opens it too, like any Sewing room record: price, category, date, where bought and notes read-only ("Tap to add" while notes
-  are empty), a tap edits one (price dialog, category choice, date picker, notes dialog), ✎ renames, the trash icon
+  list opens it too, like any Sewing room record: price, category, date, where bought and notes read-only (where bought and notes
+  under "Add details" while empty), a tap edits one (price dialog, category choice, date picker, notes dialog), ✎ renames, the trash icon
   deletes (Undo, §6).
 - The list shows the total on top, then the purchases by year, newest first, each year with its sum. Category chips
   above the list filter the list and all sums (a tap picks one category, a second tap shows all again).
@@ -345,9 +353,9 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   tap offers "Take photo" or "From gallery", the chosen photo then shows in the tile with ×), the type field ("Fabric
   type" / "Stoffart", empty until chosen), the colour swatches and the pattern chips (none chosen; a second tap
   clears), amount (m, numbers with comma or dot, at most two decimals) and width (cm, whole numbers) side by side,
-  a "+ Price" chip (step 2) that opens the same "Bought" form as the page (below) in place of this one, and once
-  filled shows "€24.90 · Stoffkiste · 3 Mar 2026" (a tap edits it, "Remove price" clears it), and last the name ("Name (optional)"), showing the label of what is chosen as its placeholder. Weight,
-  composition and notes are added on the page. All are optional, but Save waits
+  a "+ Price" chip (step 2, in "Add details") that opens the same "Bought" form as the page (below) in place of this one, and once
+  filled shows "€24.90 · Stoffkiste · 3 Mar 2026" (a tap edits it, "Remove price" clears it), then the name ("Name (optional)"), showing the label of what is chosen as its placeholder, and last
+  "Add details" with composition, weight, location and notes (2026-12-02; before, they were added on the page). All are optional, but Save waits
   for a photo, a type or a name, so no empty tile lands in the stash; then the fabric's page opens (from a project:
   the fabric is linked, the project stays open). The photo becomes the fabric's first photo; a price creates the
   fabric's expense (below).
@@ -413,7 +421,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
 
 Name, type (sewing machine, overlocker, coverstitch, embroidery, other; chosen with chips in the "New machine" dialog
 next to the name, none preselected, Save is disabled until one is picked; shown read-only after: a machine never
-changes kind), notes, and the
+changes kind), notes ("New machine" offers them under "Add details", §2), and the
 list of its settings with "+ New setting" (opens the "New setting" dialog for this machine, §5.2; the machine page
 stays open). Deleting a machine deletes its settings and their project links (with Undo).
 
@@ -449,6 +457,7 @@ stays open). Deleting a machine deletes its settings and their project links (wi
   - Below, the fields of the chosen machine's type, two per row (none for type "other").
     Switching the machine keeps what was typed per field (fields both types have keep their value; the others come
     back when switching back); Save stores only the shown, non-blank values.
+  - Notes under "Add details" (§2, 2026-12-02); a machine created here gets its notes on its own page.
   - Save waits for the name and a machine; values are optional. ✕ and back discard everything.
   - After Save the dialog closes and you stay where you were: on a project the setting is linked; on the machine page
     it appears in its list. Later changes go through "Edit setting" (§2): the same dialog with the machine fixed and

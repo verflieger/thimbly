@@ -103,8 +103,8 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
 
     /** Creates a setup with its [values] on [machineId] (or on a new machine named [newMachineName] of [newMachineType]) and links it. */
     fun createSetup(
-        title: String, machineId: String?, newMachineName: String?, newMachineType: MachineType?, values: Map<String, String>,
-    ) = write { container.projectPage.createSetup(id, title, machineId, newMachineName, newMachineType, values) }
+        title: String, machineId: String?, newMachineName: String?, newMachineType: MachineType?, values: Map<String, String>, notes: String,
+    ) = write { container.projectPage.createSetup(id, title, machineId, newMachineName, newMachineType, values, notes) }
 
     suspend fun removeSetup(linkId: String): DeletionToken? = run { projects.removeSetup(linkId) }
 

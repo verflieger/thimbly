@@ -95,10 +95,10 @@ class ProjectPage(
      */
     suspend fun createSetup(
         id: String, title: String, machineId: String?, newMachineName: String? = null, newMachineType: MachineType? = null,
-        values: Map<String, String> = emptyMap(),
+        values: Map<String, String> = emptyMap(), notes: String = "",
     ): String = db.withTransaction {
         // One transaction: a crash never leaves an empty machine or an unlinked setting.
         val machine = machineId ?: machines.create(newMachineName.orEmpty(), requireNotNull(newMachineType) { "A new machine needs its type (SPEC 5.1)" })
-        machines.createSetup(machine, title, values).also { projects.addSetup(id, it) }
+        machines.createSetup(machine, title, values, notes).also { projects.addSetup(id, it) }
     }
 }

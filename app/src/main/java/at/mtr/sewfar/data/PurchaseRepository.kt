@@ -17,10 +17,10 @@ class PurchaseRepository(private val db: SewFarDatabase, private val deleter: So
     fun observeAll(): Flow<List<PurchaseEntity>> = dao.observeAll()
     fun observe(id: String): Flow<PurchaseEntity?> = dao.observeOne(id)
 
-    suspend fun create(name: String, category: PurchaseCategory, priceCents: Long, boughtOn: LocalDate): String {
+    suspend fun create(name: String, category: PurchaseCategory, priceCents: Long, boughtOn: LocalDate, shop: String = "", notes: String = ""): String {
         val id = Ids.random()
         val now = time.nowMillis()
-        dao.insert(PurchaseEntity(id, name.trim(), category, priceCents, boughtOn, createdAt = now, updatedAt = now))
+        dao.insert(PurchaseEntity(id, name.trim(), category, priceCents, boughtOn, notes = notes.trim(), shop = shop.trim(), createdAt = now, updatedAt = now))
         return id
     }
 

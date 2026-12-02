@@ -20,10 +20,10 @@ class MachineRepository(private val db: SewFarDatabase, private val deleter: Sof
     fun observeAll(): Flow<List<MachineEntity>> = dao.observeAll()
     fun observe(id: String): Flow<MachineEntity?> = dao.observeOne(id)
 
-    suspend fun create(name: String = "", type: MachineType = MachineType.SEWING_MACHINE): String {
+    suspend fun create(name: String = "", type: MachineType = MachineType.SEWING_MACHINE, notes: String = ""): String {
         val id = Ids.random()
         val now = time.nowMillis()
-        dao.insert(MachineEntity(id, name.trim(), type, createdAt = now, updatedAt = now))
+        dao.insert(MachineEntity(id, name.trim(), type, notes.trim(), createdAt = now, updatedAt = now))
         return id
     }
 
@@ -45,10 +45,10 @@ class MachineRepository(private val db: SewFarDatabase, private val deleter: Sof
     fun observeSetupProjects(setupId: String): Flow<List<ProjectRef>> = dao.observeProjects(setupId)
 
     /** Creates a setting with its [values] by field key (SPEC 5.2, "New setting"); blank values are left out. */
-    suspend fun createSetup(machineId: String, title: String = "", values: Map<String, String> = emptyMap()): String = db.withTransaction {
+    suspend fun createSetup(machineId: String, title: String = "", values: Map<String, String> = emptyMap(), notes: String = ""): String = db.withTransaction {
         val id = Ids.random()
         val now = time.nowMillis()
-        dao.insertSetup(SetupEntity(id, machineId, title.trim(), createdAt = now, updatedAt = now))
+        dao.insertSetup(SetupEntity(id, machineId, title.trim(), notes.trim(), createdAt = now, updatedAt = now))
         values.mapValues { it.value.trim() }.filterValues { it.isNotEmpty() }.forEach { (key, value) ->
             dao.insertValue(SetupValueEntity(Ids.random(), id, key, value, createdAt = now, updatedAt = now))
         }

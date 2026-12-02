@@ -126,21 +126,19 @@ fun EditHeader(title: String, tag: String, onEdit: () -> Unit) {
 }
 
 /**
- * A value shown read-only under its label with ✎; null shows "Tap to add". A tap or ✎ calls [onEdit] (SPEC 2).
- * [trailing] (a link's ↗) sits at the end of the value's line, which then stays one line.
+ * A filled value shown read-only under its label with ✎; a tap or ✎ calls [onEdit] (SPEC 2; empty ones are chips in
+ * [AddDetails]). [trailing] (a link's ↗) sits at the end of the value's line, which then stays one line.
  */
 @Composable
-fun EditableValue(label: String, tag: String, shown: String?, trailing: (@Composable () -> Unit)? = null, onEdit: () -> Unit) {
+fun EditableValue(label: String, tag: String, shown: String, trailing: (@Composable () -> Unit)? = null, onEdit: () -> Unit) {
     EditableRow(label, tag, onEdit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                shown ?: stringResource(R.string.tap_to_add),
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (shown == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                shown, style = MaterialTheme.typography.bodyLarge,
                 maxLines = if (trailing != null) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.weight(1f),
             )
-            if (shown != null) trailing?.invoke()
+            trailing?.invoke()
         }
     }
 }
@@ -154,14 +152,17 @@ fun EditableRow(label: String, tag: String, onEdit: () -> Unit, content: @Compos
     }
 }
 
-/** A text of a library record, shown read-only; a tap or ✎ edits it in a [TextDialog] (SPEC 2). */
+/**
+ * A text of a record's page, shown read-only; a tap or ✎ edits it in a [TextDialog] (SPEC 2). While empty it is an
+ * add chip in [adds], which [AddDetails] shows ([TextDetail] is the same for a form, whose dialogs replace it).
+ */
 @Composable
 fun EditableText(
-    label: String, value: String, tag: String, singleLine: Boolean = false,
+    label: String, value: String, tag: String, adds: MutableList<@Composable () -> Unit>, singleLine: Boolean = false,
     keyboardType: KeyboardType = KeyboardType.Text, trailing: (@Composable () -> Unit)? = null, onSave: (String) -> Unit,
 ) {
     var editing by rememberSaveable { mutableStateOf(false) }
-    EditableValue(label, tag, value.ifBlank { null }, trailing) { editing = true }
+    TextDetail(label, value, tag, adds, trailing) { editing = true }
     if (editing) {
         TextDialog(
             label, label, initial = value, singleLine = singleLine, required = false, keyboardType = keyboardType,
@@ -243,14 +244,18 @@ fun <T : Enum<T>> ChoiceDialog(
     )
 }
 
-/** A choice of a library record, shown read-only like [EditableText]; a tap or ✎ opens a [ChoiceDialog]. */
+/**
+ * A choice of a record's page, shown read-only like [EditableText]; a tap or ✎ opens a [ChoiceDialog]. While empty it
+ * is an add chip in [adds].
+ */
 @Composable
 fun <T : Enum<T>> EditableChoice(
     label: String, value: T?, tag: String, dialogTitle: String, options: List<T>, labelOf: (T) -> Int,
-    onClear: (() -> Unit)? = null, onPick: (T) -> Unit,
+    adds: MutableList<@Composable () -> Unit>, onClear: (() -> Unit)? = null, onPick: (T) -> Unit,
 ) {
     var editing by rememberSaveable { mutableStateOf(false) }
-    EditableValue(label, tag, value?.let { stringResource(labelOf(it)) }) { editing = true }
+    if (value != null) EditableValue(label, tag, stringResource(labelOf(value))) { editing = true }
+    else adds += { AddChip(label, "add-$tag") { editing = true } }
     if (editing) {
         ChoiceDialog(
             dialogTitle, options, labelOf, value, onPick = { onPick(it); editing = false }, onDismiss = { editing = false },

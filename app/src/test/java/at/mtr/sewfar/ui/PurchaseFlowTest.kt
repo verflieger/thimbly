@@ -2,6 +2,7 @@ package at.mtr.sewfar.ui
 
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -39,7 +40,7 @@ class PurchaseFlowTest {
         compose.onNodeWithTag("category-$category").performScrollTo().performClick()
         compose.onNodeWithTag("dialogSave").performClick()
         // Its page opens (SPEC 2); back to the list.
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("edit-notes").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("add-notes").fetchSemanticsNodes().isNotEmpty() }
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("total").fetchSemanticsNodes().isNotEmpty() }
     }
@@ -55,6 +56,12 @@ class PurchaseFlowTest {
         compose.onNodeWithTag("purchaseName").performTextInput("Thread")
         compose.onNodeWithTag("purchasePrice").performTextInput("1,234")
         compose.onNodeWithTag("dialogSave").assertIsNotEnabled()
+        // Where bought is in the form's "Add details", as on the page (SPEC 2); its dialog keeps what was typed.
+        compose.onNodeWithTag("add-shop").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Market hall")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("Market hall")
+        compose.onNodeWithTag("purchaseName").assertTextContains("Thread")
         compose.onNodeWithTag("dialogCancel").performClick()
 
         add("Jersey 2 m", "18,50", "FABRIC")
@@ -74,11 +81,11 @@ class PurchaseFlowTest {
         compose.onNodeWithTag("purchasePrice").performTextReplacement("30")
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("€30.00")
-        compose.onNodeWithTag("edit-shop").performScrollTo().performClick() // where bought (SPEC 4.3)
+        compose.onNodeWithTag("add-shop").performScrollTo().performClick() // where bought (SPEC 4.3)
         compose.onNodeWithTag("dialogText").performTextInput("Market hall")
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("Market hall")
-        compose.onNodeWithTag("edit-notes").performScrollTo().performClick()
+        compose.onNodeWithTag("add-notes").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("From the market")
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("From the market")

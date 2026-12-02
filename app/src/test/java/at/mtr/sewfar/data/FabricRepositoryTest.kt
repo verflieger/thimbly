@@ -110,6 +110,14 @@ class FabricRepositoryTest {
         assertNull(fabric(jersey).fabric.purchaseId)
     }
 
+    /** SPEC 4.4: "New fabric" keeps what was added under "Add details". */
+    @Test
+    fun aNewFabricKeepsItsDetails() = runTest {
+        val id = t.fabrics.create(NewFabric("Jersey", composition = " 95% cotton ", weightGsm = 180, location = "Box 3", notes = "Soft"))
+        val f = fabric(id).fabric
+        assertEquals(listOf("95% cotton", 180, "Box 3", "Soft"), listOf(f.composition, f.weightGsm, f.location, f.notes))
+    }
+
     /** SPEC 4.4: the first price creates the fabric's expense, later ones change it; removing it is a deletion with Undo. */
     @Test
     fun aPriceLivesOnTheFabricsExpense() = runTest {

@@ -123,6 +123,7 @@ import at.mtr.sewfar.ui.common.label
 import at.mtr.sewfar.ui.common.metresInput
 import at.mtr.sewfar.ui.photos.StagedPhotoField
 import at.mtr.sewfar.ui.common.AddDetails
+import at.mtr.sewfar.ui.common.TextDetail
 import at.mtr.sewfar.ui.photos.ImageSource
 import at.mtr.sewfar.ui.photos.PhotoStrip
 import java.io.File
@@ -301,8 +302,9 @@ private fun WholeField(
 private fun validOrBlank(text: String, parse: (String) -> Any?) = text.isBlank() || parse(text) != null
 
 /**
- * "New fabric" (SPEC 4.4), full screen: photo, type, colour and pattern by tap, then amount and width, the name last;
- * all optional, Save waits for a photo, a type or a name. Nothing is focused, so the keyboard waits for a tap. [stage] processes a chosen photo into the cache and returns its path, which [onSave]
+ * "New fabric" (SPEC 4.4), full screen: photo, type, colour and pattern by tap, then amount and width, the name last,
+ * then price, composition, weight, location and notes under "Add details" as on the page (their dialogs take the
+ * form's place); all optional, Save waits for a photo, a type or a name. Nothing is focused, so the keyboard waits for a tap. [stage] processes a chosen photo into the cache and returns its path, which [onSave]
  * gets (null without photo).
  */
 @Composable
@@ -324,6 +326,9 @@ fun NewFabricDialog(
     var shop by rememberSaveable { mutableStateOf("") }
     var boughtOn by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var editingBought by rememberSaveable { mutableStateOf(false) }
+    var weight by rememberSaveable { mutableStateOf<Int?>(null) }
+    var texts by rememberSaveable { mutableStateOf(mapOf<String, String>()) } // by FabricText key
+    var editing by rememberSaveable { mutableStateOf<String?>(null) } // "weight" or a FabricText key
     var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
     // Not saveable: a recreated dialog has no staging coroutine left to clear it.
     var staging by remember { mutableStateOf(false) }
@@ -341,6 +346,15 @@ fun NewFabricDialog(
         )
         return
     }
+    val editingText = FabricTexts.firstOrNull { it.key == editing }
+    if (editing == "weight") return WeightDialog(weight, onSave = { weight = it; editing = null }, onDismiss = { editing = null })
+    if (editingText != null) {
+        val textLabel = stringResource(editingText.label)
+        return TextDialog(
+            textLabel, textLabel, initial = texts[editingText.key].orEmpty(), singleLine = editingText.singleLine, required = false,
+            onSave = { texts = texts + (editingText.key to it); editing = null }, onDismiss = { editing = null },
+        )
+    }
     FormDialog(
         stringResource(R.string.fabric_new), canSave = canSave && !staging,
         onSave = {
@@ -348,6 +362,7 @@ fun NewFabricDialog(
                 NewFabric(
                     name.trim(), type, colour?.name.orEmpty(), pattern?.name.orEmpty(), Lengths.parseMetres(amount), Lengths.parseWhole(width),
                     priceCents = priceCents, shop = shop, boughtOn = boughtOn, expenseName = label,
+                    composition = texts["composition"].orEmpty(), weightGsm = weight, location = texts["location"].orEmpty(), notes = texts["notes"].orEmpty(),
                 ),
                 photoPath,
             )
@@ -368,14 +383,22 @@ fun NewFabricDialog(
             WholeField(width, { width = it }, stringResource(R.string.fabric_width), stringResource(R.string.unit_cm), "field-width", modifier = Modifier.weight(1f))
         }
         // The same "Bought" form as on the page; it creates the fabric's expense (SPEC 4.4).
+        val adds = mutableListOf<@Composable () -> Unit>()
         val cents = priceCents
-        if (cents == null) AddChip(stringResource(R.string.fabric_price), "add-price") { editingBought = true }
+        if (cents == null) adds += { AddChip(stringResource(R.string.fabric_price), "add-price") { editingBought = true } }
         else EditableValue(stringResource(R.string.fabric_bought), "bought", boughtLine(cents, shop, boughtOn ?: today, currency)) { editingBought = true }
         // The auto label as placeholder shows that a name isn't needed (SPEC 4.4).
         LabeledTextField(
             name, { name = it }, stringResource(R.string.fabric_name_optional), fieldModifier = Modifier.testTag("dialogText"),
             placeholder = fabricLabel("", type, colour?.name.orEmpty(), pattern?.name.orEmpty()).takeIf { type != null || colour != null || pattern != null },
         )
+        val composition = FabricTexts.first()
+        TextDetail(stringResource(composition.label), texts[composition.key].orEmpty(), composition.key, adds) { editing = composition.key }
+        val w = weight
+        if (w != null) EditableValue(stringResource(R.string.fabric_weight), "weight", "$w ${stringResource(R.string.unit_gsm)}") { editing = "weight" }
+        else adds += { AddChip(stringResource(R.string.fabric_weight), "add-weight") { editing = "weight" } }
+        FabricTexts.drop(1).forEach { t -> TextDetail(stringResource(t.label), texts[t.key].orEmpty(), t.key, adds) { editing = t.key } }
+        AddDetails(adds)
     }
 }
 
@@ -582,7 +605,7 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
             }
         } else adds += { Box { AddChip(stringResource(R.string.fabric_type), "add-fabricType") { typeOpen = true }; TypeMenu(typeOpen, null, viewModel) { typeOpen = false } } }
         val composition = FabricTexts.first()
-        FabricTextDetail(composition, f, viewModel, adds) { editing = it }
+        FabricTextDetail(composition, f, viewModel, adds)
         if (f.weightGsm != null) {
             EditableValue(stringResource(R.string.fabric_weight), "weight", "${f.weightGsm} ${stringResource(R.string.unit_gsm)}") { editing = "weight" }
         } else adds += { AddChip(stringResource(R.string.fabric_weight), "add-weight") { editing = "weight" } }
@@ -599,9 +622,9 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
         if (pattern != null) {
             EditableValue(stringResource(R.string.fabric_print), "pattern", stringResource(pattern.label)) { editing = "pattern" }
         } else adds += { AddChip(stringResource(R.string.fabric_print), "add-pattern") { editing = "pattern" } }
-        FabricTexts.drop(1).forEach { FabricTextDetail(it, f, viewModel, adds) { key -> editing = key } }
+        FabricTexts.drop(1).forEach { FabricTextDetail(it, f, viewModel, adds) }
         AddDetails(adds)
-        when (val key = editing) {
+        when (editing) {
             "amount" -> AmountDialog(f, locale, onSave = { a, w -> viewModel.edit { it.copy(amountCm = a, widthCm = w) }; editing = null }, onDismiss = { editing = null })
             "colour" -> ColourDialog(
                 enumOrNull(f.colour), onPick = { c -> viewModel.edit { it.copy(colour = c.name) }; editing = null },
@@ -627,10 +650,6 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
             }
             "weight" -> WeightDialog(f.weightGsm, onSave = { g -> viewModel.edit { it.copy(weightGsm = g) }; editing = null }, onDismiss = { editing = null })
             null -> Unit
-            else -> FabricTexts.firstOrNull { it.key == key }?.let { t ->
-                TextDialog(stringResource(t.label), stringResource(t.label), initial = t.value(f), singleLine = t.singleLine, required = false,
-                    onSave = { s -> viewModel.edit { t.set(it, s) }; editing = null }, onDismiss = { editing = null })
-            }
         }
     }
 }
@@ -640,13 +659,9 @@ private fun TypeMenu(open: Boolean, selected: FabricType?, viewModel: FabricView
     DropdownMenu(open, onClose) { FabricTypeItems(selected) { t -> viewModel.edit { it.copy(type = t) }; onClose() } }
 }
 
-/** A text detail: shown read-only once filled, else an add chip in "Add details" (SPEC 4.4). */
 @Composable
-private fun FabricTextDetail(t: FabricText, f: FabricEntity, viewModel: FabricViewModel, adds: MutableList<@Composable () -> Unit>, onAdd: (String) -> Unit) {
-    val v = t.value(f)
-    if (v.isNotBlank()) EditableText(stringResource(t.label), v, t.key, t.singleLine) { s -> viewModel.edit { t.set(it, s) } }
-    else adds += { AddChip(stringResource(t.label), "add-${t.key}") { onAdd(t.key) } }
-}
+private fun FabricTextDetail(t: FabricText, f: FabricEntity, viewModel: FabricViewModel, adds: MutableList<@Composable () -> Unit>) =
+    EditableText(stringResource(t.label), t.value(f), t.key, adds, t.singleLine) { s -> viewModel.edit { t.set(it, s) } }
 
 /** "1.8 m left" large, "of 3 m · 150 cm wide" beside it; only the width while no amount is known (SPEC 4.4). A tap edits both. */
 @Composable

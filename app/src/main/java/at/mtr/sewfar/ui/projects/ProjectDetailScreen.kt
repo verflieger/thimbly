@@ -377,14 +377,15 @@ fun ProjectDetailScreen(
             onNewMachine = { picking = Picking.SetupNewMachine(p.draft) },
             onSave = { title, draft, values ->
                 val pending = draft.newMachine?.takeIf { draft.machineId == null }
-                viewModel.createSetup(title, draft.machineId, pending?.first, pending?.second, values)
+                viewModel.createSetup(title, draft.machineId, pending?.first, pending?.second, values, draft.notes)
                 picking = null
             },
             onDismiss = { picking = null },
         )
         is Picking.SetupNewMachine -> NewMachineDialog(
             // The machine is created with the setting, so cancelling the setting leaves none behind (SPEC 5.2).
-            onSave = { name, type -> picking = Picking.NewSetup(p.draft.copy(machineId = null, newMachine = name to type)) },
+            withNotes = false,
+            onSave = { name, type, _ -> picking = Picking.NewSetup(p.draft.copy(machineId = null, newMachine = name to type)) },
             onDismiss = { picking = Picking.NewSetup(p.draft) },
         )
         is Picking.NewPattern -> NewPatternDialog(

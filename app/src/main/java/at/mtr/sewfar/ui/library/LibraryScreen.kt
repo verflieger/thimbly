@@ -121,16 +121,16 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
 
     fun today(): LocalDate = container.time.today()
 
-    suspend fun createPurchase(name: String, category: PurchaseCategory, priceCents: Long, boughtOn: LocalDate): String =
+    suspend fun createPurchase(name: String, category: PurchaseCategory, priceCents: Long, boughtOn: LocalDate, shop: String, notes: String): String =
         container.runInApp {
             container.pinCurrency()
-            container.purchases.create(name, category, priceCents, boughtOn)
+            container.purchases.create(name, category, priceCents, boughtOn, shop, notes)
         }
 
     suspend fun createPattern(pattern: NewPattern, photoPath: String?): String = container.createPattern(pattern, photoPath)
 
     /** A machine always gets its type picked (SPEC 5.1), so it has no default here. */
-    suspend fun createMachine(name: String, type: MachineType): String = container.runInApp { container.machines.create(name, type) }
+    suspend fun createMachine(name: String, type: MachineType, notes: String): String = container.runInApp { container.machines.create(name, type, notes) }
 
     suspend fun createPerson(name: String): String = container.runInApp { container.persons.create(name) }
 }
@@ -265,11 +265,11 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
     if (creatingPurchase) {
         NewPurchaseDialog(
             currency = currency, today = viewModel.today(),
-            onSave = { name, category, cents, date ->
+            onSave = { name, category, cents, date, shop, notes ->
                 creatingPurchase = false
                 scope.launch {
-                    val id = viewModel.createPurchase(name, category, cents, date)
-                    withContext(Dispatchers.Main) { onOpen(LibraryTab.PURCHASES, id) } // its page, for the notes (SPEC 2)
+                    val id = viewModel.createPurchase(name, category, cents, date, shop, notes)
+                    withContext(Dispatchers.Main) { onOpen(LibraryTab.PURCHASES, id) }
                 }
             },
             onDismiss = { creatingPurchase = false },
@@ -300,9 +300,9 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
     }
     if (creatingMachine) {
         NewMachineDialog(
-            onSave = { name, type ->
+            onSave = { name, type, notes ->
                 creatingMachine = false
-                scope.launch { val id = viewModel.createMachine(name, type); withContext(Dispatchers.Main) { onOpen(LibraryTab.MACHINES, id) } }
+                scope.launch { val id = viewModel.createMachine(name, type, notes); withContext(Dispatchers.Main) { onOpen(LibraryTab.MACHINES, id) } }
             },
             onDismiss = { creatingMachine = false },
         )

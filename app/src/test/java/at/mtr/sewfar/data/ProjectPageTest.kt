@@ -60,8 +60,9 @@ class ProjectPageTest {
         val project = t.projects.create("Shirt")
         val setup = t.projectPage.createSetup(
             project, "Jersey seam", machineId = null, newMachineName = "Overlock", newMachineType = MachineType.OVERLOCKER,
-            values = mapOf("differential_feed" to " 1.3 ", "threads" to " "),
+            values = mapOf("differential_feed" to " 1.3 ", "threads" to " "), notes = "Stretch a little",
         )
+        assertEquals("Stretch a little", t.machines.observeSetup(setup).first()!!.notes) // "Add details" of New setting (SPEC 5.2)
         // Values come with the setting (SPEC 5.2): trimmed, blank ones left out.
         assertEquals(mapOf("differential_feed" to "1.3"), t.machines.observeValues(setup).first().associate { it.key to it.value })
 

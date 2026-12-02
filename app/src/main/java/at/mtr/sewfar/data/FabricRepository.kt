@@ -23,6 +23,7 @@ data class NewFabric(
     val amountCm: Int? = null, val widthCm: Int? = null, val priceCents: Long? = null, val shop: String = "",
     /** Null = today. */
     val boughtOn: LocalDate? = null, val expenseName: String = "",
+    val composition: String = "", val weightGsm: Int? = null, val location: String = "", val notes: String = "",
 )
 
 /** The fabric stash (SPEC 4.4). Deleting a fabric also removes it from its projects (with Undo). */
@@ -36,19 +37,21 @@ class FabricRepository(private val db: SewFarDatabase, private val deleter: Soft
 
     /** The name is optional (SPEC 4.4): without one, the fabric is shown by type · colour · print. */
     suspend fun create(f: NewFabric): String = db.withTransaction {
-        create(f.name, f.type, f.amountCm, f.widthCm, f.colour, f.print).also { id ->
+        create(f.name, f.type, f.amountCm, f.widthCm, f.colour, f.print, f.composition, f.weightGsm, f.location, f.notes).also { id ->
             f.priceCents?.let { setBought(id, f.expenseName, it, f.shop, f.boughtOn ?: time.today()) }
         }
     }
 
     suspend fun create(
         name: String = "", type: FabricType? = null, amountCm: Int? = null, widthCm: Int? = null, colour: String = "", print: String = "",
+        composition: String = "", weightGsm: Int? = null, location: String = "", notes: String = "",
     ): String {
         val id = Ids.random()
         val now = time.nowMillis()
         dao.insert(
             FabricEntity(
                 id, name.trim(), type = type, colour = colour, print = print, amountCm = amountCm, widthCm = widthCm,
+                composition = composition.trim(), weightGsm = weightGsm, location = location.trim(), notes = notes.trim(),
                 createdAt = now, updatedAt = now,
             ),
         )

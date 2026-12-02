@@ -299,16 +299,22 @@ fun PatternScreen(
         viewModel, stringResource(R.string.pattern_deleted), onBack, onOpenProject,
         titleOf = { it.name }, nameOf = { it.name }, nameLabel = stringResource(R.string.pattern_name), onRename = viewModel::rename,
     ) { pattern, _ ->
+        // Photos first and empty fields as "Add details", in the order of "New pattern" (SPEC 2, 4.1).
+        PhotoStrip(
+            photos, viewModel::addPhotos, viewModel::deletePhoto, onOpenPhoto,
+            coverId = coverId, pinnedId = pattern.coverPhotoId, setCover = viewModel::setCover,
+        )
+        val adds = mutableListOf<@Composable () -> Unit>()
         EditableChoice(
             stringResource(R.string.type), pattern.garmentType, "garmentType", stringResource(R.string.pattern_type_question),
-            GarmentType.entries, { it.label }, onClear = { viewModel.setGarmentType(null) }, onPick = viewModel::setGarmentType,
+            GarmentType.entries, { it.label }, adds, onClear = { viewModel.setGarmentType(null) }, onPick = viewModel::setGarmentType,
         )
-        EditableText(stringResource(R.string.pattern_designer), pattern.designer, "designer", singleLine = true, onSave = viewModel::setDesigner)
+        EditableText(stringResource(R.string.pattern_designer), pattern.designer, "designer", adds, singleLine = true, onSave = viewModel::setDesigner)
         val context = LocalContext.current
         val messages = LocalMessages.current
         val noApp = stringResource(R.string.link_no_app)
         EditableText(
-            stringResource(R.string.pattern_link), pattern.url, "link", singleLine = true, keyboardType = KeyboardType.Uri,
+            stringResource(R.string.pattern_link), pattern.url, "link", adds, singleLine = true, keyboardType = KeyboardType.Uri,
             trailing = {
                 IconButton(onClick = { if (!openLink(context, pattern.url)) messages.show(noApp) }, modifier = Modifier.testTag("openLink")) {
                     Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.action_open_link))
@@ -316,11 +322,8 @@ fun PatternScreen(
             },
             onSave = viewModel::setUrl,
         )
-        EditableText(stringResource(R.string.pattern_notes), pattern.notes, "notes", onSave = viewModel::setNotes)
-        PhotoStrip(
-            photos, viewModel::addPhotos, viewModel::deletePhoto, onOpenPhoto,
-            coverId = coverId, pinnedId = pattern.coverPhotoId, setCover = viewModel::setCover,
-        )
+        EditableText(stringResource(R.string.pattern_notes), pattern.notes, "notes", adds, onSave = viewModel::setNotes)
+        AddDetails(adds)
         if (projectPhotos.isNotEmpty()) {
             ReadOnlyPhotoRow(stringResource(R.string.pattern_project_photos), projectPhotos.map { it.photoId }, onOpenProjectPhoto)
         }
@@ -394,6 +397,8 @@ fun PersonScreen(viewModel: PersonViewModel, onBack: () -> Unit, onOpenProject: 
                 )
             }
         }
-        EditableText(stringResource(R.string.person_notes), detail.person.notes, "notes", onSave = viewModel::setNotes)
+        val adds = mutableListOf<@Composable () -> Unit>()
+        EditableText(stringResource(R.string.person_notes), detail.person.notes, "notes", adds, onSave = viewModel::setNotes)
+        AddDetails(adds)
     }
 }

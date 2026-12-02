@@ -205,7 +205,6 @@
     <string name="backup_error_prototype">This backup is from an early test version and can\'t be restored.</string>
     <string name="action_save">Save</string>
     <string name="action_edit">Edit</string>
-    <string name="tap_to_add">Tap to add</string>
     <string name="action_rename">Rename</string>
     <string name="setup_values">Values</string>
     <string name="setup_no_values">No values yet. Tap ✎ to fill them in.</string>
