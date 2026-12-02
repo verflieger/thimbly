@@ -28,6 +28,7 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -350,6 +351,19 @@ class BackupTest {
         sampleData()
         val json = """{"format":1,"tables":{"project":[],"log_entry":[]}}"""
         assertRejected(BackupException.Reason.PROTOTYPE, zipOf("backup.json" to json.toByteArray()))
+    }
+
+    @Test
+    fun restoringIsSetOnlyWhileAnImportRuns() = runTest {
+        sampleData()
+        val plan = backup.prepareImport(exportBytes().inputStream())
+        val seen = mutableListOf<Boolean>()
+        backgroundScope.launch(Dispatchers.Unconfined) { backup.restoring.collect { seen += it } }
+        backup.import(plan)
+        assertEquals(listOf(false, true, false), seen)
+        // A failed import clears it too.
+        runCatching { backup.import(plan.copy(file = File(base, "missing.zip"))) }
+        assertFalse(backup.restoring.value)
     }
 
     @Test

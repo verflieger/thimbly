@@ -69,6 +69,8 @@
     <string name="backup_restore_safety_summary">Stellt die Daten von vor der letzten Wiederherstellung her</string>
     <string name="backup_saved">Sicherung gespeichert</string>
     <string name="backup_restored">Sicherung wiederhergestellt</string>
+    <string name="backup_restoring">Sicherung wird wiederhergestellt …</string>
+    <string name="backup_restoring_hint">Das kann eine Minute dauern. Lass Thimbly geöffnet.</string>
     <string name="backup_failed">Das hat nicht geklappt</string>
     <string name="backup_confirm_title">Alle Daten ersetzen?</string>
     <string name="backup_confirm_text">%1$d Projekte, %2$d Schnittmuster, %3$d Personen, %4$d Fotos und %5$d Ausgaben ersetzen deine aktuellen Daten. Die aktuellen Daten bleiben als Sicherheitskopie erhalten.</string>

@@ -71,6 +71,8 @@
     <string name="backup_restore_safety_summary">Restores the data from before the last restore</string>
     <string name="backup_saved">Backup saved</string>
     <string name="backup_restored">Backup restored</string>
+    <string name="backup_restoring">Restoring backup…</string>
+    <string name="backup_restoring_hint">This may take a minute. Keep Thimbly open.</string>
     <string name="backup_failed">That didn\'t work</string>
     <string name="backup_confirm_title">Replace all data?</string>
     <string name="backup_confirm_text">%1$d projects, %2$d patterns, %3$d people, %4$d photos and %5$d expenses will replace your current data. Your current data is kept as a safety copy.</string>

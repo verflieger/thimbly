@@ -363,7 +363,8 @@ Exception: `deletion_log` (rowId, tableName, deletedAt), see §6.
 - `purchase` (name, category, priceCents, boughtOn — schema 4; notes — schema 5)
 
 The database file is `sewfar2.db`; the incompatible `sewfar.db` of the 1.0 prototype is deleted on start.
-Enums are stored by name; never rename or remove an entry. Schema version 1 is frozen since v0.1
+Enums are stored by name; never rename or remove an entry. A new entry raises the backup format (§8.1), so an
+older app rejects a backup that holds it instead of crashing on the unknown name (2026-12-02). Schema version 1 is frozen since v0.1
 (`SchemaFreezeTest`); every change needs a new version, a migration and a migration test (`MigrationTest`).
 Version 2 adds `pattern.coverPhotoId`, version 3 `pattern.garmentType` and `project_tag`, version 4 `purchase`, version 5 `purchase.notes`, version 6 `photo.caption`,
 `project_pattern.size` and `.adjustments` (the migration copies each project's size onto its pattern links; `project.size`
@@ -401,6 +402,9 @@ are rejected with their own message.
   one transaction once the safety export, the extracted photos and the marker are forced to storage; swap the photo folders, guarded by a marker file so an interrupted swap is completed or rolled back
   on the next start. Photo rows without a file are accepted. After the tables, the backup's settings are applied
   (§8.1); the safety export holds the previous settings, so "Undo last restore" brings them back too.
+  While a restore runs, a dialog over the whole app ("Restoring backup…", "This may take a minute. Keep Thimbly open.",
+  a spinner, no buttons, back does nothing) blocks all editing, since changes made meanwhile would be lost, also from
+  the safety export (2026-12-02).
 - **Automatic backup:** optional, weekly, into a folder the user picks once (`thimbly-auto-*.zip`, newest 5 kept,
   nothing else touched). Errors (e.g. folder gone) are shown in Settings with "Choose folder again".
 - **One backup job at a time (2026-11-29):** export, share, restore and the automatic backup never run at once (they

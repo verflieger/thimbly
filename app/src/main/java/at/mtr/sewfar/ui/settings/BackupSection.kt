@@ -64,6 +64,7 @@ fun BackupSection(container: AppContainer) {
     val errorFailedText = stringResource(R.string.auto_backup_error_failed)
     // Held by the repository, so leaving Settings or rotating the phone doesn't hide a running job (SPEC 8.2).
     val busy by backup.busy.collectAsStateWithLifecycle()
+    val restoring by backup.restoring.collectAsStateWithLifecycle()
     val plan by backup.pendingImport.collectAsStateWithLifecycle()
     val safetyExists = remember(busy) { backup.safetyExport.exists() }
     val savedText = stringResource(R.string.backup_saved)
@@ -106,7 +107,8 @@ fun BackupSection(container: AppContainer) {
     }
 
     Column {
-        if (busy) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
+        // A restore shows the app-wide dialog instead (SewFarRoot).
+        if (busy && !restoring) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         ListItem(
             headlineContent = { Text(stringResource(R.string.backup_export)) },
             modifier = Modifier.clickable(enabled = !busy) { exportLauncher.launch(fileName()) },

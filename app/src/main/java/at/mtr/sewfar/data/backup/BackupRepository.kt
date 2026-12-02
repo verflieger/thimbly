@@ -73,6 +73,11 @@ class BackupRepository(
     /** True while a backup job runs ([exclusive]); Settings shows progress and disables its buttons (SPEC 8.2). */
     val busy: StateFlow<Boolean> = running
 
+    private val restoringNow = MutableStateFlow(false)
+
+    /** True while [import] replaces the data; the app blocks all editing meanwhile, as edits would be lost (SPEC 8.2). */
+    val restoring: StateFlow<Boolean> = restoringNow
+
     /** A validated backup waiting for "Replace all data?"; here so the dialog survives rotating and leaving Settings. */
     val pendingImport = MutableStateFlow<ImportPlan?>(null)
 
@@ -185,7 +190,16 @@ class BackupRepository(
      * Replaces all data with [plan] (steps 4–7): safety export, photos to `photos.new`, tables in one transaction,
      * then the photo folder swap. A crash during the swap is resolved by [recoverPhotoSwap] on the next start.
      */
-    suspend fun import(plan: ImportPlan) = withContext(Dispatchers.IO) {
+    suspend fun import(plan: ImportPlan) {
+        restoringNow.value = true
+        try {
+            importData(plan)
+        } finally {
+            restoringNow.value = false
+        }
+    }
+
+    private suspend fun importData(plan: ImportPlan) = withContext(Dispatchers.IO) {
         validate(plan.file) // the file could have changed since the confirm dialog
         val backup = readJson(plan.file)
 

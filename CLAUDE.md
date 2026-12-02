@@ -59,7 +59,8 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
   v0.4.0, v0.6.0; testers use real data). A schema change needs a new `SewFarDatabase.VERSION`, a migration in `SewFarDatabase.MIGRATIONS` and
   a case in `MigrationTest` (`SchemaFreezeTest` pins the v1 hash and requires an exported schema and a migration for
   every step); never edit a released schema or drop the database. A backup format change needs a new `BackupRepository.FORMAT`, reading
-  of all older formats, and a new fixture.
+  of all older formats, and a new fixture. A new enum entry (stored by name) is a backup format change too: an
+  older app would accept the backup and then crash reading the unknown name.
 - **Releases:** raise `versionCode` and `versionName` in `app/build.gradle.kts`, add
   `fastlane/metadata/android/{en-US,de-DE}/changelogs/<versionCode>.txt`, tag `v<versionName>`. The release key lives
   outside the repository (`~/.config/sewfar/keystore.properties`). Versions follow semver (from 0.1.3 on): before 1.0,

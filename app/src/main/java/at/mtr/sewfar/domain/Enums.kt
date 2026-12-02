@@ -1,6 +1,7 @@
 package at.mtr.sewfar.domain
 
-// Stored in the database and backups by name: never rename or remove an entry, only add (SPEC 7).
+// Stored in the database and backups by name: never rename or remove an entry, only add (SPEC 7). A new entry raises
+// BackupRepository.FORMAT, or an older app restores the backup and then crashes on the unknown name.
 
 /** SPEC 3.2. Declaration order is the order shown in the status selector. */
 enum class ProjectStatus { PLANNED, IN_PROGRESS, DONE }

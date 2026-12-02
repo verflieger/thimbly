@@ -5,7 +5,17 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Text
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
@@ -163,6 +173,7 @@ fun SewFarRoot(container: AppContainer) {
     val trackTime = container.settings.trackTime.collectAsStateWithLifecycle(initialValue = null).value == true
 
     val longStop by shell.longStop.collectAsStateWithLifecycle()
+    val restoring by container.backup.restoring.collectAsStateWithLifecycle()
 
     CompositionLocalProvider(LocalMessages provides messages) {
         longStop?.let { (entry, name) -> key(entry.id) {
@@ -176,6 +187,22 @@ fun SewFarRoot(container: AppContainer) {
                 onDismiss = { shell.longStop.value = null },
             )
         } }
+        // SPEC 8.2: nothing can be edited while a restore replaces the data; no buttons, back does nothing.
+        if (restoring) {
+            AlertDialog(
+                onDismissRequest = {},
+                confirmButton = {},
+                title = { Text(stringResource(R.string.backup_restoring)) },
+                text = {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(stringResource(R.string.backup_restoring_hint))
+                        CircularProgressIndicator(Modifier.padding(top = 24.dp))
+                    }
+                },
+                properties = DialogProperties(dismissOnBackPress = false, dismissOnClickOutside = false),
+                modifier = Modifier.testTag("restoring"),
+            )
+        }
         // Insets are 0 on purpose: each screen has its own Scaffold that handles them.
         @Suppress("UnusedMaterial3ScaffoldPaddingParameter")
         Scaffold(contentWindowInsets = WindowInsets(0), snackbarHost = { SnackbarHost(snackbarHost) }) { _ ->
