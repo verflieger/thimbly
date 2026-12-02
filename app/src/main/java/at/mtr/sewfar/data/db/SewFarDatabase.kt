@@ -33,7 +33,7 @@ abstract class SewFarDatabase : RoomDatabase() {
 
     companion object {
         /** Current schema version. Raise it with every schema change (and add a migration). */
-        const val VERSION = 8
+        const val VERSION = 9
 
         /** Schema 6 (SPEC 3.2): each project's size onto its pattern links; also run when restoring a backup older than format 7. */
         const val COPY_PROJECT_SIZE_TO_PATTERNS =
@@ -103,6 +103,10 @@ abstract class SewFarDatabase : RoomDatabase() {
             // 8: where an expense was bought (SPEC 4.3).
             object : Migration(7, 8) {
                 override fun migrate(db: SupportSQLiteDatabase) = db.execSQL("ALTER TABLE purchase ADD COLUMN shop TEXT NOT NULL DEFAULT ''")
+            },
+            // 9: a pattern's link (SPEC 4.1).
+            object : Migration(8, 9) {
+                override fun migrate(db: SupportSQLiteDatabase) = db.execSQL("ALTER TABLE pattern ADD COLUMN url TEXT NOT NULL DEFAULT ''")
             },
         )
 

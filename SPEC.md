@@ -267,7 +267,7 @@ from an imported older backup) is appended to the notes.
 
 ### 4.1 Patterns
 
-Name, type, designer, notes, photos, and "Used in" (projects linking it; each with its cover thumbnail since
+Name, type, designer, link, notes, photos, and "Used in" (projects linking it; each with its cover thumbnail since
 2026-11-30, as on people and settings). Deleting a pattern removes it from its
 projects (with Undo).
 
@@ -279,6 +279,11 @@ from a project's "Create “…”") shows the type chips under the name, none p
 "What is it?"; it can be changed any time but not cleared. The Sewing room's pattern list is grouped by
 type like the home list by status ("Dress (3)", not collapsible) once any pattern has a type; patterns without one come
 last under "No type". A project shows it in its pattern chip.
+
+**Link (2026-12-02):** a web address of the pattern ("Link" / "Link": the shop page, the designer's site, a
+sew-along), stored as typed (trimmed, nothing rejected) and typed with the address keyboard. The page shows it on one
+line, cut off with "…"; a tap edits it like any text, the ↗ icon beside it opens it in the browser ("https://" is
+added when it has no scheme; "No app can open this link." / "Keine App kann diesen Link öffnen." when none can).
 
 **From projects (2026-11-26):** below its own photos, the pattern page shows a read-only row of all photos of the
 projects linking it, newest first ("how did it turn out last time, and on whom?"). A tap opens them in the viewer
@@ -462,7 +467,7 @@ Exception: `deletion_log` (rowId, tableName, deletedAt), see §6.
 
 - `person` (name, notes)
 - `measurement` (personId, measuredOn) and `measurement_value` (measurementId, key, valueCm; unique pair)
-- `pattern` (name, designer, notes, coverPhotoId? — schema 2, 2026-11-26; garmentType? — schema 3)
+- `pattern` (name, designer, notes, coverPhotoId? — schema 2, 2026-11-26; garmentType? — schema 3; url — schema 9)
 - `project` (name, status, personId?, size, fabric (unused since 2026-12-02, §3.2), notes, startedOn?, finishedOn?, rating? and learned (both unused since
   2026-11-25, §3.4), coverPhotoId?, lastActivityAt)
 - `project_pattern` (projectId, patternId, sortOrder, size, adjustments — schema 6; unique pair)
@@ -484,13 +489,13 @@ older app rejects a backup that holds it instead of crashing on the unknown name
 (`SchemaFreezeTest`); every change needs a new version, a migration and a migration test (`MigrationTest`).
 Version 2 adds `pattern.coverPhotoId`, version 3 `pattern.garmentType` and `project_tag`, version 4 `purchase`, version 5 `purchase.notes`, version 6 `photo.caption`,
 `project_pattern.size` and `.adjustments` (the migration copies each project's size onto its pattern links; `project.size`
-stays as it was), version 7 `fabric` and `project_fabric`, version 8 `purchase.shop`.
+stays as it was), version 7 `fabric` and `project_fabric`, version 8 `purchase.shop`, version 9 `pattern.url`.
 
 ## 8. Backup
 
 ### 8.1 Format
 
-A zip with `backup.json` (`{ "format": 9, "appVersion", "exportedAt", "tables": { "<table>": [rows] }, "settings": {…} }`, read in
+A zip with `backup.json` (`{ "format": 10, "appVersion", "exportedAt", "tables": { "<table>": [rows] }, "settings": {…} }`, read in
 one transaction) and `photos/<photoId>.jpg` for every live photo. Tables hold live rows only (rows inside the Undo
 window are left out, references to them cleared) plus `deletion_log`; importing an older backup drops its deleted
 rows the same way.
@@ -506,7 +511,7 @@ keep the previous settings. Format 1 is frozen since v0.1, format 2 adds `patter
 backups restore without types and tags), format 4 `purchase` (older backups restore without purchases), format 5 `purchase.notes` (older
 backups restore purchases without notes), format 6 `settings` (older backups keep the current settings), format 7 `photo.caption`, `project_pattern.size` and
 `.adjustments` (older backups restore with empty captions and adjustments and each project's size on its pattern links, like the migration), format 8 `fabric`, `project_fabric` and fabric photos (older backups restore without fabrics), format 9 `purchase.shop`
-(older backups restore expenses without where bought);
+(older backups restore expenses without where bought), format 10 `pattern.url` (older backups restore patterns without a link);
 every app version reads every older format; each format has a fixture in
 `src/test/resources/backup/format<n>.zip`. Backups of the discarded 1.0 prototype (also "format 1", but other tables)
 are rejected with their own message.

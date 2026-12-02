@@ -69,6 +69,8 @@ data class PatternEntity(
     val coverPhotoId: String? = null,
     /** Null = not set (SPEC 4.1, schema 3). */
     val garmentType: GarmentType? = null,
+    /** Web address as typed (SPEC 4.1, schema 9). */
+    @ColumnInfo(defaultValue = "") val url: String = "",
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long? = null,

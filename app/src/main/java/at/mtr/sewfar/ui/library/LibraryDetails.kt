@@ -1,6 +1,13 @@
 package at.mtr.sewfar.ui.library
 
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.clickable
+import androidx.compose.material.icons.automirrored.outlined.OpenInNew
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -224,6 +231,7 @@ class PatternViewModel(container: AppContainer, private val id: String) : Record
 
     fun rename(name: String) = write { repo.edit(id) { it.copy(name = name) } }
     fun setDesigner(text: String) = write { repo.edit(id) { it.copy(designer = text) } }
+    fun setUrl(text: String) = write { repo.edit(id) { it.copy(url = text) } }
     fun setNotes(text: String) = write { repo.edit(id) { it.copy(notes = text) } }
     fun setGarmentType(type: GarmentType) = write { repo.edit(id) { it.copy(garmentType = type) } }
 
@@ -253,6 +261,18 @@ fun PatternScreen(
             GarmentType.entries, { it.label }, viewModel::setGarmentType,
         )
         EditableText(stringResource(R.string.pattern_designer), pattern.designer, "designer", singleLine = true, onSave = viewModel::setDesigner)
+        val context = LocalContext.current
+        val messages = LocalMessages.current
+        val noApp = stringResource(R.string.link_no_app)
+        EditableText(
+            stringResource(R.string.pattern_link), pattern.url, "link", singleLine = true, keyboardType = KeyboardType.Uri,
+            trailing = {
+                IconButton(onClick = { if (!openLink(context, pattern.url)) messages.show(noApp) }, modifier = Modifier.testTag("openLink")) {
+                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, stringResource(R.string.action_open_link))
+                }
+            },
+            onSave = viewModel::setUrl,
+        )
         EditableText(stringResource(R.string.pattern_notes), pattern.notes, "notes", onSave = viewModel::setNotes)
         PhotoStrip(
             photos, viewModel::addPhotos, viewModel::deletePhoto, onOpenPhoto,
@@ -263,6 +283,10 @@ fun PatternScreen(
         }
     }
 }
+
+/** Opens [url] in the browser, "https://" added when it has no scheme (SPEC 4.1); false when no app can. */
+private fun openLink(context: Context, url: String): Boolean =
+    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(if ("://" in url) url else "https://$url"))) }.isSuccess
 
 // ---- Person (SPEC 4.2) ----
 

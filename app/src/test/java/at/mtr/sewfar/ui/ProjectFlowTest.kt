@@ -306,6 +306,13 @@ class ProjectFlowTest {
         compose.onNodeWithTag("dialogText").performTextInput("Studio X")
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("Studio X")
+        // SPEC 4.1: the link is kept as typed; ↗ shows only once there is one.
+        compose.onAllNodesWithTag("openLink").assertCountEquals(0)
+        compose.onNodeWithTag("edit-link").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("studio-x.de/raglan")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("studio-x.de/raglan")
+        compose.onNodeWithTag("openLink").assertExists()
         compose.onNodeWithTag("edit").performClick() // rename
         compose.onNodeWithTag("dialogText").performTextReplacement("Raglan shirt")
         compose.onNodeWithTag("dialogSave").performClick()

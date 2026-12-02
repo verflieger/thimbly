@@ -68,6 +68,7 @@ import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.text.style.TextOverflow
@@ -124,15 +125,23 @@ fun EditHeader(title: String, tag: String, onEdit: () -> Unit) {
     }
 }
 
-/** A value shown read-only under its label with ✎; null shows "Tap to add". A tap or ✎ calls [onEdit] (SPEC 2). */
+/**
+ * A value shown read-only under its label with ✎; null shows "Tap to add". A tap or ✎ calls [onEdit] (SPEC 2).
+ * [trailing] (a link's ↗) sits at the end of the value's line, which then stays one line.
+ */
 @Composable
-fun EditableValue(label: String, tag: String, shown: String?, onEdit: () -> Unit) {
+fun EditableValue(label: String, tag: String, shown: String?, trailing: (@Composable () -> Unit)? = null, onEdit: () -> Unit) {
     EditableRow(label, tag, onEdit) {
-        Text(
-            shown ?: stringResource(R.string.tap_to_add),
-            style = MaterialTheme.typography.bodyLarge,
-            color = if (shown == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-        )
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                shown ?: stringResource(R.string.tap_to_add),
+                style = MaterialTheme.typography.bodyLarge,
+                color = if (shown == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
+                maxLines = if (trailing != null) 1 else Int.MAX_VALUE, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            if (shown != null) trailing?.invoke()
+        }
     }
 }
 
@@ -147,12 +156,15 @@ fun EditableRow(label: String, tag: String, onEdit: () -> Unit, content: @Compos
 
 /** A text of a library record, shown read-only; a tap or ✎ edits it in a [TextDialog] (SPEC 2). */
 @Composable
-fun EditableText(label: String, value: String, tag: String, singleLine: Boolean = false, onSave: (String) -> Unit) {
+fun EditableText(
+    label: String, value: String, tag: String, singleLine: Boolean = false,
+    keyboardType: KeyboardType = KeyboardType.Text, trailing: (@Composable () -> Unit)? = null, onSave: (String) -> Unit,
+) {
     var editing by rememberSaveable { mutableStateOf(false) }
-    EditableValue(label, tag, value.ifBlank { null }) { editing = true }
+    EditableValue(label, tag, value.ifBlank { null }, trailing) { editing = true }
     if (editing) {
         TextDialog(
-            label, label, initial = value, singleLine = singleLine, required = false,
+            label, label, initial = value, singleLine = singleLine, required = false, keyboardType = keyboardType,
             onSave = { onSave(it); editing = false }, onDismiss = { editing = false },
         )
     }
@@ -310,6 +322,8 @@ fun TextDialog(
     required: Boolean = true,
     /** Back saves changed text (SPEC 2); false for "New …" dialogs, where back must not create a record. */
     backSaves: Boolean = true,
+    /** A single-line text's keyboard; [KeyboardType.Uri] for a link (SPEC 4.1), which also turns off capitals. */
+    keyboardType: KeyboardType = KeyboardType.Text,
     onSave: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -340,6 +354,8 @@ fun TextDialog(
                     text, { field = TextFieldValue(it) }, label,
                     fieldModifier = Modifier.focusRequester(focus).testTag("dialogText"),
                     showLabel = label != title, // e.g. "Size" as title and label: show it once
+                    keyboardOptions = if (keyboardType == KeyboardType.Uri) KeyboardOptions(keyboardType = keyboardType)
+                    else KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
                     onDone = { if (canSave) onSave(text.trim()) },
                 )
             },

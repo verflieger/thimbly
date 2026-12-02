@@ -325,6 +325,15 @@ class BackupTest {
         assertEquals(purchase.id, t.fabrics.observeAll().first().single().fabric.purchaseId)
     }
 
+    /** Format 10 adds a pattern's link (SPEC 8.1); format 9 restores patterns without one. */
+    @Test
+    fun formatTenFixtureKeepsTheLink() = runTest {
+        backup.import(backup.prepareImport(javaClass.classLoader!!.getResourceAsStream("backup/format10.zip")!!))
+        assertEquals("fadenkaefer.de/lotte", t.patterns.observeAll().first().single().url)
+        backup.import(backup.prepareImport(javaClass.classLoader!!.getResourceAsStream("backup/format9.zip")!!))
+        assertEquals("", t.patterns.observeAll().first().single().url)
+    }
+
     /** SPEC 8.1: a backup older than format 7 restores like the schema 6 migration: the project's size on its patterns. */
     @Test
     fun olderBackupsCopyTheProjectSizeOntoItsPatterns() = runTest {

@@ -47,6 +47,9 @@
     <string name="pattern_new">Neues Schnittmuster</string>
     <string name="pattern_name">Name</string>
     <string name="pattern_designer">Designer</string>
+    <string name="pattern_link">Link</string>
+    <string name="link_no_app">Keine App kann diesen Link öffnen.</string>
+    <string name="action_open_link">Link öffnen</string>
     <string name="pattern_project_photos">Aus Projekten</string>
     <string name="pattern_deleted">Schnittmuster gelöscht</string>
     <string name="person_new">Neue Person</string>

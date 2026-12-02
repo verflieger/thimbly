@@ -118,6 +118,19 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun eightToNineGivesPatternsNoLink() {
+        helper.createDatabase(DB, 8).use { db ->
+            db.execSQL("INSERT INTO pattern (id, name, designer, notes, createdAt, updatedAt) VALUES ('p1', 'Lotte', '', '', 1, 1)")
+        }
+        helper.runMigrationsAndValidate(DB, 9, true, *SewFarDatabase.MIGRATIONS).use { db ->
+            db.query("SELECT name, url FROM pattern WHERE id = 'p1'").use { c ->
+                c.moveToFirst()
+                assertEquals(listOf("Lotte", ""), (0..1).map { c.getString(it) })
+            }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test"
     }

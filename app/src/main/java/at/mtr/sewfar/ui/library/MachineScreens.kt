@@ -185,7 +185,7 @@ fun SetupScreen(
                 }
             }
         }
-        EditableValue(stringResource(R.string.setup_notes), "notes", detail.setup.notes.ifBlank { null }, edit)
+        EditableValue(stringResource(R.string.setup_notes), "notes", detail.setup.notes.ifBlank { null }, onEdit = edit)
     }
     val draft = editing
     val machine = current?.machine
