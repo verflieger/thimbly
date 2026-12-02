@@ -20,7 +20,6 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import at.mtr.sewfar.ui.common.ChipChoice
 import at.mtr.sewfar.data.NewFabric
-import android.graphics.BitmapFactory
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectable
@@ -53,7 +52,6 @@ import at.mtr.sewfar.domain.FabricPattern
 import at.mtr.sewfar.domain.enumOrNull
 import at.mtr.sewfar.domain.group
 import at.mtr.sewfar.ui.common.EditableRow
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -78,27 +76,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.remember
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.SearchOff
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -130,21 +121,18 @@ import at.mtr.sewfar.ui.common.currentLocale
 import at.mtr.sewfar.ui.common.formatMetres
 import at.mtr.sewfar.ui.common.label
 import at.mtr.sewfar.ui.common.metresInput
-import at.mtr.sewfar.ui.photos.AddPhotoTile
+import at.mtr.sewfar.ui.photos.StagedPhotoField
+import at.mtr.sewfar.ui.common.AddDetails
 import at.mtr.sewfar.ui.photos.ImageSource
 import at.mtr.sewfar.ui.photos.PhotoStrip
-import at.mtr.sewfar.ui.photos.rememberPickPhotos
-import at.mtr.sewfar.ui.photos.rememberTakePhoto
 import java.io.File
 import java.io.InputStream
 import java.util.Locale
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 // ---- Fabric stash (SPEC 4.4) ----
 
@@ -261,14 +249,14 @@ private fun ColourSwatches(selected: FabricColour?, onPick: (FabricColour) -> Un
     }
 }
 
-/** [ColourSwatches] in a dialog; a tap saves (SPEC 2). */
+/** [ColourSwatches] in a dialog; a tap saves, a tap on the chosen colour clears it, as in "New fabric" (SPEC 2). */
 @Composable
 private fun ColourDialog(selected: FabricColour?, onPick: (FabricColour) -> Unit, onClear: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.fabric_colour_question)) },
-        text = { ColourSwatches(selected, onPick) },
-        confirmButton = { if (selected != null) TextButton(onClick = onClear, modifier = Modifier.testTag("colourClear")) { Text(stringResource(R.string.action_remove)) } },
+        text = { ColourSwatches(selected) { if (it == selected) onClear() else onPick(it) } },
+        confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
@@ -339,21 +327,6 @@ fun NewFabricDialog(
     var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
     // Not saveable: a recreated dialog has no staging coroutine left to clear it.
     var staging by remember { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
-    fun use(source: ImageSource) {
-        staging = true
-        scope.launch {
-            val path = runCatching { stage(source) }.getOrNull()
-            withContext(Dispatchers.Main) { path?.let { photoPath = it }; staging = false }
-        }
-    }
-    // The camera's temp file is gone once this returns, so the photo is staged right here.
-    val takePhoto = rememberTakePhoto { source ->
-        staging = true
-        runCatching { stage(source) }.getOrNull()?.let { photoPath = it }
-        staging = false
-    }
-    val pickPhoto = rememberPickPhotos(multiple = false) { sources -> sources.firstOrNull()?.let(::use) }
     // Something to recognise it by, so no empty tile lands in the stash (SPEC 4.4).
     val canSave = (name.isNotBlank() || photoPath != null || type != null) &&
         validOrBlank(amount, Lengths::parseMetres) && validOrBlank(width, Lengths::parseWhole)
@@ -382,24 +355,7 @@ fun NewFabricDialog(
         onDismiss = { photoPath?.let { File(it).delete() }; onDismiss() },
         fullScreen = true,
     ) {
-        val path = photoPath
-        when {
-            staging -> Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-            path == null -> AddPhotoTile(takePhoto, pickPhoto)
-            else -> Box {
-                StagedThumbnail(path)
-                // On a tonal circle, so the × stays visible on any photo.
-                IconButton(
-                    onClick = { File(path).delete(); photoPath = null },
-                    modifier = Modifier.align(Alignment.TopEnd).testTag("removeStagedPhoto"),
-                ) {
-                    Icon(
-                        Icons.Outlined.Close, stringResource(R.string.action_remove),
-                        Modifier.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f), CircleShape).padding(4.dp),
-                    )
-                }
-            }
-        }
+        StagedPhotoField(photoPath, staging, stage, onStaging = { staging = it }) { photoPath = it }
         FabricTypeField(type) { type = it }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SectionLabel(stringResource(R.string.fabric_colour))
@@ -420,22 +376,6 @@ fun NewFabricDialog(
             name, { name = it }, stringResource(R.string.fabric_name_optional), fieldModifier = Modifier.testTag("dialogText"),
             placeholder = fabricLabel("", type, colour?.name.orEmpty(), pattern?.name.orEmpty()).takeIf { type != null || colour != null || pattern != null },
         )
-    }
-}
-
-/** The staged photo of "New fabric", decoded small. */
-@Composable
-private fun StagedThumbnail(path: String) {
-    val bitmap by produceState<ImageBitmap?>(null, path) {
-        value = withContext(Dispatchers.IO) {
-            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeFile(path, it) }
-            var sample = 1
-            while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 384) sample *= 2
-            BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
-        }
-    }
-    Box(Modifier.size(96.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant).testTag("stagedPhoto")) {
-        bitmap?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
     }
 }
 
@@ -642,7 +582,7 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
             }
         } else adds += { Box { AddChip(stringResource(R.string.fabric_type), "add-fabricType") { typeOpen = true }; TypeMenu(typeOpen, null, viewModel) { typeOpen = false } } }
         val composition = FabricTexts.first()
-        TextDetail(composition, f, viewModel, adds) { editing = it }
+        FabricTextDetail(composition, f, viewModel, adds) { editing = it }
         if (f.weightGsm != null) {
             EditableValue(stringResource(R.string.fabric_weight), "weight", "${f.weightGsm} ${stringResource(R.string.unit_gsm)}") { editing = "weight" }
         } else adds += { AddChip(stringResource(R.string.fabric_weight), "add-weight") { editing = "weight" } }
@@ -659,13 +599,8 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
         if (pattern != null) {
             EditableValue(stringResource(R.string.fabric_print), "pattern", stringResource(pattern.label)) { editing = "pattern" }
         } else adds += { AddChip(stringResource(R.string.fabric_print), "add-pattern") { editing = "pattern" } }
-        FabricTexts.drop(1).forEach { TextDetail(it, f, viewModel, adds) { key -> editing = key } }
-        if (adds.isNotEmpty()) {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SectionLabel(stringResource(R.string.project_add_details))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { adds.forEach { it() } }
-            }
-        }
+        FabricTexts.drop(1).forEach { FabricTextDetail(it, f, viewModel, adds) { key -> editing = key } }
+        AddDetails(adds)
         when (val key = editing) {
             "amount" -> AmountDialog(f, locale, onSave = { a, w -> viewModel.edit { it.copy(amountCm = a, widthCm = w) }; editing = null }, onDismiss = { editing = null })
             "colour" -> ColourDialog(
@@ -673,9 +608,9 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
                 onClear = { viewModel.edit { it.copy(colour = "") }; editing = null }, onDismiss = { editing = null },
             )
             "pattern" -> ChoiceDialog(
-                stringResource(R.string.fabric_pattern_question), FabricPattern.entries, { it.label },
+                stringResource(R.string.fabric_pattern_question), FabricPattern.entries, { it.label }, enumOrNull<FabricPattern>(f.print),
                 onPick = { p -> viewModel.edit { it.copy(print = p.name) }; editing = null }, onDismiss = { editing = null },
-                onClear = { viewModel.edit { it.copy(print = "") }; editing = null }.takeIf { f.print.isNotEmpty() },
+                onClear = { viewModel.edit { it.copy(print = "") }; editing = null },
             )
             "bought" -> {
                 val label = fabricLabel(f)
@@ -707,7 +642,7 @@ private fun TypeMenu(open: Boolean, selected: FabricType?, viewModel: FabricView
 
 /** A text detail: shown read-only once filled, else an add chip in "Add details" (SPEC 4.4). */
 @Composable
-private fun TextDetail(t: FabricText, f: FabricEntity, viewModel: FabricViewModel, adds: MutableList<@Composable () -> Unit>, onAdd: (String) -> Unit) {
+private fun FabricTextDetail(t: FabricText, f: FabricEntity, viewModel: FabricViewModel, adds: MutableList<@Composable () -> Unit>, onAdd: (String) -> Unit) {
     val v = t.value(f)
     if (v.isNotBlank()) EditableText(stringResource(t.label), v, t.key, t.singleLine) { s -> viewModel.edit { t.set(it, s) } }
     else adds += { AddChip(stringResource(t.label), "add-${t.key}") { onAdd(t.key) } }

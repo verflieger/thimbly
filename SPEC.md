@@ -56,7 +56,7 @@ screens, fields and tabs).
   is only needed to edit or delete them; expenses live only in the Sewing room.
 - **Creating (one rule since 2026-11-28):** "+" (and "Create “…”" in a picker) opens one "New …" dialog with the
   record's most important fields (several fields: full screen, §2 Editing); only some of them are required, and Save waits for those. Today: projects and
-  people: the name (required); pattern: name (required) and type (optional chips); machine: name and type (both
+  people: the name (required); pattern: photo, name (required), type (optional chips) and designer, then link and notes under "Add details" (2026-12-02); machine: name and type (both
   required, the type never changes); setting: name and machine (required) and the values of the machine's type
   (optional; 2026-11-29, §5.2); purchase: name, price, category and date (all required, category and date
   pre-filled); fabric: photo, type, colour, pattern, amount, width, price with where bought and name (all optional, §4.4). From "+", the new record's page opens, where the remaining fields (notes …) are added; from a project's
@@ -102,7 +102,12 @@ screens, fields and tabs).
     fields** ("New pattern", "New fabric", "New machine", "New setting", "New expense", "Edit machine", "Edit
     setting") opens **full screen**, like a long text: ✕ (discards) and the title on the left, Save on the right of
     the top bar, so Save is never behind the keyboard; the fields scroll. A form that starts with taps ("New fabric")
-    focuses nothing, so the keyboard only opens when a field is tapped.
+    focuses nothing, so the keyboard only opens when a field is tapped. **(2026-12-02)** A "New …" form focuses its
+    first typed field only when that one is required (the name of a pattern, machine, setting or expense; not when it
+    was filled in from a picker); a photo tile above it doesn't count. It shows the same field rows and widgets as
+    the record's page, a photo tile on top when the record has photos; fields it doesn't show as inputs are in an
+    "Add details" row as on the page: a chip opens the field's own dialog in place of the form, and once filled the
+    value is a row in the form that a tap edits. Cancel also drops a chosen photo.
   - Texts (names, notes, size, fabric, a pattern's designer) are shown read-only. Tapping one or its ✎ opens a text
     dialog; ✎ in the top bar renames. A person's measurements have a form (✎ next to them; **Save** stores).
   - **Long texts (2026-12-01; before, they used the small text dialog and long notes were cramped):** the notes of
@@ -120,7 +125,11 @@ screens, fields and tabs).
     can't be saved (an emptied name, a measurement that is not a number), back does nothing; one left unchanged
     closes (2026-12-02, an empty "Bought" form trapped back).
   - Status, timer, photos, linking or unlinking patterns, person, settings and tags, and a machine's or pattern's
-    type (on its page) apply immediately. A type is picked from its fixed list in a dialog; a tap picks.
+    type (on its page) apply immediately. **A fixed list looks the same everywhere (2026-12-02; before, a "New …" form
+    showed chips and the page a list of text buttons):** chips (a fabric's colour: swatches) in the form, and the
+    same chips in a small dialog when the value is tapped on the page, the chosen one ticked; a tap picks and saves.
+    Where the value may be empty (a pattern's type, a fabric's colour and pattern), a tap on the ticked one clears it,
+    in the form and on the page; there is no "Remove" button.
   - Every text field has its label fixed above it (as on the read-only page), never floating inside, so fields
     keep their size when focused. A pre-filled field opens with the cursor at the end (2026-12-01). Search fields have only a placeholder.
 - Pickers (pattern, person, machine setting, machine, tag) have a search field and a "Create “…”" row that creates the
@@ -268,7 +277,7 @@ from an imported older backup) is appended to the notes.
 ### 4.1 Patterns
 
 Name, type, designer, link, notes, photos, and "Used in" (projects linking it; each with its cover thumbnail since
-2026-11-30, as on people and settings). Deleting a pattern removes it from its
+2026-11-30, as on people and settings). A photo chosen in "New pattern" (the envelope) becomes its first photo. Deleting a pattern removes it from its
 projects (with Undo).
 
 **Type (2026-11-27):** what the pattern sews, one of dress, skirt, T-shirt, hoodie & sweater, blouse & shirt ("Top" until
@@ -276,7 +285,7 @@ projects (with Undo).
 accessories), other; who it is for comes from the person. Optional: the "New pattern" dialog (from "+" and
 from a project's "Create “…”") shows the type chips under the name, none preselected, a second tap deselects
 (2026-11-28); without one the page shows "Tap to add". Shown read-only, a tap or ✎ opens the choice dialog
-"What is it?"; it can be changed any time but not cleared. The Sewing room's pattern list is grouped by
+"What is it?"; it can be changed any time, and a tap on the ticked type clears it (2026-12-02). The Sewing room's pattern list is grouped by
 type like the home list by status ("Dress (3)", not collapsible) once any pattern has a type; patterns without one come
 last under "No type". A project shows it in its pattern chip.
 
@@ -362,14 +371,14 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   the same menu anchored to the type on the page. The menu groups the types: **Knits** / "Maschenware" (jersey, sweat,
   ribbing, French terry, velour, fleece), **Wovens** / "Webware" (woven cotton, linen, denim, corduroy, canvas,
   jacquard, viscose, muslin, wool), then softshell and other, split by dividers; the chosen one has a check. It can be
-  changed but not cleared, like a pattern's type.
+  changed but not cleared.
 - **Colour and pattern (2026-12-02)** are fixed choices, not text, so they label and filter the stash (the exact shade
   is in the photo; anything else goes into the notes). Colour, one, picked from round swatches with their names
   ("Which colour?"): white, beige, brown, grey, black, blue, green, yellow, orange, red, pink, purple, multicolour
   ("Weiß", "Beige", "Braun", "Grau", "Schwarz", "Blau", "Grün", "Gelb", "Orange", "Rot", "Rosa", "Lila", "Bunt").
   Pattern ("Which pattern?" / "Welches Muster?"): plain, melange, stripes, dots, stars, floral, motif, panel,
   geometric, other ("Uni", "Meliert", "Streifen", "Punkte", "Sterne", "Floral", "Motiv", "Panel", "Geometrisch",
-  "Sonstiges"). Both are chosen on the page and can be changed or removed ("Remove" beside Cancel); stored by name in
+  "Sonstiges"). Both are chosen on the page and can be changed or removed (a tap on the chosen one, §2); stored by name in
   `fabric.colour` / `fabric.print`.
 - **Page:** top bar with the name (✎ renames) and delete (with Undo; the fabric also leaves its projects). Photos
   (§3.5) first. Below them the remaining amount large, "1.8 m left", with "of 3 m · 150 cm wide" beside it; a tap

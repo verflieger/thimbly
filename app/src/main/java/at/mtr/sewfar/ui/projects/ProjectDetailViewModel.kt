@@ -1,6 +1,7 @@
 package at.mtr.sewfar.ui.projects
 
 import at.mtr.sewfar.data.NewFabric
+import at.mtr.sewfar.data.NewPattern
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import at.mtr.sewfar.AppContainer
@@ -15,7 +16,6 @@ import at.mtr.sewfar.data.db.PatternEntity
 import at.mtr.sewfar.data.db.PersonEntity
 import at.mtr.sewfar.data.db.SetupRow
 import at.mtr.sewfar.domain.FabricType
-import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.domain.MachineType
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.ProjectStatus
@@ -82,7 +82,8 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
     fun createPerson(personName: String) = write { container.projectPage.createPerson(id, personName) }
 
     fun addPattern(patternId: String) = write { projects.addPattern(id, patternId) }
-    fun createPattern(patternName: String, type: GarmentType?) = write { container.projectPage.createPattern(id, patternName, type) }
+    /** "New pattern" from the picker (SPEC 4.1): created with its photo and linked; the project stays open. */
+    fun createPattern(pattern: NewPattern, photoPath: String?) = write { container.createPattern(pattern, photoPath, projectId = id) }
     suspend fun removePattern(linkId: String): DeletionToken? = run { projects.removePattern(linkId) }
     fun setPatternDetails(linkId: String, size: String, adjustments: String) = write { projects.setPatternDetails(linkId, size, adjustments) }
 

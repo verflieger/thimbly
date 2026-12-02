@@ -1,6 +1,7 @@
 package at.mtr.sewfar.ui
 
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
@@ -179,6 +180,38 @@ class ProjectFlowTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("edit-garmentType").fetchSemanticsNodes().isNotEmpty() }
         back()
         waitFor("No type (1)")
+        // On the page too, a tap on the ticked type clears it (SPEC 2).
+        compose.onNodeWithText("Raglan").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("edit-garmentType").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("edit-garmentType").performClick()
+        compose.onNodeWithTag("type-SKIRT").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Skirt").fetchSemanticsNodes().isEmpty() }
+        // Without any typed pattern the list is no longer grouped (SPEC 4.1).
+        back()
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("No type", substring = true).fetchSemanticsNodes().isEmpty() }
+    }
+
+    /** SPEC 2, 4.1: "New pattern" takes the designer, and link and notes through "Add details" like the page. */
+    @Test
+    fun newPatternTakesDesignerLinkAndNotes() {
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("PATTERNS")
+        compose.onNodeWithTag("add").performClick()
+        compose.onNodeWithTag("dialogText").assertIsFocused()
+        compose.onNodeWithTag("dialogText").performTextInput("Lotte")
+        compose.onNodeWithTag("field-designer").performScrollTo().performTextInput("Fadenkäfer")
+        compose.onNodeWithTag("add-link").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("fadenkaefer.de/lotte")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("fadenkaefer.de/lotte") // now a row of the form; the name typed before stays
+        compose.onNodeWithTag("add-notes").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Size 38 fits")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("Size 38 fits")
+        compose.onNodeWithTag("dialogSave").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("edit-garmentType").fetchSemanticsNodes().isNotEmpty() }
+        waitFor("Lotte")
+        listOf("Fadenkäfer", "fadenkaefer.de/lotte", "Size 38 fits").forEach { compose.onNodeWithText(it).assertExists() }
     }
 
     @Test

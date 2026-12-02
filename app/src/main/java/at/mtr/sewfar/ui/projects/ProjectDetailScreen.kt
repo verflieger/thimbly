@@ -66,6 +66,7 @@ import at.mtr.sewfar.data.db.doneOn
 import at.mtr.sewfar.domain.ProjectStatus
 import at.mtr.sewfar.domain.SearchText
 import at.mtr.sewfar.ui.common.AddChip
+import at.mtr.sewfar.ui.common.AddDetails
 import at.mtr.sewfar.ui.common.EditableValue
 import at.mtr.sewfar.ui.common.currentLocale
 import at.mtr.sewfar.ui.common.formatMetres
@@ -276,14 +277,7 @@ fun ProjectDetailScreen(
                 EditableValue(stringResource(R.string.project_notes), "notes", project.notes) { picking = Picking.Notes }
             } else addChips += { AddChip(stringResource(R.string.project_notes), "edit-notes") { picking = Picking.Notes } }
 
-            if (addChips.isNotEmpty()) {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    SectionLabel(stringResource(R.string.project_add_details))
-                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        addChips.forEach { it() }
-                    }
-                }
-            }
+            AddDetails(addChips)
 
             // A tap on a date opens the picker (SPEC 3.2).
             val finishedOn = project.doneOn
@@ -394,8 +388,8 @@ fun ProjectDetailScreen(
             onDismiss = { picking = Picking.NewSetup(p.draft) },
         )
         is Picking.NewPattern -> NewPatternDialog(
-            initialName = p.name,
-            onSave = { name, type -> viewModel.createPattern(name, type); picking = null },
+            initialName = p.name, stage = viewModel::stagePhoto,
+            onSave = { pattern, photo -> viewModel.createPattern(pattern, photo); picking = null },
             onDismiss = { picking = null },
         )
         Picking.Rename -> TextDialog(

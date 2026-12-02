@@ -1,6 +1,33 @@
 package at.mtr.sewfar.ui.photos
 
 import android.content.Context
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.produceState
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import at.mtr.sewfar.R
+import kotlinx.coroutines.Dispatchers
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
@@ -76,3 +103,60 @@ fun rememberPickPhotos(multiple: Boolean, onPhotos: suspend (List<ImageSource>) 
     }
     return { launcher.launch(request) }
 }
+
+/**
+ * The photo of a "New …" form (SPEC 4.4, 4.1): "Add photo" (take or pick), then the chosen photo with ×. [stage]
+ * processes it into the cache and its path goes to [onPath]; [staging] (hoisted, so Save can wait for it) is true meanwhile.
+ */
+@Composable
+fun StagedPhotoField(
+    path: String?, staging: Boolean, stage: suspend (ImageSource) -> String, onStaging: (Boolean) -> Unit, onPath: (String?) -> Unit,
+) {
+    val scope = rememberCoroutineScope()
+    fun use(source: ImageSource) {
+        onStaging(true)
+        // NonCancellable: a field's dialog replacing the form must not cancel this and leave Save waiting forever.
+        scope.launch(NonCancellable) {
+            val staged = runCatching { stage(source) }.getOrNull()
+            withContext(Dispatchers.Main) { staged?.let(onPath); onStaging(false) }
+        }
+    }
+    // The camera's temp file is gone once this returns, so the photo is staged right here.
+    val takePhoto = rememberTakePhoto { source ->
+        onStaging(true)
+        runCatching { stage(source) }.getOrNull()?.let(onPath)
+        onStaging(false)
+    }
+    val pickPhoto = rememberPickPhotos(multiple = false) { sources -> sources.firstOrNull()?.let(::use) }
+    when {
+        staging -> Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+        path == null -> AddPhotoTile(takePhoto, pickPhoto)
+        else -> Box {
+            StagedThumbnail(path)
+            // On a tonal circle, so the × stays visible on any photo.
+            IconButton(onClick = { File(path).delete(); onPath(null) }, modifier = Modifier.align(Alignment.TopEnd).testTag("removeStagedPhoto")) {
+                Icon(
+                    Icons.Outlined.Close, stringResource(R.string.action_remove),
+                    Modifier.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f), CircleShape).padding(4.dp),
+                )
+            }
+        }
+    }
+}
+
+/** A staged photo, decoded small. */
+@Composable
+private fun StagedThumbnail(path: String) {
+    val bitmap by produceState<ImageBitmap?>(null, path) {
+        value = withContext(Dispatchers.IO) {
+            val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeFile(path, it) }
+            var sample = 1
+            while (maxOf(bounds.outWidth, bounds.outHeight) / (sample * 2) >= 384) sample *= 2
+            BitmapFactory.decodeFile(path, BitmapFactory.Options().apply { inSampleSize = sample })?.asImageBitmap()
+        }
+    }
+    Box(Modifier.size(96.dp).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant).testTag("stagedPhoto")) {
+        bitmap?.let { Image(it, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
+    }
+}
+

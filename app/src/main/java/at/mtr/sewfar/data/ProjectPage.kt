@@ -12,7 +12,6 @@ import at.mtr.sewfar.data.db.SewFarDatabase
 import at.mtr.sewfar.data.db.TimeEntryEntity
 import at.mtr.sewfar.data.db.doneOn
 import at.mtr.sewfar.domain.FabricType
-import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.domain.MachineType
 import at.mtr.sewfar.domain.Measurements
 import at.mtr.sewfar.domain.PhotoOwner
@@ -80,8 +79,9 @@ class ProjectPage(
         projects.edit(id) { it.copy(personId = personId) }
     }
 
-    suspend fun createPattern(id: String, name: String, type: GarmentType?) = db.withTransaction {
-        projects.addPattern(id, patterns.create(name, type))
+    /** "New pattern" from the project's picker (SPEC 4.1): creates it, links it and returns its ID (the photo follows). */
+    suspend fun createPattern(id: String, pattern: NewPattern): String = db.withTransaction {
+        patterns.create(pattern).also { projects.addPattern(id, it) }
     }
 
     /** "New fabric" from the project's picker (SPEC 4.4): creates it, links it and returns its ID (the photo follows). */

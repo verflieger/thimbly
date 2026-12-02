@@ -11,6 +11,9 @@ import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.domain.Ids
 import kotlinx.coroutines.flow.Flow
 
+/** What "New pattern" asks (SPEC 4.1); "" = not set. */
+data class NewPattern(val name: String, val type: GarmentType? = null, val designer: String = "", val url: String = "", val notes: String = "")
+
 /** Patterns (SPEC 4.1). Deleting one also removes it from its projects (with undo). */
 class PatternRepository(private val db: SewFarDatabase, private val deleter: SoftDeleter, private val time: TimeSource) {
     private val dao = db.patternDao()
@@ -20,10 +23,12 @@ class PatternRepository(private val db: SewFarDatabase, private val deleter: Sof
     fun observeProjects(id: String): Flow<List<ProjectRef>> = dao.observeProjects(id)
     fun observeProjectPhotos(id: String): Flow<List<ProjectPhoto>> = dao.observeProjectPhotos(id)
 
-    suspend fun create(name: String = "", type: GarmentType? = null): String {
+    suspend fun create(name: String = "", type: GarmentType? = null): String = create(NewPattern(name, type))
+
+    suspend fun create(p: NewPattern): String {
         val id = Ids.random()
         val now = time.nowMillis()
-        dao.insert(PatternEntity(id, name.trim(), garmentType = type, createdAt = now, updatedAt = now))
+        dao.insert(PatternEntity(id, p.name.trim(), p.designer.trim(), p.notes, garmentType = p.type, url = p.url.trim(), createdAt = now, updatedAt = now))
         return id
     }
 

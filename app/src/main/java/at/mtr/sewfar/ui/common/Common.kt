@@ -170,6 +170,28 @@ fun EditableText(
     }
 }
 
+/**
+ * A text of a record in a "New …" form or on a page (SPEC 2): once filled, its row (a tap edits); while empty, an
+ * add chip that [AddDetails] shows. [onEdit] opens its dialog, kept by the caller so only one dialog shows at a time.
+ */
+@Composable
+fun TextDetail(
+    label: String, value: String, tag: String, adds: MutableList<@Composable () -> Unit>,
+    trailing: (@Composable () -> Unit)? = null, onEdit: () -> Unit,
+) {
+    if (value.isNotBlank()) EditableValue(label, tag, value, trailing, onEdit) else adds += { AddChip(label, "add-$tag", onEdit) }
+}
+
+/** "Add details": one row of add chips for the record's empty fields, below its filled ones (SPEC 2). */
+@Composable
+fun AddDetails(adds: List<@Composable () -> Unit>) {
+    if (adds.isEmpty()) return
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SectionLabel(stringResource(R.string.project_add_details))
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) { adds.forEach { it() } }
+    }
+}
+
 /** A stored value shown read-only: small label, the value below (nothing if blank). */
 @Composable
 fun ReadOnlyField(label: String, value: String) {
@@ -203,28 +225,20 @@ fun GroupHeader(label: String, count: Int, collapsed: Boolean? = null, onToggle:
 }
 
 /**
- * Picks one of [options] (SPEC 2: a fixed list, e.g. a pattern's type or a purchase's category); a tap picks at once.
- * Each option is tagged `type-<NAME>` for tests.
+ * Picks one of [options] on a page (SPEC 2: a fixed list, e.g. a pattern's type or a purchase's category): the same
+ * chips as in a "New …" form ([ChipChoice]), [selected] ticked; a tap picks at once. With [onClear], a tap on the
+ * ticked chip clears the value, as in the form. Each chip is tagged `type-<NAME>` for tests.
  */
 @Composable
 fun <T : Enum<T>> ChoiceDialog(
-    title: String, options: List<T>, labelOf: (T) -> Int, onPick: (T) -> Unit, onDismiss: () -> Unit,
-    /** Shows "Remove" beside Cancel, for a value that may be cleared (a fabric's pattern, SPEC 4.4). */
+    title: String, options: List<T>, labelOf: (T) -> Int, selected: T?, onPick: (T) -> Unit, onDismiss: () -> Unit,
     onClear: (() -> Unit)? = null,
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
-        text = {
-            Column {
-                options.forEach { option ->
-                    TextButton(onClick = { onPick(option) }, modifier = Modifier.fillMaxWidth().testTag("type-${option.name}")) {
-                        Text(stringResource(labelOf(option)), Modifier.fillMaxWidth())
-                    }
-                }
-            }
-        },
-        confirmButton = { onClear?.let { TextButton(onClick = it, modifier = Modifier.testTag("choiceClear")) { Text(stringResource(R.string.action_remove)) } } },
+        text = { ChipChoice(null, options, selected, labelOf, "type") { if (it == selected && onClear != null) onClear() else onPick(it) } },
+        confirmButton = {},
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
@@ -232,11 +246,17 @@ fun <T : Enum<T>> ChoiceDialog(
 /** A choice of a library record, shown read-only like [EditableText]; a tap or ✎ opens a [ChoiceDialog]. */
 @Composable
 fun <T : Enum<T>> EditableChoice(
-    label: String, value: T?, tag: String, dialogTitle: String, options: List<T>, labelOf: (T) -> Int, onPick: (T) -> Unit,
+    label: String, value: T?, tag: String, dialogTitle: String, options: List<T>, labelOf: (T) -> Int,
+    onClear: (() -> Unit)? = null, onPick: (T) -> Unit,
 ) {
     var editing by rememberSaveable { mutableStateOf(false) }
     EditableValue(label, tag, value?.let { stringResource(labelOf(it)) }) { editing = true }
-    if (editing) ChoiceDialog(dialogTitle, options, labelOf, onPick = { onPick(it); editing = false }, onDismiss = { editing = false })
+    if (editing) {
+        ChoiceDialog(
+            dialogTitle, options, labelOf, value, onPick = { onPick(it); editing = false }, onDismiss = { editing = false },
+            onClear = onClear?.let { clear -> { clear(); editing = false } },
+        )
+    }
 }
 
 /**
@@ -567,9 +587,9 @@ fun FormDialog(
 
 /** A fixed choice inside a [FormDialog]: [label] above one chip per option; chips are tagged `<tagPrefix>-<NAME>`. */
 @Composable
-fun <T : Enum<T>> ChipChoice(label: String, options: List<T>, selected: T?, labelOf: (T) -> Int, tagPrefix: String, onPick: (T) -> Unit) {
+fun <T : Enum<T>> ChipChoice(label: String?, options: List<T>, selected: T?, labelOf: (T) -> Int, tagPrefix: String, onPick: (T) -> Unit) {
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SectionLabel(label)
+        label?.let { SectionLabel(it) }
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             options.forEach { option ->
                 FilterChip(

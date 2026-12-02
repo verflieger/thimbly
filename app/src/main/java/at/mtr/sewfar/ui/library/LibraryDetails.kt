@@ -49,6 +49,12 @@ import at.mtr.sewfar.R
 import at.mtr.sewfar.ui.common.EditableChoice
 import at.mtr.sewfar.ui.common.ChipChoice
 import at.mtr.sewfar.ui.common.FormDialog
+import at.mtr.sewfar.ui.common.AddDetails
+import at.mtr.sewfar.ui.common.TextDetail
+import at.mtr.sewfar.ui.photos.ImageSource
+import at.mtr.sewfar.ui.photos.StagedPhotoField
+import at.mtr.sewfar.data.NewPattern
+import java.io.File
 import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.data.db.DeletionToken
 import at.mtr.sewfar.data.db.PatternEntity
@@ -202,17 +208,54 @@ fun <T : Any> RecordScreen(
 
 // ---- Pattern (SPEC 4.1) ----
 
-/** "New pattern" (SPEC 2, 4.1): the name, and the type as optional chips (none preselected, a second tap deselects). */
+/**
+ * "New pattern" (SPEC 2, 4.1): photo, name (required), type chips (none preselected, a second tap deselects) and
+ * designer, then link and notes in "Add details" like on the page; their dialogs take the form's place while open.
+ * [stage] processes a chosen photo into the cache; [onSave] gets its path (null without photo).
+ */
 @Composable
-fun NewPatternDialog(initialName: String = "", onSave: (String, GarmentType?) -> Unit, onDismiss: () -> Unit) {
+fun NewPatternDialog(
+    initialName: String = "", stage: suspend (ImageSource) -> String, onSave: (NewPattern, photoPath: String?) -> Unit, onDismiss: () -> Unit,
+) {
     var name by rememberSaveable { mutableStateOf(initialName) }
     var type by rememberSaveable { mutableStateOf<GarmentType?>(null) }
-    val focus = remember { FocusRequester() }
-    FormDialog(stringResource(R.string.pattern_new), canSave = name.isNotBlank(), onSave = { onSave(name.trim(), type) }, onDismiss = onDismiss, fullScreen = true) {
-        LabeledTextField(name, { name = it }, stringResource(R.string.pattern_name), fieldModifier = Modifier.focusRequester(focus).testTag("dialogText"))
-        ChipChoice(stringResource(R.string.pattern_type_question), GarmentType.entries, type, { it.label }, "type") { type = if (type == it) null else it }
+    var designer by rememberSaveable { mutableStateOf("") }
+    var url by rememberSaveable { mutableStateOf("") }
+    var notes by rememberSaveable { mutableStateOf("") }
+    var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
+    // Not saveable: a recreated dialog has no staging coroutine left to clear it.
+    var staging by remember { mutableStateOf(false) }
+    var editing by rememberSaveable { mutableStateOf<String?>(null) } // "link" or "notes"
+    // Only once: coming back from a field's dialog must not jump to the name and open the keyboard again.
+    var focusName by rememberSaveable { mutableStateOf(initialName.isBlank()) }
+    val linkLabel = stringResource(R.string.pattern_link)
+    val notesLabel = stringResource(R.string.pattern_notes)
+    when (editing) {
+        "link" -> return TextDialog(
+            linkLabel, linkLabel, initial = url, required = false, keyboardType = KeyboardType.Uri,
+            onSave = { url = it; editing = null }, onDismiss = { editing = null },
+        )
+        "notes" -> return TextDialog(
+            notesLabel, notesLabel, initial = notes, singleLine = false, required = false,
+            onSave = { notes = it; editing = null }, onDismiss = { editing = null },
+        )
     }
-    LaunchedEffect(Unit) { if (initialName.isBlank()) runCatching { focus.requestFocus() } }
+    FormDialog(
+        stringResource(R.string.pattern_new), canSave = name.isNotBlank() && !staging,
+        onSave = { onSave(NewPattern(name.trim(), type, designer.trim(), url, notes), photoPath) },
+        onDismiss = { photoPath?.let { File(it).delete() }; onDismiss() },
+        fullScreen = true,
+    ) {
+        StagedPhotoField(photoPath, staging, stage, onStaging = { staging = it }) { photoPath = it }
+        LabeledTextField(name, { name = it }, stringResource(R.string.pattern_name), fieldModifier = Modifier.testTag("dialogText"), autoFocus = focusName)
+        LaunchedEffect(Unit) { focusName = false }
+        ChipChoice(stringResource(R.string.pattern_type_question), GarmentType.entries, type, { it.label }, "type") { type = if (type == it) null else it }
+        LabeledTextField(designer, { designer = it }, stringResource(R.string.pattern_designer), fieldModifier = Modifier.testTag("field-designer"))
+        val adds = mutableListOf<@Composable () -> Unit>()
+        TextDetail(linkLabel, url, "link", adds) { editing = "link" }
+        TextDetail(notesLabel, notes, "notes", adds) { editing = "notes" }
+        AddDetails(adds)
+    }
 }
 
 class PatternViewModel(container: AppContainer, private val id: String) : RecordViewModel<PatternEntity>(container) {
@@ -233,7 +276,7 @@ class PatternViewModel(container: AppContainer, private val id: String) : Record
     fun setDesigner(text: String) = write { repo.edit(id) { it.copy(designer = text) } }
     fun setUrl(text: String) = write { repo.edit(id) { it.copy(url = text) } }
     fun setNotes(text: String) = write { repo.edit(id) { it.copy(notes = text) } }
-    fun setGarmentType(type: GarmentType) = write { repo.edit(id) { it.copy(garmentType = type) } }
+    fun setGarmentType(type: GarmentType?) = write { repo.edit(id) { it.copy(garmentType = type) } }
 
     suspend fun addPhotos(sources: List<() -> InputStream>): Int = container.runInApp {
         sources.count { runCatching { container.photos.add(PhotoOwner.PATTERN, id, it) }.isFailure }
@@ -258,7 +301,7 @@ fun PatternScreen(
     ) { pattern, _ ->
         EditableChoice(
             stringResource(R.string.type), pattern.garmentType, "garmentType", stringResource(R.string.pattern_type_question),
-            GarmentType.entries, { it.label }, viewModel::setGarmentType,
+            GarmentType.entries, { it.label }, onClear = { viewModel.setGarmentType(null) }, onPick = viewModel::setGarmentType,
         )
         EditableText(stringResource(R.string.pattern_designer), pattern.designer, "designer", singleLine = true, onSave = viewModel::setDesigner)
         val context = LocalContext.current

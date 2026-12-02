@@ -80,7 +80,7 @@ class ProjectPageTest {
     fun createPersonAndPatternLinkWhatTheyCreate() = runTest {
         val project = t.projects.create("Skirt")
         t.projectPage.createPerson(project, "Lena")
-        t.projectPage.createPattern(project, "Circle skirt", null)
+        t.projectPage.createPattern(project, NewPattern("Circle skirt"))
 
         val s = state(project)
         assertEquals("Lena", s.person!!.name)

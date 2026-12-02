@@ -1,6 +1,7 @@
 package at.mtr.sewfar.ui.library
 
 import at.mtr.sewfar.data.NewFabric
+import at.mtr.sewfar.data.NewPattern
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -126,7 +127,7 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
             container.purchases.create(name, category, priceCents, boughtOn)
         }
 
-    suspend fun createPattern(name: String, type: GarmentType?): String = container.runInApp { container.patterns.create(name, type) }
+    suspend fun createPattern(pattern: NewPattern, photoPath: String?): String = container.createPattern(pattern, photoPath)
 
     /** A machine always gets its type picked (SPEC 5.1), so it has no default here. */
     suspend fun createMachine(name: String, type: MachineType): String = container.runInApp { container.machines.create(name, type) }
@@ -276,9 +277,10 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
     }
     if (creatingPattern) {
         NewPatternDialog(
-            onSave = { name, type ->
+            stage = viewModel::stagePhoto,
+            onSave = { pattern, photo ->
                 creatingPattern = false
-                scope.launch { val id = viewModel.createPattern(name, type); withContext(Dispatchers.Main) { onOpen(LibraryTab.PATTERNS, id) } }
+                scope.launch { val id = viewModel.createPattern(pattern, photo); withContext(Dispatchers.Main) { onOpen(LibraryTab.PATTERNS, id) } }
             },
             onDismiss = { creatingPattern = false },
         )

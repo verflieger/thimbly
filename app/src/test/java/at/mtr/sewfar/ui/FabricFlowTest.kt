@@ -107,7 +107,7 @@ class FabricFlowTest {
         compose.onNodeWithTag("edit-bought").performScrollTo().performClick()
         compose.onNodeWithTag("removePrice").performScrollTo().performClick()
         waitFor("Price removed")
-        compose.onNodeWithTag("add-price").performScrollTo().assertExists()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("add-price")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Undo").performClick()
         waitFor("18.50 · Stoffkiste")
     }
@@ -204,7 +204,7 @@ class FabricFlowTest {
         compose.onNodeWithTag("type-DOTS").performClick()
         waitFor("Sweat · Green · Dots") // the page title
         compose.onNodeWithTag("edit-colour").performScrollTo().performClick()
-        compose.onNodeWithTag("colourClear").performClick()
+        compose.onNodeWithTag("colour-GREEN").performClick() // a tap on the chosen colour clears it (SPEC 2)
         waitFor("Sweat · Dots")
         // A typed value opens with the cursor in its field (SPEC 2).
         compose.onNodeWithTag("add-weight").performScrollTo().performClick()

@@ -1,6 +1,7 @@
 package at.mtr.sewfar
 
 import at.mtr.sewfar.data.NewFabric
+import at.mtr.sewfar.data.NewPattern
 import android.content.Context
 import android.net.Uri
 import android.util.Log
@@ -104,7 +105,7 @@ class AppContainer(private val context: Context) {
     }.onFailure { Log.w("SewFar", "Could not use the backup folder", it) }.isSuccess
 
     /**
-     * "New fabric" (SPEC 4.4): processes the chosen photo into the cache, where it waits until the fabric exists
+     * "New fabric", "New pattern" (SPEC 4.4, 4.1): processes the chosen photo into the cache, where it waits until the fabric exists
      * (oriented, so its thumbnail shows upright; storing it re-encodes once more, a small loss accepted for that);
      * returns its path. Leftovers older than a day are removed.
      */
@@ -126,11 +127,22 @@ class AppContainer(private val context: Context) {
     suspend fun createFabric(fabric: NewFabric, photoPath: String?, projectId: String? = null): String = runInApp {
         if (fabric.priceCents != null) pinCurrency()
         val id = if (projectId != null) projectPage.createFabric(projectId, fabric) else fabrics.create(fabric)
+        addStaged(PhotoOwner.FABRIC, id, photoPath)
+        id
+    }
+
+    /** Creates a pattern with its staged photo (SPEC 4.1), like [createFabric]. */
+    suspend fun createPattern(pattern: NewPattern, photoPath: String?, projectId: String? = null): String = runInApp {
+        val id = if (projectId != null) projectPage.createPattern(projectId, pattern) else patterns.create(pattern)
+        addStaged(PhotoOwner.PATTERN, id, photoPath)
+        id
+    }
+
+    private suspend fun addStaged(owner: PhotoOwner, id: String, photoPath: String?) {
         photoPath?.let(::File)?.let { file ->
-            runCatching { photos.add(PhotoOwner.FABRIC, id) { file.inputStream() } }.onFailure { Log.w("SewFar", "Fabric photo not stored", it) }
+            runCatching { photos.add(owner, id) { file.inputStream() } }.onFailure { Log.w("SewFar", "Staged photo not stored", it) }
             file.delete()
         }
-        id
     }
 
     /** Re-applies the weekly auto-backup schedule on start (KEEP: an existing schedule stays as it is). */
