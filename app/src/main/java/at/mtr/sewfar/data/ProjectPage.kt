@@ -11,6 +11,7 @@ import at.mtr.sewfar.data.db.ProjectEntity
 import at.mtr.sewfar.data.db.SewFarDatabase
 import at.mtr.sewfar.data.db.TimeEntryEntity
 import at.mtr.sewfar.data.db.doneOn
+import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.domain.MachineType
 import at.mtr.sewfar.domain.Measurements
@@ -84,8 +85,8 @@ class ProjectPage(
     }
 
     /** "New fabric" from the project's picker (SPEC 4.4): creates it, links it and returns its ID (the photo follows). */
-    suspend fun createFabric(id: String, name: String, amountCm: Int?, widthCm: Int?): String = db.withTransaction {
-        fabrics.create(name, amountCm, widthCm).also { projects.addFabric(id, it) }
+    suspend fun createFabric(id: String, name: String, type: FabricType?, amountCm: Int?, widthCm: Int?): String = db.withTransaction {
+        fabrics.create(name, type, amountCm, widthCm).also { projects.addFabric(id, it) }
     }
 
     /**

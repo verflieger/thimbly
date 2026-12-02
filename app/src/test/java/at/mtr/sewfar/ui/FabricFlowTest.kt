@@ -1,5 +1,8 @@
 package at.mtr.sewfar.ui
 
+import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -12,6 +15,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import at.mtr.sewfar.MainActivity
 import at.mtr.sewfar.SewFarApp
+import at.mtr.sewfar.domain.FabricColour
+import at.mtr.sewfar.domain.FabricPattern
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.ProjectStatus
 import kotlinx.coroutines.flow.first
@@ -82,15 +87,59 @@ class FabricFlowTest {
         compose.onNodeWithText("Used up (1)").performClick()
         waitFor("Old rest")
         compose.onNodeWithText("0 m left · Jersey").assertExists()
-        compose.onNodeWithTag("fabricType-LINEN").performClick()
+        compose.onNodeWithTag("filter-type").performClick()
+        compose.onNodeWithTag("filterItem-LINEN").performClick()
         compose.onNodeWithText("Old rest").assertDoesNotExist()
         compose.onNodeWithText("Blue linen").assertExists()
 
-        // "+" creates a fabric and opens its page.
+        // "+" creates a fabric and opens its page; without a name it is shown by its type (SPEC 4.4).
         compose.onNodeWithTag("add").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Velvet")
+        compose.onNodeWithTag("dialogSave").assertIsNotEnabled() // nothing to recognise it by yet
+        compose.onNodeWithTag("fabricTypeField").performClick()
+        compose.onNodeWithTag("fabricTypeItem-FLEECE").performScrollTo().performClick()
         compose.onNodeWithTag("dialogSave").performClick()
-        waitFor("Add amount")
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("add-amount")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onAllNodesWithText("Fleece").assertCountEquals(2) // the page title (its label) and the type
         assertEquals(3, runBlocking { c.fabrics.observeAll().first().size })
+    }
+
+    /** SPEC 4.4: an unnamed fabric is shown as type · colour · pattern (plain left out); colour and pattern filter. */
+    @Test
+    fun unnamedFabricsShowTheirLabelAndFilterByColour() {
+        runBlocking {
+            c.fabrics.edit(c.fabrics.create(type = FabricType.JERSEY)) { it.copy(colour = FabricColour.BLUE.name, print = FabricPattern.STRIPES.name) }
+            c.fabrics.edit(c.fabrics.create(type = FabricType.LINEN)) { it.copy(colour = FabricColour.RED.name, print = FabricPattern.PLAIN.name) }
+        }
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("FABRICS")
+        waitFor("Jersey · Blue · Stripes")
+        compose.onNodeWithText("Linen · Red").assertExists()
+        compose.onNodeWithTag("filter-colour").performClick()
+        compose.onNodeWithTag("filterItem-RED").performClick()
+        compose.onNodeWithText("Jersey · Blue · Stripes").assertDoesNotExist()
+        compose.onNodeWithTag("filter-colour").performClick()
+        compose.onNodeWithTag("filterItem-all").performClick()
+        waitFor("Jersey · Blue · Stripes")
+    }
+
+    /** SPEC 4.4: on the page, type from its menu, colour from the swatches and pattern build the label; colour can be removed. */
+    @Test
+    fun typeColourAndPatternOnThePageMakeTheLabel() {
+        runBlocking { c.fabrics.create(amountCm = 200) }
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("FABRICS")
+        waitFor("2 m left")
+        compose.onNodeWithText("2 m left").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("add-fabricType")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("add-fabricType").performScrollTo().performClick()
+        compose.onNodeWithTag("fabricTypeItem-SWEAT").performScrollTo().performClick()
+        compose.onNodeWithTag("add-colour").performScrollTo().performClick()
+        compose.onNodeWithTag("colour-GREEN").performClick()
+        compose.onNodeWithTag("add-pattern").performScrollTo().performClick()
+        compose.onNodeWithTag("type-DOTS").performClick()
+        waitFor("Sweat · Green · Dots") // the page title
+        compose.onNodeWithTag("edit-colour").performScrollTo().performClick()
+        compose.onNodeWithTag("colourClear").performClick()
+        waitFor("Sweat · Dots")
     }
 }

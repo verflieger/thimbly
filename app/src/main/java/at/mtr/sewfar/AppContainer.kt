@@ -30,6 +30,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.Ids
 import at.mtr.sewfar.domain.PhotoOwner
 import java.io.File
@@ -75,6 +76,9 @@ class AppContainer(private val context: Context) {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()
     }
 
+    /** A text in the app's language, for searches built outside the UI (the list's fabric types). */
+    fun string(id: Int): String = context.getString(id)
+
     /** Restores everything one deletion removed (SPEC 6); runs in [appScope]. The only way to undo a deletion. */
     suspend fun undo(token: DeletionToken) = runInApp { deleter.undo(token) }
 
@@ -113,8 +117,10 @@ class AppContainer(private val context: Context) {
      * Creates a fabric with its staged photo (SPEC 4.4), linked to [projectId] when created from a project's picker;
      * returns its ID. A photo that can't be stored leaves the fabric without one.
      */
-    suspend fun createFabric(name: String, amountCm: Int?, widthCm: Int?, photoPath: String?, projectId: String? = null): String = runInApp {
-        val id = if (projectId != null) projectPage.createFabric(projectId, name, amountCm, widthCm) else fabrics.create(name, amountCm, widthCm)
+    suspend fun createFabric(
+        name: String, type: FabricType?, amountCm: Int?, widthCm: Int?, photoPath: String?, projectId: String? = null,
+    ): String = runInApp {
+        val id = if (projectId != null) projectPage.createFabric(projectId, name, type, amountCm, widthCm) else fabrics.create(name, type, amountCm, widthCm)
         photoPath?.let(::File)?.let { file ->
             runCatching { photos.add(PhotoOwner.FABRIC, id) { file.inputStream() } }.onFailure { Log.w("SewFar", "Fabric photo not stored", it) }
             file.delete()
@@ -141,6 +147,8 @@ class AppContainer(private val context: Context) {
             runCatching { backup.recoverPhotoSwap() }.onFailure { android.util.Log.e("SewFar", "Photo swap recovery failed", it) }
             runCatching { database.projectDao().foldLearnedIntoNotes(time.nowMillis()) }
                 .onFailure { android.util.Log.e("SewFar", "Moving 'What I learned' to notes failed", it) }
+            runCatching { database.projectDao().foldFabricIntoNotes(time.nowMillis()) }
+                .onFailure { android.util.Log.e("SewFar", "Moving the fabric notes to notes failed", it) }
             purge()
         }
     }

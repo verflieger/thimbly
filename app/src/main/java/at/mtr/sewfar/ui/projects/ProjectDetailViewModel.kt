@@ -13,6 +13,7 @@ import at.mtr.sewfar.data.db.MachineEntity
 import at.mtr.sewfar.data.db.PatternEntity
 import at.mtr.sewfar.data.db.PersonEntity
 import at.mtr.sewfar.data.db.SetupRow
+import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.domain.MachineType
 import at.mtr.sewfar.domain.PhotoOwner
@@ -71,7 +72,6 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
     fun setStatus(status: ProjectStatus) = write { projects.setStatus(id, status) }
     fun setNotes(text: String) = write { projects.edit(id) { it.copy(notes = text) } }
     fun setSize(text: String) = write { projects.edit(id) { it.copy(size = text) } }
-    fun setFabric(text: String) = write { projects.edit(id) { it.copy(fabric = text) } }
     fun setStartedOn(date: LocalDate) = write { projects.edit(id) { it.copy(startedOn = date) } }
     fun setFinishedOn(date: LocalDate) = write { projects.edit(id) { it.copy(finishedOn = date) } }
     fun setPerson(personId: String?) = write { projects.edit(id) { it.copy(personId = personId) } }
@@ -88,8 +88,8 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
     suspend fun stagePhoto(source: ImageSource): String = container.stagePhoto(source)
 
     /** "New fabric" from the picker (SPEC 4.4): created with its photo and linked; the project stays open. */
-    fun createFabric(name: String, amountCm: Int?, widthCm: Int?, photoPath: String?) =
-        write { container.createFabric(name, amountCm, widthCm, photoPath, projectId = id) }
+    fun createFabric(name: String, type: FabricType?, amountCm: Int?, widthCm: Int?, photoPath: String?) =
+        write { container.createFabric(name, type, amountCm, widthCm, photoPath, projectId = id) }
 
     fun addTag(name: String) = write { projects.addTag(id, name) }
     fun renameTag(old: String, new: String) = write { projects.renameTag(old, new) }

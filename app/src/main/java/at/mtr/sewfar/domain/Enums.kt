@@ -15,10 +15,31 @@ enum class PhotoOwner { PROJECT, PATTERN, FABRIC }
  */
 enum class GarmentType { DRESS, SKIRT, T_SHIRT, HOODIE, TOP, TROUSERS, JACKET, BAG, OTHER }
 
-/** SPEC 4.4: what a fabric is. Declaration order = chip order; stored by name, so inserting is safe. */
+/** SPEC 4.4: what a fabric is. Declaration order = menu order within each [FabricGroup]; stored by name, so inserting is safe. */
 enum class FabricType {
-    JERSEY, SWEAT, RIBBING, FRENCH_TERRY, WOVEN_COTTON, LINEN, DENIM, VISCOSE, MUSLIN, FLEECE, WOOL, SOFTSHELL, OTHER,
+    JERSEY, SWEAT, RIBBING, FRENCH_TERRY, VELOUR, FLEECE, WOVEN_COTTON, LINEN, DENIM, CORDUROY, CANVAS, JACQUARD, VISCOSE, MUSLIN, WOOL,
+    SOFTSHELL, OTHER,
 }
+
+/** SPEC 4.4: the groups of the type menu, in menu order; null = the ungrouped rest (Softshell, Other). */
+enum class FabricGroup { KNIT, WOVEN }
+
+val FabricType.group: FabricGroup?
+    get() = when (this) {
+        FabricType.JERSEY, FabricType.SWEAT, FabricType.RIBBING, FabricType.FRENCH_TERRY, FabricType.VELOUR, FabricType.FLEECE -> FabricGroup.KNIT
+        FabricType.WOVEN_COTTON, FabricType.LINEN, FabricType.DENIM, FabricType.CORDUROY, FabricType.CANVAS, FabricType.JACQUARD,
+        FabricType.VISCOSE, FabricType.MUSLIN, FabricType.WOOL -> FabricGroup.WOVEN
+        FabricType.SOFTSHELL, FabricType.OTHER -> null
+    }
+
+/** SPEC 4.4: a fabric's main colour, stored by name in `fabric.colour` ("" = none). Declaration order = swatch order. */
+enum class FabricColour { WHITE, BEIGE, BROWN, GREY, BLACK, BLUE, GREEN, YELLOW, ORANGE, RED, PINK, PURPLE, MULTICOLOUR }
+
+/** SPEC 4.4: a fabric's pattern, stored by name in `fabric.print` ("" = none). Declaration order = list order. */
+enum class FabricPattern { PLAIN, MELANGE, STRIPES, DOTS, STARS, FLORAL, MOTIF, PANEL, GEOMETRIC, OTHER }
+
+/** The stored name back to its value; anything else (empty, or text from before 2026-12-02) is none. */
+inline fun <reified T : Enum<T>> enumOrNull(name: String): T? = enumValues<T>().firstOrNull { it.name == name }
 
 /** SPEC 4.3. Declaration order = chip order. */
 enum class PurchaseCategory { FABRIC, NOTIONS, PATTERNS, TOOLS, MACHINES, OTHER }

@@ -118,6 +118,17 @@ class BackupTest {
         assertEquals("Fits\n\nGrade the seams", t.projects.get(id)!!.notes)
     }
 
+    /** SPEC 3.2: a backup that still has fabric notes restores them at the end of the notes. */
+    @Test
+    fun importMovesTheFabricNotesToTheNotes() = runTest {
+        val project = t.projects.create("Dress")
+        t.projects.edit(project) { it.copy(notes = "Lined", fabric = "2 m linen") }
+        val zip = exportBytes()
+        backup.import(backup.prepareImport(zip.inputStream()))
+        val restored = t.projects.get(project)!!
+        assertEquals(listOf("Lined\n\n2 m linen", ""), listOf(restored.notes, restored.fabric))
+    }
+
     @Test
     fun exportHoldsLiveRowsAndTheDeletionLog() = runTest {
         val (project, _) = sampleData()
@@ -292,8 +303,8 @@ class BackupTest {
         for (table in at.mtr.sewfar.data.db.SoftDeleter.AllTables) assertTrue(table, t.count(table) > 0)
         val fabric = t.fabrics.observeAll().first().single()
         assertEquals(
-            listOf("Fixture fabric", at.mtr.sewfar.domain.FabricType.JERSEY, 300, 150, 220, "Blue", "Shelf 2"),
-            with(fabric.fabric) { listOf(name, type, amountCm, widthCm, weightGsm, colour, location) },
+            listOf("Fixture fabric", at.mtr.sewfar.domain.FabricType.JERSEY, 300, 150, 220, "BLUE", "STRIPES", "Shelf 2"),
+            with(fabric.fabric) { listOf(name, type, amountCm, widthCm, weightGsm, colour, print, location) },
         )
         assertEquals(180, fabric.remainingCm) // 3 m minus 1.2 m used by the Done project
         val photos = t.photos.observe(PhotoOwner.FABRIC, fabric.fabric.id).first()
@@ -301,7 +312,8 @@ class BackupTest {
         assertTrue(t.photoFiles.file(photos.single().id).exists())
         val project = t.projects.observeAll().first().single()
         assertEquals(120, t.projects.observeFabrics(project.id).first().single().usedCm)
-        assertEquals("Fixture notes", project.fabric)
+        // The fixture's old fabric text moved to the notes (SPEC 3.2).
+        assertEquals(listOf("", "Fixture notes"), listOf(project.fabric, project.notes))
     }
 
     /** SPEC 8.1: a backup older than format 7 restores like the schema 6 migration: the project's size on its patterns. */

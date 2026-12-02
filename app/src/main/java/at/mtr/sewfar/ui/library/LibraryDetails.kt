@@ -117,6 +117,8 @@ fun <T : Any> RecordScreen(
     titleOf: @Composable (T) -> String,
     nameOf: (T) -> String = { "" },
     nameLabel: String = "",
+    /** False for a fabric (SPEC 4.4): its name may be cleared. */
+    nameRequired: Boolean = true,
     onRename: (String) -> Unit = {},
     onEdit: (() -> Unit)? = null,
     fieldsOf: (T) -> Map<String, String> = { emptyMap() },
@@ -185,7 +187,7 @@ fun <T : Any> RecordScreen(
     }
     if (renaming) {
         TextDialog(
-            stringResource(R.string.action_rename), nameLabel, initial = nameOf(record),
+            stringResource(R.string.action_rename), nameLabel, initial = nameOf(record), required = nameRequired,
             onSave = { onRename(it); renaming = false }, onDismiss = { renaming = false },
         )
     }

@@ -109,4 +109,16 @@ class FabricRepositoryTest {
         t.purge()
         assertNull(fabric(jersey).fabric.purchaseId)
     }
+
+    /** SPEC 3.2: the dropped fabric notes move to the end of the notes once; running it again changes nothing. */
+    @Test
+    fun fabricNotesFoldIntoTheNotesOnce() = runTest {
+        val withNotes = t.projects.create("A")
+        t.projects.edit(withNotes) { it.copy(notes = "Lined", fabric = "2 m linen") }
+        val withoutNotes = t.projects.create("B")
+        t.projects.edit(withoutNotes) { it.copy(fabric = "1 m jersey") }
+        repeat(2) { t.db.projectDao().foldFabricIntoNotes(t.time.nowMillis()) }
+        assertEquals(listOf("Lined\n\n2 m linen", ""), t.projects.get(withNotes)!!.let { listOf(it.notes, it.fabric) })
+        assertEquals("1 m jersey", t.projects.get(withoutNotes)!!.notes)
+    }
 }

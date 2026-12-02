@@ -7,6 +7,7 @@ import at.mtr.sewfar.data.db.FabricWithUse
 import at.mtr.sewfar.data.db.ProjectRef
 import at.mtr.sewfar.data.db.SewFarDatabase
 import at.mtr.sewfar.data.db.SoftDeleter
+import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.Ids
 import kotlinx.coroutines.flow.Flow
 
@@ -18,10 +19,11 @@ class FabricRepository(private val db: SewFarDatabase, private val deleter: Soft
     fun observe(id: String): Flow<FabricWithUse?> = dao.observeOne(id)
     fun observeProjects(id: String): Flow<List<ProjectRef>> = dao.observeProjects(id)
 
-    suspend fun create(name: String, amountCm: Int? = null, widthCm: Int? = null): String {
+    /** The name is optional (SPEC 4.4): without one, the fabric is shown by type · colour · print. */
+    suspend fun create(name: String = "", type: FabricType? = null, amountCm: Int? = null, widthCm: Int? = null): String {
         val id = Ids.random()
         val now = time.nowMillis()
-        dao.insert(FabricEntity(id, name.trim(), amountCm = amountCm, widthCm = widthCm, createdAt = now, updatedAt = now))
+        dao.insert(FabricEntity(id, name.trim(), type = type, amountCm = amountCm, widthCm = widthCm, createdAt = now, updatedAt = now))
         return id
     }
 

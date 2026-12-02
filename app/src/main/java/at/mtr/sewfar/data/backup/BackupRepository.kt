@@ -304,6 +304,7 @@ class BackupRepository(
                 }
             }
             db.projectDao().foldLearnedIntoNotes(time.nowMillis())
+            db.projectDao().foldFabricIntoNotes(time.nowMillis())
             if (format < 7) sql.execSQL(SewFarDatabase.COPY_PROJECT_SIZE_TO_PATTERNS) // like the schema 6 migration
         }
     }

@@ -7,6 +7,7 @@ import at.mtr.sewfar.data.db.LinkedPattern
 import at.mtr.sewfar.data.db.LinkedSetup
 import at.mtr.sewfar.data.db.LinkedTag
 import at.mtr.sewfar.data.db.ProjectEntity
+import at.mtr.sewfar.data.db.ProjectFabricName
 import at.mtr.sewfar.data.db.ProjectFabricEntity
 import at.mtr.sewfar.data.db.ProjectPatternEntity
 import at.mtr.sewfar.data.db.ProjectPatternName
@@ -139,9 +140,9 @@ class ProjectRepository(private val db: SewFarDatabase, private val deleter: Sof
 
     fun observeFabrics(projectId: String): Flow<List<LinkedFabric>> = dao.observeFabrics(projectId)
 
-    /** Linked fabric names per project ID, for the list's search. */
-    fun observeAllFabricNames(): Flow<Map<String, List<String>>> =
-        dao.observeAllFabricNames().map { rows -> rows.groupBy({ it.projectId }, { it.name }) }
+    /** Linked fabrics per project ID, for the list's search (the type is shown translated, so the caller words it). */
+    fun observeAllFabricNames(): Flow<Map<String, List<ProjectFabricName>>> =
+        dao.observeAllFabricNames().map { rows -> rows.groupBy { it.projectId } }
 
     /** Links a fabric (at most once per project); a removed link comes back with its amount used, like [addPattern]. */
     suspend fun addFabric(projectId: String, fabricId: String) = db.withTransaction {

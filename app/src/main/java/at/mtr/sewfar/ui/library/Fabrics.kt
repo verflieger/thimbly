@@ -1,6 +1,38 @@
 package at.mtr.sewfar.ui.library
 
 import android.graphics.BitmapFactory
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.role
+import androidx.compose.material.icons.outlined.ArrowDropDown
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExposedDropdownMenuAnchorType
+import androidx.compose.material3.ExposedDropdownMenuBox
+import androidx.compose.material3.ExposedDropdownMenuDefaults
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.TextButton
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import at.mtr.sewfar.domain.FabricColour
+import at.mtr.sewfar.domain.FabricGroup
+import at.mtr.sewfar.domain.FabricPattern
+import at.mtr.sewfar.domain.enumOrNull
+import at.mtr.sewfar.domain.group
+import at.mtr.sewfar.ui.common.EditableRow
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -23,10 +55,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Close
@@ -68,7 +97,6 @@ import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.SearchText
 import at.mtr.sewfar.ui.common.AddChip
 import at.mtr.sewfar.ui.common.ChoiceDialog
-import at.mtr.sewfar.ui.common.EditableChoice
 import at.mtr.sewfar.ui.common.EditableText
 import at.mtr.sewfar.ui.common.EditableValue
 import at.mtr.sewfar.ui.common.EmptyState
@@ -103,11 +131,134 @@ import kotlinx.coroutines.withContext
 /** A fabric of the list: its cover (SPEC 3.5, oldest photo unless pinned) and what is left. */
 data class FabricItem(val fabric: FabricWithUse, val coverPhotoId: String?)
 
-/** "1.5 m left" while an amount is known, then the type: a tile's line (SPEC 4.4). */
+/**
+ * How a fabric is shown wherever a name would be (SPEC 4.4): its name, else "type · colour · pattern" from what is set
+ * (plain and other leave the pattern out), else "Fabric". [colour] and [print] hold the stored names.
+ */
+@Composable
+fun fabricLabel(name: String, type: FabricType?, colour: String, print: String): String = name.ifBlank {
+    listOfNotNull(
+        type?.let { stringResource(it.label) },
+        enumOrNull<FabricColour>(colour)?.let { stringResource(it.label) },
+        // "Plain" and "Other" say nothing a reader would miss.
+        enumOrNull<FabricPattern>(print)?.takeIf { it != FabricPattern.PLAIN && it != FabricPattern.OTHER }?.let { stringResource(it.label) },
+    ).joinToString(" · ").ifBlank { stringResource(R.string.fabric_untitled) }
+}
+
+/** The swatch of a colour (SPEC 4.4); multicolour is a rainbow. */
+private fun FabricColour.brush(): Brush = when (this) {
+    FabricColour.WHITE -> SolidColor(Color(0xFFFFFFFF))
+    FabricColour.BEIGE -> SolidColor(Color(0xFFE8D9B5))
+    FabricColour.BROWN -> SolidColor(Color(0xFF7B5236))
+    FabricColour.GREY -> SolidColor(Color(0xFF9E9E9E))
+    FabricColour.BLACK -> SolidColor(Color(0xFF212121))
+    FabricColour.BLUE -> SolidColor(Color(0xFF2F6FD6))
+    FabricColour.GREEN -> SolidColor(Color(0xFF3E9B4F))
+    FabricColour.YELLOW -> SolidColor(Color(0xFFF5CF2E))
+    FabricColour.ORANGE -> SolidColor(Color(0xFFF08A24))
+    FabricColour.RED -> SolidColor(Color(0xFFD63A3A))
+    FabricColour.PINK -> SolidColor(Color(0xFFF2A1C2))
+    FabricColour.PURPLE -> SolidColor(Color(0xFF8A4FBF))
+    FabricColour.MULTICOLOUR -> Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red))
+}
+
+/** A round colour swatch with an outline, so white shows on a light background. */
+@Composable
+fun Swatch(colour: FabricColour, size: Dp, selected: Boolean = false) {
+    Box(
+        Modifier.size(size).clip(CircleShape).background(colour.brush())
+            .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (selected) Icon(Icons.Outlined.Check, null, Modifier.size(size / 2), tint = if (colour in DarkSwatches) Color.White else Color.Black)
+    }
+}
+
+private val DarkSwatches = setOf(FabricColour.BROWN, FabricColour.BLACK, FabricColour.BLUE, FabricColour.GREEN, FabricColour.RED, FabricColour.PURPLE)
+
+/**
+ * The type menu's items (SPEC 4.4): knits and wovens under their headings, then Softshell and Other, split by
+ * dividers; the chosen one has a check.
+ */
+@Composable
+private fun FabricTypeItems(selected: FabricType?, onPick: (FabricType) -> Unit) {
+    val groups = listOf(FabricGroup.KNIT, FabricGroup.WOVEN, null)
+    groups.forEachIndexed { i, group ->
+        if (i > 0) HorizontalDivider()
+        group?.let {
+            Text(
+                stringResource(it.label), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(start = 12.dp, end = 12.dp, top = 8.dp, bottom = 2.dp).semantics { heading() },
+            )
+        }
+        FabricType.entries.filter { it.group == group }.forEach { t ->
+            DropdownMenuItem(
+                text = { Text(stringResource(t.label)) },
+                trailingIcon = if (t == selected) ({ Icon(Icons.Outlined.Check, null) }) else null,
+                onClick = { onPick(t) },
+                modifier = Modifier.testTag("fabricTypeItem-${t.name}"),
+            )
+        }
+    }
+}
+
+/** "Stoffart" in the "New fabric" dialog (SPEC 4.4): one field that opens the grouped menu. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun FabricTypeField(type: FabricType?, onPick: (FabricType) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SectionLabel(stringResource(R.string.fabric_type))
+        ExposedDropdownMenuBox(open, { open = it }) {
+            OutlinedTextField(
+                value = type?.let { stringResource(it.label) }.orEmpty(), onValueChange = {}, readOnly = true, singleLine = true,
+                placeholder = { Text(stringResource(R.string.fabric_choose)) },
+                trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) },
+                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth().testTag("fabricTypeField"),
+            )
+            // Capped, so it opens below the field instead of covering it (it scrolls).
+            ExposedDropdownMenu(open, { open = false }, Modifier.heightIn(max = 280.dp)) { FabricTypeItems(type) { onPick(it); open = false } }
+        }
+    }
+}
+
+/** The colours as swatches with their names (SPEC 4.4); a tap picks one. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun ColourDialog(selected: FabricColour?, onPick: (FabricColour) -> Unit, onClear: () -> Unit, onDismiss: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.fabric_colour_question)) },
+        text = {
+            FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                FabricColour.entries.forEach { c ->
+                    val name = stringResource(c.label)
+                    Column(
+                        Modifier.width(64.dp).clip(RoundedCornerShape(8.dp))
+                            .selectable(selected = c == selected, role = Role.RadioButton) { onPick(c) }
+                            .padding(vertical = 4.dp).testTag("colour-${c.name}"),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        Swatch(c, 36.dp, c == selected)
+                        Text(name, style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                    }
+                }
+            }
+        },
+        confirmButton = { if (selected != null) TextButton(onClick = onClear, modifier = Modifier.testTag("colourClear")) { Text(stringResource(R.string.action_remove)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+    )
+}
+
+@Composable
+fun fabricLabel(f: FabricEntity): String = fabricLabel(f.name, f.type, f.colour, f.print)
+
+/** "1.5 m left" while an amount is known, then the type unless the label already starts with it: a tile's line. */
 @Composable
 private fun tileLine(f: FabricWithUse, locale: Locale): String = listOfNotNull(
     f.remainingCm?.let { stringResource(R.string.fabric_left, formatMetres(maxOf(it, 0), locale)) },
-    f.fabric.type?.let { stringResource(it.label) },
+    // Only beside a name: an unnamed fabric's label already starts with its type.
+    f.fabric.type?.takeIf { f.fabric.name.isNotBlank() }?.let { stringResource(it.label) },
 ).joinToString(" · ")
 
 /** A length in metres typed into a field (SPEC 4.4): blank = not known; red while it is not a number. */
@@ -133,24 +284,25 @@ private fun WholeField(value: String, onChange: (String) -> Unit, label: String,
 private fun validOrBlank(text: String, parse: (String) -> Int?) = text.isBlank() || parse(text) != null
 
 /**
- * "New fabric" (SPEC 4.4): an optional photo tile on top, then name (required), amount and width. [stage] processes a
- * chosen photo into the cache and returns its path, which [onSave] gets (null without photo).
+ * "New fabric" (SPEC 4.4): a photo tile on top, the type field, then name, amount and width, all optional; Save waits
+ * for a photo, a type or a name. [stage] processes a chosen photo into the cache and returns its path, which [onSave]
+ * gets (null without photo).
  */
 @Composable
 fun NewFabricDialog(
     initialName: String = "",
     stage: suspend (ImageSource) -> String,
-    onSave: (name: String, amountCm: Int?, widthCm: Int?, photoPath: String?) -> Unit,
+    onSave: (name: String, type: FabricType?, amountCm: Int?, widthCm: Int?, photoPath: String?) -> Unit,
     onDismiss: () -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf(initialName) }
+    var type by rememberSaveable { mutableStateOf<FabricType?>(null) }
     var amount by rememberSaveable { mutableStateOf("") }
     var width by rememberSaveable { mutableStateOf("") }
     var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
     // Not saveable: a recreated dialog has no staging coroutine left to clear it.
     var staging by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    val focus = remember { FocusRequester() }
     fun use(source: ImageSource) {
         staging = true
         scope.launch {
@@ -165,10 +317,12 @@ fun NewFabricDialog(
         staging = false
     }
     val pickPhoto = rememberPickPhotos(multiple = false) { sources -> sources.firstOrNull()?.let(::use) }
-    val canSave = name.isNotBlank() && validOrBlank(amount, Lengths::parseMetres) && validOrBlank(width, Lengths::parseWhole)
+    // Something to recognise it by, so no empty tile lands in the stash (SPEC 4.4).
+    val canSave = (name.isNotBlank() || photoPath != null || type != null) &&
+        validOrBlank(amount, Lengths::parseMetres) && validOrBlank(width, Lengths::parseWhole)
     FormDialog(
         stringResource(R.string.fabric_new), canSave = canSave && !staging,
-        onSave = { onSave(name.trim(), Lengths.parseMetres(amount), Lengths.parseWhole(width), photoPath) },
+        onSave = { onSave(name.trim(), type, Lengths.parseMetres(amount), Lengths.parseWhole(width), photoPath) },
         onDismiss = { photoPath?.let { File(it).delete() }; onDismiss() },
     ) {
         val path = photoPath
@@ -189,12 +343,11 @@ fun NewFabricDialog(
                 }
             }
         }
-        LabeledTextField(name, { name = it }, stringResource(R.string.fabric_name), fieldModifier = Modifier.focusRequester(focus).testTag("dialogText"))
+        FabricTypeField(type) { type = it }
+        LabeledTextField(name, { name = it }, stringResource(R.string.fabric_name_optional), fieldModifier = Modifier.testTag("dialogText"))
         MetresField(amount, { amount = it }, stringResource(R.string.fabric_amount), "field-amount")
         WholeField(width, { width = it }, stringResource(R.string.fabric_width), stringResource(R.string.unit_cm), "field-width")
     }
-    // Typing starts at once, like "New pattern"; not when the name came from a picker.
-    LaunchedEffect(Unit) { if (initialName.isBlank()) runCatching { focus.requestFocus() } }
 }
 
 /** The staged photo of "New fabric", decoded small. */
@@ -223,31 +376,50 @@ fun FabricGrid(fabrics: List<FabricItem>, padding: PaddingValues, query: String,
         EmptyState(stringResource(R.string.fabrics_empty), padding, LibraryTab.FABRICS.icon)
         return
     }
-    var filter by rememberSaveable { mutableStateOf<FabricType?>(null) }
+    var typeFilter by rememberSaveable { mutableStateOf<FabricType?>(null) }
+    var colourFilter by rememberSaveable { mutableStateOf<FabricColour?>(null) }
+    var patternFilter by rememberSaveable { mutableStateOf<FabricPattern?>(null) }
     var usedUpOpen by rememberSaveable { mutableStateOf(false) }
     val locale = currentLocale
     val typeLabels = FabricType.entries.associateWith { stringResource(it.label) }
-    // Only the types in use have a chip, so a filter whose last fabric is gone no longer applies.
-    val types = FabricType.entries.filter { t -> fabrics.any { it.fabric.fabric.type == t } }
-    val active = filter?.takeIf { it in types }
+    val colourLabels = FabricColour.entries.associateWith { stringResource(it.label) }
+    val patternLabels = FabricPattern.entries.associateWith { stringResource(it.label) }
+    val all = fabrics.map { it.fabric.fabric }
+    // Each menu offers only the values in use, so a filter whose last fabric is gone no longer applies.
+    val types = FabricType.entries.filter { t -> all.any { it.type == t } }
+    val colours = FabricColour.entries.filter { c -> all.any { enumOrNull<FabricColour>(it.colour) == c } }
+    val patterns = FabricPattern.entries.filter { p -> all.any { enumOrNull<FabricPattern>(it.print) == p } }
+    val type = typeFilter?.takeIf { it in types }
+    val colour = colourFilter?.takeIf { it in colours }
+    val pattern = patternFilter?.takeIf { it in patterns }
     val shown = fabrics.filter { item ->
         val f = item.fabric.fabric
-        (active == null || f.type == active) &&
-            SearchText.matches(query, listOfNotNull(f.name, f.type?.let(typeLabels::getValue), f.composition, f.colour, f.print, f.location))
+        val c = enumOrNull<FabricColour>(f.colour)
+        val p = enumOrNull<FabricPattern>(f.print)
+        (type == null || f.type == type) && (colour == null || c == colour) && (pattern == null || p == pattern) &&
+            SearchText.matches(query, listOfNotNull(f.name, f.type?.let(typeLabels::getValue), c?.let(colourLabels::getValue), p?.let(patternLabels::getValue), f.composition, f.location))
     }
     val (usedUp, onShelf) = shown.partition { it.fabric.usedUp }
     Column(Modifier.padding(padding)) {
-        // Only the types in use, so the row stays short.
-        if (types.isNotEmpty()) {
+        // "Stoffart ▾ Farbe ▾ Muster ▾", like Gmail's search filters (SPEC 4.4).
+        if (types.isNotEmpty() || colours.isNotEmpty() || patterns.isNotEmpty()) {
             Row(
                 Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                types.forEach { t ->
-                    FilterChip(
-                        selected = active == t, onClick = { filter = if (active == t) null else t },
-                        label = { Text(typeLabels.getValue(t)) }, modifier = Modifier.testTag("fabricType-${t.name}"),
-                    )
+                if (types.isNotEmpty()) MenuFilterChip(stringResource(R.string.fabric_type), type?.let(typeLabels::getValue), "filter-type", { typeFilter = null }) { close ->
+                    types.forEach { t -> DropdownMenuItem(text = { Text(typeLabels.getValue(t)) }, onClick = { typeFilter = t; close() }, modifier = Modifier.testTag("filterItem-${t.name}")) }
+                }
+                if (colours.isNotEmpty()) MenuFilterChip(stringResource(R.string.fabric_colour), colour?.let(colourLabels::getValue), "filter-colour", { colourFilter = null }) { close ->
+                    colours.forEach { c ->
+                        DropdownMenuItem(
+                            text = { Text(colourLabels.getValue(c)) }, leadingIcon = { Swatch(c, 20.dp) },
+                            onClick = { colourFilter = c; close() }, modifier = Modifier.testTag("filterItem-${c.name}"),
+                        )
+                    }
+                }
+                if (patterns.isNotEmpty()) MenuFilterChip(stringResource(R.string.fabric_print), pattern?.let(patternLabels::getValue), "filter-pattern", { patternFilter = null }) { close ->
+                    patterns.forEach { p -> DropdownMenuItem(text = { Text(patternLabels.getValue(p)) }, onClick = { patternFilter = p; close() }, modifier = Modifier.testTag("filterItem-${p.name}")) }
                 }
             }
         }
@@ -273,12 +445,38 @@ fun FabricGrid(fabrics: List<FabricItem>, padding: PaddingValues, query: String,
     }
 }
 
+/**
+ * A filter chip that opens a menu of [items] (SPEC 4.4): shows [label], or the chosen [value] selected; while one is
+ * chosen, "All" at the top of the menu removes it (one 48 dp target, unlike a tiny ✕ inside the chip).
+ */
+@Composable
+private fun MenuFilterChip(label: String, value: String?, tag: String, onClear: () -> Unit, items: @Composable (close: () -> Unit) -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        FilterChip(
+            selected = value != null, onClick = { open = true },
+            label = { Text(value ?: label) },
+            trailingIcon = { Icon(Icons.Outlined.ArrowDropDown, null, Modifier.size(18.dp)) },
+            modifier = Modifier.testTag(tag).semantics { role = Role.DropdownList },
+        )
+        DropdownMenu(open, { open = false }) {
+            if (value != null) {
+                DropdownMenuItem(text = { Text(stringResource(R.string.fabric_filter_all)) }, onClick = { onClear(); open = false }, modifier = Modifier.testTag("filterItem-all"))
+                HorizontalDivider()
+            }
+            items { open = false }
+        }
+    }
+}
+
 @Composable
 private fun FabricTile(item: FabricItem, locale: Locale, onOpen: (String) -> Unit) {
     val f = item.fabric.fabric
     PhotoTile(
-        item.coverPhotoId, LibraryTab.FABRICS.icon, f.name.ifBlank { stringResource(R.string.untitled) }, tileLine(item.fabric, locale),
+        item.coverPhotoId, LibraryTab.FABRICS.icon, fabricLabel(f), tileLine(item.fabric, locale),
         Modifier.testTag("fabric-${f.id}"),
+        // Without a photo the tile takes the fabric's colour, so the grid stays easy to tell apart (SPEC 4.4).
+        placeholderColours = enumOrNull<FabricColour>(f.colour)?.let { it.brush() to if (it in DarkSwatches) Color.White else Color.Black.copy(alpha = 0.7f) },
     ) { onOpen(f.id) }
 }
 
@@ -309,8 +507,6 @@ private data class FabricText(val key: String, val label: Int, val value: (Fabri
 
 private val FabricTexts = listOf(
     FabricText("composition", R.string.fabric_composition, { it.composition }, { f, v -> f.copy(composition = v.trim()) }),
-    FabricText("colour", R.string.fabric_colour, { it.colour }, { f, v -> f.copy(colour = v.trim()) }),
-    FabricText("print", R.string.fabric_print, { it.print }, { f, v -> f.copy(print = v.trim()) }),
     FabricText("location", R.string.fabric_location, { it.location }, { f, v -> f.copy(location = v.trim()) }),
     FabricText("notes", R.string.pattern_notes, { it.notes }, { f, v -> f.copy(notes = v.trim()) }, singleLine = false),
 )
@@ -328,29 +524,42 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
     val locale = currentLocale
     RecordScreen(
         viewModel, stringResource(R.string.fabric_deleted), onBack, onOpenProject,
-        titleOf = { it.fabric.name }, nameOf = { it.fabric.name }, nameLabel = stringResource(R.string.fabric_name),
+        titleOf = { fabricLabel(it.fabric) }, nameOf = { it.fabric.name }, nameLabel = stringResource(R.string.fabric_name_optional), nameRequired = false,
         onRename = { name -> viewModel.edit { it.copy(name = name.trim()) } },
     ) { item, _ ->
         val f = item.fabric
         PhotoStrip(photos, viewModel::addPhotos, viewModel::deletePhoto, onOpenPhoto, coverId = coverId, pinnedId = f.coverPhotoId, setCover = viewModel::setCover)
-        AmountBlock(item, locale) { editing = "amount" }
         val adds = mutableListOf<@Composable () -> Unit>()
+        // Without an amount there is nothing to show large: "+ Amount" leads the Add details row (SPEC 4.4).
+        if (f.amountCm != null || f.widthCm != null) AmountBlock(item, locale) { editing = "amount" }
+        if (f.amountCm == null) adds += { AddChip(stringResource(R.string.fabric_amount), "add-amount") { editing = "amount" } }
+        // Type: the same grouped menu as in "New fabric", opened from the value or its add chip (SPEC 4.4).
+        var typeOpen by remember { mutableStateOf(false) }
         if (f.type != null) {
-            EditableChoice(stringResource(R.string.type), f.type, "fabricType", stringResource(R.string.fabric_type_question), FabricType.entries, { it.label }) { t ->
-                viewModel.edit { it.copy(type = t) }
+            Box {
+                EditableValue(stringResource(R.string.fabric_type), "fabricType", stringResource(f.type.label)) { typeOpen = true }
+                TypeMenu(typeOpen, f.type, viewModel) { typeOpen = false }
             }
-        } else adds += { AddChip(stringResource(R.string.type), "add-fabricType") { editing = "type" } }
-        FabricTexts.forEachIndexed { i, t ->
-            val v = t.value(f)
-            if (v.isNotBlank()) EditableText(stringResource(t.label), v, t.key, t.singleLine) { s -> viewModel.edit { t.set(it, s) } }
-            else adds += { AddChip(stringResource(t.label), "add-${t.key}") { editing = t.key } }
-            // Weight is a number with its unit, after the composition (SPEC 4.4).
-            if (i == 0) {
-                if (f.weightGsm != null) {
-                    EditableValue(stringResource(R.string.fabric_weight), "weight", "${f.weightGsm} ${stringResource(R.string.unit_gsm)}") { editing = "weight" }
-                } else adds += { AddChip(stringResource(R.string.fabric_weight), "add-weight") { editing = "weight" } }
+        } else adds += { Box { AddChip(stringResource(R.string.fabric_type), "add-fabricType") { typeOpen = true }; TypeMenu(typeOpen, null, viewModel) { typeOpen = false } } }
+        val composition = FabricTexts.first()
+        TextDetail(composition, f, viewModel, adds) { editing = it }
+        if (f.weightGsm != null) {
+            EditableValue(stringResource(R.string.fabric_weight), "weight", "${f.weightGsm} ${stringResource(R.string.unit_gsm)}") { editing = "weight" }
+        } else adds += { AddChip(stringResource(R.string.fabric_weight), "add-weight") { editing = "weight" } }
+        val colour = enumOrNull<FabricColour>(f.colour)
+        if (colour != null) {
+            EditableRow(stringResource(R.string.fabric_colour), "colour", { editing = "colour" }) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Swatch(colour, 20.dp)
+                    Text(stringResource(colour.label), style = MaterialTheme.typography.bodyLarge)
+                }
             }
-        }
+        } else adds += { AddChip(stringResource(R.string.fabric_colour), "add-colour") { editing = "colour" } }
+        val pattern = enumOrNull<FabricPattern>(f.print)
+        if (pattern != null) {
+            EditableValue(stringResource(R.string.fabric_print), "pattern", stringResource(pattern.label)) { editing = "pattern" }
+        } else adds += { AddChip(stringResource(R.string.fabric_print), "add-pattern") { editing = "pattern" } }
+        FabricTexts.drop(1).forEach { TextDetail(it, f, viewModel, adds) { key -> editing = key } }
         if (adds.isNotEmpty()) {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 SectionLabel(stringResource(R.string.project_add_details))
@@ -359,7 +568,15 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
         }
         when (val key = editing) {
             "amount" -> AmountDialog(f, locale, onSave = { a, w -> viewModel.edit { it.copy(amountCm = a, widthCm = w) }; editing = null }, onDismiss = { editing = null })
-            "type" -> ChoiceDialog(stringResource(R.string.fabric_type_question), FabricType.entries, { it.label }, onPick = { t -> viewModel.edit { it.copy(type = t) }; editing = null }, onDismiss = { editing = null })
+            "colour" -> ColourDialog(
+                enumOrNull(f.colour), onPick = { c -> viewModel.edit { it.copy(colour = c.name) }; editing = null },
+                onClear = { viewModel.edit { it.copy(colour = "") }; editing = null }, onDismiss = { editing = null },
+            )
+            "pattern" -> ChoiceDialog(
+                stringResource(R.string.fabric_pattern_question), FabricPattern.entries, { it.label },
+                onPick = { p -> viewModel.edit { it.copy(print = p.name) }; editing = null }, onDismiss = { editing = null },
+                onClear = { viewModel.edit { it.copy(print = "") }; editing = null }.takeIf { f.print.isNotEmpty() },
+            )
             "weight" -> WeightDialog(f.weightGsm, onSave = { g -> viewModel.edit { it.copy(weightGsm = g) }; editing = null }, onDismiss = { editing = null })
             null -> Unit
             else -> FabricTexts.firstOrNull { it.key == key }?.let { t ->
@@ -370,7 +587,20 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
     }
 }
 
-/** "1.8 m left" large, "of 3 m · 150 cm wide" beside it; "Add amount" while none is known (SPEC 4.4). A tap edits both. */
+@Composable
+private fun TypeMenu(open: Boolean, selected: FabricType?, viewModel: FabricViewModel, onClose: () -> Unit) {
+    DropdownMenu(open, onClose) { FabricTypeItems(selected) { t -> viewModel.edit { it.copy(type = t) }; onClose() } }
+}
+
+/** A text detail: shown read-only once filled, else an add chip in "Add details" (SPEC 4.4). */
+@Composable
+private fun TextDetail(t: FabricText, f: FabricEntity, viewModel: FabricViewModel, adds: MutableList<@Composable () -> Unit>, onAdd: (String) -> Unit) {
+    val v = t.value(f)
+    if (v.isNotBlank()) EditableText(stringResource(t.label), v, t.key, t.singleLine) { s -> viewModel.edit { t.set(it, s) } }
+    else adds += { AddChip(stringResource(t.label), "add-${t.key}") { onAdd(t.key) } }
+}
+
+/** "1.8 m left" large, "of 3 m · 150 cm wide" beside it; only the width while no amount is known (SPEC 4.4). A tap edits both. */
 @Composable
 private fun AmountBlock(item: FabricWithUse, locale: Locale, onEdit: () -> Unit) {
     val f = item.fabric
@@ -384,8 +614,7 @@ private fun AmountBlock(item: FabricWithUse, locale: Locale, onEdit: () -> Unit)
                 style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         } else {
-            Text(stringResource(R.string.fabric_add_amount), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
-            wide?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            wide?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
         }
     }
 }

@@ -57,6 +57,7 @@ import at.mtr.sewfar.R
 import androidx.compose.foundation.layout.Box
 import at.mtr.sewfar.ui.common.label
 import at.mtr.sewfar.ui.common.GroupHeader
+import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.domain.MachineType
 import at.mtr.sewfar.domain.PhotoOwner
@@ -110,8 +111,8 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
 
     suspend fun stagePhoto(source: ImageSource): String = container.stagePhoto(source)
 
-    suspend fun createFabric(name: String, amountCm: Int?, widthCm: Int?, photoPath: String?): String =
-        container.createFabric(name, amountCm, widthCm, photoPath)
+    suspend fun createFabric(name: String, type: FabricType?, amountCm: Int?, widthCm: Int?, photoPath: String?): String =
+        container.createFabric(name, type, amountCm, widthCm, photoPath)
 
     /** Purchases (SPEC 4.3), newest first, and the chosen currency code (null = the phone's). */
     val purchases = container.purchases.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -286,10 +287,10 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
     if (creatingFabric) {
         NewFabricDialog(
             stage = viewModel::stagePhoto,
-            onSave = { name, amount, width, photo ->
+            onSave = { name, type, amount, width, photo ->
                 creatingFabric = false
                 scope.launch {
-                    val id = viewModel.createFabric(name, amount, width, photo)
+                    val id = viewModel.createFabric(name, type, amount, width, photo)
                     withContext(Dispatchers.Main) { onOpen(LibraryTab.FABRICS, id) }
                 }
             },

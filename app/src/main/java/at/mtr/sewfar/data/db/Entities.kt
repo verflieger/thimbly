@@ -87,7 +87,7 @@ data class ProjectEntity(
     val personId: String? = null,
     /** Pattern size sewn, free text ("122", "M", "38/40"); SPEC 3.2. */
     val size: String = "",
-    /** "Fabric notes", free text beside the fabrics linked from the stash (SPEC 3.2). */
+    /** Unused since 2026-12-02: "Fabric notes" moved into [notes] (SPEC 3.2); older backups still carry it. */
     val fabric: String = "",
     val notes: String = "",
     val startedOn: LocalDate? = null,

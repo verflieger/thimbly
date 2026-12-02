@@ -9,6 +9,10 @@ import at.mtr.sewfar.domain.Durations
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.ProjectStatus
 import at.mtr.sewfar.domain.SearchText
+import at.mtr.sewfar.domain.FabricColour
+import at.mtr.sewfar.domain.FabricPattern
+import at.mtr.sewfar.domain.enumOrNull
+import at.mtr.sewfar.ui.common.label
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -83,8 +87,16 @@ class ProjectListViewModel(private val container: AppContainer) : ViewModel() {
                 finishedOn = p.doneOn,
                 tags = projectTags,
                 // The project's own size only counts while it is shown, i.e. without patterns (SPEC 3.2).
-                searchFields = listOfNotNull(p.name, personName, p.size.takeIf { patternNames[p.id].isNullOrEmpty() }, p.fabric, p.notes) + projectTags +
-                    patternNames[p.id].orEmpty().flatMap { listOf(it.name, it.size, it.adjustments) } + fabricNames[p.id].orEmpty(),
+                searchFields = listOfNotNull(p.name, personName, p.size.takeIf { patternNames[p.id].isNullOrEmpty() }, p.notes) + projectTags +
+                    patternNames[p.id].orEmpty().flatMap { listOf(it.name, it.size, it.adjustments) } +
+                    // Translated here, in the app's language when the data last changed (a language switch catches up then).
+                    fabricNames[p.id].orEmpty().flatMap { f ->
+                        listOfNotNull(
+                            f.name, f.type?.let { container.string(it.label) },
+                            enumOrNull<FabricColour>(f.colour)?.let { container.string(it.label) },
+                            enumOrNull<FabricPattern>(f.print)?.let { container.string(it.label) },
+                        )
+                    },
             )
         }
     }

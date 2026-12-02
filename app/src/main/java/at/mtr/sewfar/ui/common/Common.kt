@@ -78,6 +78,8 @@ import androidx.compose.material3.Card
 import androidx.compose.ui.platform.LocalDensity
 import at.mtr.sewfar.ui.photos.PhotoImage
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import at.mtr.sewfar.R
 import java.time.LocalDate
 
@@ -117,14 +119,21 @@ fun EditHeader(title: String, tag: String, onEdit: () -> Unit) {
 /** A value shown read-only under its label with ✎; null shows "Tap to add". A tap or ✎ calls [onEdit] (SPEC 2). */
 @Composable
 fun EditableValue(label: String, tag: String, shown: String?, onEdit: () -> Unit) {
-    Column {
-        EditHeader(label, tag, onEdit)
+    EditableRow(label, tag, onEdit) {
         Text(
             shown ?: stringResource(R.string.tap_to_add),
             style = MaterialTheme.typography.bodyLarge,
             color = if (shown == null) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.fillMaxWidth().clickable(onClick = onEdit),
         )
+    }
+}
+
+/** Label with ✎ and [content] below; the whole row is one tap target that edits it (SPEC 2). */
+@Composable
+fun EditableRow(label: String, tag: String, onEdit: () -> Unit, content: @Composable () -> Unit) {
+    Column(Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.action_edit), onClick = onEdit)) {
+        EditHeader(label, tag, onEdit)
+        content()
     }
 }
 
@@ -178,7 +187,11 @@ fun GroupHeader(label: String, count: Int, collapsed: Boolean? = null, onToggle:
  * Each option is tagged `type-<NAME>` for tests.
  */
 @Composable
-fun <T : Enum<T>> ChoiceDialog(title: String, options: List<T>, labelOf: (T) -> Int, onPick: (T) -> Unit, onDismiss: () -> Unit) {
+fun <T : Enum<T>> ChoiceDialog(
+    title: String, options: List<T>, labelOf: (T) -> Int, onPick: (T) -> Unit, onDismiss: () -> Unit,
+    /** Shows "Remove" beside Cancel, for a value that may be cleared (a fabric's pattern, SPEC 4.4). */
+    onClear: (() -> Unit)? = null,
+) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -191,7 +204,7 @@ fun <T : Enum<T>> ChoiceDialog(title: String, options: List<T>, labelOf: (T) -> 
                 }
             }
         },
-        confirmButton = {},
+        confirmButton = { onClear?.let { TextButton(onClick = it, modifier = Modifier.testTag("choiceClear")) { Text(stringResource(R.string.action_remove)) } } },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
 }
@@ -525,17 +538,23 @@ fun AddChip(label: String, tag: String, onClick: () -> Unit) {
  * and one [line] below, always shown so tiles in a row keep one height.
  */
 @Composable
-fun PhotoTile(coverPhotoId: String?, placeholder: ImageVector, title: String, line: String, modifier: Modifier = Modifier, onOpen: () -> Unit) {
+fun PhotoTile(
+    coverPhotoId: String?, placeholder: ImageVector, title: String, line: String, modifier: Modifier = Modifier,
+    /** Background and icon colour without a photo (a fabric's colour, SPEC 4.4); null = the plain surface. */
+    placeholderColours: Pair<Brush, Color>? = null,
+    onOpen: () -> Unit,
+) {
     Card(modifier.fillMaxWidth().clickable(onClick = onOpen)) {
+        val back = placeholderColours?.first?.takeIf { coverPhotoId == null } ?: SolidColor(MaterialTheme.colorScheme.surfaceVariant)
         BoxWithConstraints(
-            Modifier.fillMaxWidth().aspectRatio(1f).background(MaterialTheme.colorScheme.surfaceVariant),
+            Modifier.fillMaxWidth().aspectRatio(1f).background(back),
             contentAlignment = Alignment.Center,
         ) {
             val px = with(LocalDensity.current) { maxWidth.roundToPx() }
             if (coverPhotoId != null) {
                 PhotoImage(coverPhotoId, minEdgePx = px, modifier = Modifier.fillMaxSize(), contentDescription = null)
             } else {
-                Icon(placeholder, null, Modifier.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                Icon(placeholder, null, Modifier.size(40.dp), tint = placeholderColours?.second ?: MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {

@@ -2,6 +2,9 @@ package at.mtr.sewfar.ui.common
 
 import androidx.annotation.StringRes
 import at.mtr.sewfar.R
+import at.mtr.sewfar.domain.FabricColour
+import at.mtr.sewfar.domain.FabricGroup
+import at.mtr.sewfar.domain.FabricPattern
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.domain.MachineType
@@ -82,13 +85,54 @@ val FabricType.label: Int
         FabricType.SWEAT -> R.string.fabric_sweat
         FabricType.RIBBING -> R.string.fabric_ribbing
         FabricType.FRENCH_TERRY -> R.string.fabric_french_terry
+        FabricType.VELOUR -> R.string.fabric_velour
         FabricType.WOVEN_COTTON -> R.string.fabric_woven_cotton
         FabricType.LINEN -> R.string.fabric_linen
         FabricType.DENIM -> R.string.fabric_denim
+        FabricType.CORDUROY -> R.string.fabric_corduroy
+        FabricType.CANVAS -> R.string.fabric_canvas
+        FabricType.JACQUARD -> R.string.fabric_jacquard
         FabricType.VISCOSE -> R.string.fabric_viscose
         FabricType.MUSLIN -> R.string.fabric_muslin
         FabricType.FLEECE -> R.string.fabric_fleece
         FabricType.WOOL -> R.string.fabric_wool
         FabricType.SOFTSHELL -> R.string.fabric_softshell
         FabricType.OTHER -> R.string.fabric_other
+    }
+
+val FabricGroup.label: Int
+    get() = when (this) {
+        FabricGroup.KNIT -> R.string.fabric_group_knit
+        FabricGroup.WOVEN -> R.string.fabric_group_woven
+    }
+
+val FabricColour.label: Int
+    get() = when (this) {
+        FabricColour.WHITE -> R.string.fabric_colour_white
+        FabricColour.BEIGE -> R.string.fabric_colour_beige
+        FabricColour.BROWN -> R.string.fabric_colour_brown
+        FabricColour.GREY -> R.string.fabric_colour_grey
+        FabricColour.BLACK -> R.string.fabric_colour_black
+        FabricColour.BLUE -> R.string.fabric_colour_blue
+        FabricColour.GREEN -> R.string.fabric_colour_green
+        FabricColour.YELLOW -> R.string.fabric_colour_yellow
+        FabricColour.ORANGE -> R.string.fabric_colour_orange
+        FabricColour.RED -> R.string.fabric_colour_red
+        FabricColour.PINK -> R.string.fabric_colour_pink
+        FabricColour.PURPLE -> R.string.fabric_colour_purple
+        FabricColour.MULTICOLOUR -> R.string.fabric_colour_multicolour
+    }
+
+val FabricPattern.label: Int
+    get() = when (this) {
+        FabricPattern.PLAIN -> R.string.fabric_pattern_plain
+        FabricPattern.MELANGE -> R.string.fabric_pattern_melange
+        FabricPattern.STRIPES -> R.string.fabric_pattern_stripes
+        FabricPattern.DOTS -> R.string.fabric_pattern_dots
+        FabricPattern.STARS -> R.string.fabric_pattern_stars
+        FabricPattern.FLORAL -> R.string.fabric_pattern_floral
+        FabricPattern.MOTIF -> R.string.fabric_pattern_motif
+        FabricPattern.PANEL -> R.string.fabric_pattern_panel
+        FabricPattern.GEOMETRIC -> R.string.fabric_pattern_geometric
+        FabricPattern.OTHER -> R.string.fabric_pattern_other
     }

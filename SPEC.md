@@ -62,6 +62,8 @@ screens, fields and tabs).
   pre-filled); fabric: photo, name (required), amount and width (§4.4). From "+", the new record's page opens, where the remaining fields (notes …) are added; from a project's
   picker the new record is linked and the project stays open; a setting created on its machine's page leaves that
   page open. Every record is edited on its page, the same way everywhere.
+- **Values on a record's page (2026-12-02):** the label with its ✎ and the value below are one tap target, so a tap
+  anywhere on it edits it (not only on the text or ✎).
 - **Empty states say what a record is good for (2026-11-29),** so new users learn what Thimbly remembers. An empty
   list (and "Nothing found.") shows its text centred under a large icon: the type's icon from the Sewing room overview,
   a garment on home, a crossed-out magnifier for no match (2026-12-02).
@@ -126,7 +128,7 @@ screens, fields and tabs).
 - **Done as a gallery (2026-11-28):** Done projects show as a two-column grid of tiles instead of cards: the cover
   photo (square, cropped; a garment icon without one), below it the name and "person · finish month" (e.g.
   "Anna · Mar 2026"). A tap opens the project; tiles have no timer. Also while searching.
-- Search matches name, person, pattern names, tags, size (also each pattern's), adjustments, linked fabric names, fabric notes and notes. While the search field is empty it shows
+- Search matches name, person, pattern names, tags, size (also each pattern's), adjustments, linked fabrics (name, type, colour, print) and notes. While the search field is empty it shows
   the tags and people of the projects as chips ("Labels", "People"); a tap searches for one, so filtering is the search
   (no separate filter row, 2026-11-27). No match shows "Nothing found."; back closes the search.
 - "New project" asks for the name, creates a Planned project and opens it.
@@ -149,14 +151,14 @@ Above the sections, the cover photo (§3.5) fills the width at 4:3 (cropped) onc
    keeps one **Size** line for the whole project (repairs, alterations); linking a pattern to a project that has none
    yet pre-fills that pattern's size with it. The project's Size line is shown like notes: "Add size" or ✎ opens a
    text dialog.
-   **Fabric** (2026-12-02), below the patterns: the fabrics linked from the stash (§4.4), one row each: "Fabric ·
-   Type" with × (removes, with Undo) and below it "Used 1.2 m" ("Add amount used" while empty). A tap on the row opens
-   a dialog titled with the fabric's name: "Used (m)" (numbers with comma or dot, at most two decimals; empty = not
-   known), the fabric's remaining amount as a hint ("3 m left"), and "Open fabric" (saves, then opens the fabric),
-   Cancel and Save; back saves. Linking asks for nothing. "+ Fabric" below the rows picks or creates one (§2). Below
-   them, **Fabric notes** / "Stoffnotizen" (free text, e.g. "1,5 m jersey, 150 cm wide; ribbing 30 cm"; until
-   2026-12-02 "Fabric", the stored text stays): for everything not in the stash, and for people who don't keep a
-   stash. Shown like notes: "Add fabric notes" or ✎ opens a text dialog.
+   **Fabric** (2026-12-02), below the patterns: the fabrics linked from the stash (§4.4), one row each: "Name ·
+   Type", or the fabric's label without a name (§4.4), with × (removes, with Undo) and below it "Used 1.2 m" ("Add
+   amount used" while empty). A tap on the row opens a dialog titled with the fabric's label: "Used (m)" (numbers with
+   comma or dot, at most two decimals; empty = not known), the fabric's remaining amount as a hint ("3 m left"), and
+   "Open fabric" (saves, then opens the fabric), Cancel and Save; back saves. Linking asks for nothing. "+ Fabric"
+   below the rows picks or creates one (§2). Fabric that isn't in the stash goes into the notes: the separate free-text
+   "Fabric" field was dropped (2026-12-02, redundant with the notes); its text is appended to the notes on start and
+   when restoring a backup that still has it, like "What I learned" (§3.4).
 5. Sewn for (one person, same chip pattern). Below it, read-only, the person's measurements (§4.2) under a heading
    "Measurements from <date> (<count>)": the newest ones, or once Done, the newest ones measured on or before the
    finish date (none if there are none). They start collapsed on every visit (2026-12-01, they crowded the page); a tap
@@ -176,7 +178,7 @@ Above the sections, the cover photo (§3.5) fills the width at 4:3 (cropped) onc
    offers no day after today, no start after the finish and no finish before the start.
 
 Sections 4–8 show only once filled (2026-11-25): empty ones fold into one row of chips below them (pattern,
-size (only without patterns), fabric from stash, fabric notes, person, machine setting, tag, notes), so a new project shows little more than status and photos. The row
+size (only without patterns), fabric, person, machine setting, tag, notes), so a new project shows little more than status and photos. The row
 is headed "Add details" / "Details hinzufügen" (2026-11-29; before "Add", which read like optional extras). A filled
 section keeps its own add chip where more can be linked (patterns, settings, tags).
 
@@ -306,20 +308,39 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
 **(2026-12-02, step 1)** A stash of fabrics: what is on the shelf, how much is left, and which projects used it.
 Step 2 (ROADMAP) adds price and where bought (on a linked expense) and "which setting worked for this fabric".
 
-- **New fabric** ("+" in the list, or "Create “…”" in a project's fabric picker): one dialog with an "Add photo"
-  tile on top (optional; a tap offers "Take photo" or "From gallery", the chosen photo then shows in the tile with ×),
-  name (required), amount (m, numbers with comma or dot, at most two decimals) and width (cm, whole numbers). Save
-  waits only for the name; then the fabric's page opens (from a project: the fabric is linked, the project stays
-  open). The photo becomes the fabric's first photo.
-- **Type**, one of: jersey, sweat, ribbing, French terry, woven cotton, linen, denim, viscose, muslin / double gauze,
-  fleece, wool, softshell, other ("Jersey", "Sweat", "Bündchen", "French Terry", "Baumwollwebware", "Leinen",
-  "Denim", "Viskose", "Musselin", "Fleece", "Wolle", "Softshell", "Sonstiges"). Chosen on the page ("What fabric?"),
-  can be changed but not cleared, like a pattern's type.
+- **New fabric** ("+" in the list, or "Create “…”" in a project's fabric picker, which fills in the name): one dialog
+  with an "Add photo" tile on top (a tap offers "Take photo" or "From gallery", the chosen photo then shows in the tile
+  with ×), the type field ("Fabric type" / "Stoffart", empty until chosen), name ("Name (optional)"), amount
+  (m, numbers with comma or dot, at most two decimals) and width (cm, whole numbers). All are optional, but Save waits
+  for a photo, a type or a name, so no empty tile lands in the stash; then the fabric's page opens (from a project:
+  the fabric is linked, the project stays open). The photo becomes the fabric's first photo.
+- **Name optional (2026-12-02):** a stash is mostly "the blue striped jersey", recognised by its photo. Wherever a
+  name would show (tile, project row, picker, page title), a fabric without one shows its **label**: type · colour ·
+  pattern from what is set ("Jersey · Blue · Stripes", "Jersey"; "Plain" and "Other" are left out), or "Fabric" /
+  "Stoff" with none of them. ✎ on its page sets or clears the name.
+- **Type**, one of: jersey, sweat, ribbing, French terry, velour, fleece, woven cotton, linen, denim, corduroy, canvas,
+  jacquard, viscose, muslin / double gauze, wool, softshell, other ("Jersey", "Sweat", "Bündchen", "French Terry",
+  "Nicki", "Fleece", "Baumwollwebware", "Leinen", "Denim", "Cord", "Canvas", "Jacquard", "Viskose", "Musselin",
+  "Wolle", "Softshell", "Sonstiges"; velour, corduroy, canvas and jacquard added 2026-12-02 before release). Picked
+  from one menu (2026-12-02; 17 chips were overwhelming): an exposed dropdown field in the "New fabric" dialog, and
+  the same menu anchored to the type on the page. The menu groups the types: **Knits** / "Maschenware" (jersey, sweat,
+  ribbing, French terry, velour, fleece), **Wovens** / "Webware" (woven cotton, linen, denim, corduroy, canvas,
+  jacquard, viscose, muslin, wool), then softshell and other, split by dividers; the chosen one has a check. It can be
+  changed but not cleared, like a pattern's type.
+- **Colour and pattern (2026-12-02)** are fixed choices, not text, so they label and filter the stash (the exact shade
+  is in the photo; anything else goes into the notes). Colour, one, picked from round swatches with their names
+  ("Which colour?"): white, beige, brown, grey, black, blue, green, yellow, orange, red, pink, purple, multicolour
+  ("Weiß", "Beige", "Braun", "Grau", "Schwarz", "Blau", "Grün", "Gelb", "Orange", "Rot", "Rosa", "Lila", "Bunt").
+  Pattern ("Which pattern?" / "Welches Muster?"): plain, melange, stripes, dots, stars, floral, motif, panel,
+  geometric, other ("Uni", "Meliert", "Streifen", "Punkte", "Sterne", "Floral", "Motiv", "Panel", "Geometrisch",
+  "Sonstiges"). Both are chosen on the page and can be changed or removed ("Remove" beside Cancel); stored by name in
+  `fabric.colour` / `fabric.print`.
 - **Page:** top bar with the name (✎ renames) and delete (with Undo; the fabric also leaves its projects). Photos
-  (§3.5) first. Below them the remaining amount large, "1.8 m left", with "of 3 m · 150 cm wide" beside it ("Add
-  amount" while none is known); a tap opens one dialog with amount and width. Then the filled details read-only, a
-  tap or ✎ edits one: type, composition ("95 % cotton, 5 % elastane"), weight (g/m², whole numbers), colour, print,
-  storage location, notes; empty ones fold into an "Add details" chip row, like the project page (§3.2). Then
+  (§3.5) first. Below them the remaining amount large, "1.8 m left", with "of 3 m · 150 cm wide" beside it; a tap
+  opens one dialog with amount and width. Without an amount, "+ Amount" leads the "Add details" chips (only the width
+  shows, if known). Then the filled details read-only, a
+  tap or ✎ edits one: type, composition ("95 % cotton, 5 % elastane"), weight (g/m², whole numbers), colour (with its
+  swatch), pattern, storage location, notes; empty ones fold into an "Add details" chip row, like the project page (§3.2). Then
   "Used in": the projects linking it, newest activity first, each with its cover thumbnail, status and amount used
   ("Done · 1.2 m").
 - **Remaining** = amount − the amounts used by the Done projects linking it (links without an amount count 0).
@@ -327,11 +348,14 @@ Step 2 (ROADMAP) adds price and where bought (on a linked expense) and "which se
   sync has nothing to merge. Projects not yet Done don't count. A fabric is **used up** once its remaining amount is
   0 or less; without an amount it is never used up.
 - **List** (Sewing room → Fabrics): a two-column grid of tiles like the Done gallery (§3.1): the cover (square,
-  cropped; a fabric icon on a plain background without a photo), below it the name and "1.5 m left · Jersey" (only
-  the type while no amount is known; the line stays, also empty, so tiles keep one height). Newest first. Used-up
-  fabrics come last under a heading "Used up (n)", collapsed on every visit; a tap opens them. Type chips above the
-  grid filter it (a tap picks one type, a second tap shows all again); the search icon filters by name, type,
-  composition, colour, print and storage location, like the other lists (§2). No fabric yet: "No fabrics yet. Add
+  cropped; without a photo a fabric icon on the fabric's colour, or on a plain background without one), below it the label and "1.5 m left · Jersey" (only
+  the type while no amount is known; without the type when the label already starts with it; the line stays, also
+  empty, so tiles keep one height). Newest first. Used-up
+  fabrics come last under a heading "Used up (n)", collapsed on every visit; a tap opens them. Above the grid, one row
+  of filter chips "Fabric type ▾", "Colour ▾", "Pattern ▾" (2026-12-02, like Gmail's search filters): each opens a
+  menu of the values in use (colours with their swatch); a chosen one shows on the selected chip, and "All" at the top
+  of its menu removes it. The
+  search icon filters by name, type, colour, pattern, composition and storage location, like the other lists (§2). No fabric yet: "No fabrics yet. Add
   the fabrics on your shelf with a photo; each project shows what it used and the stash what is left." / "Noch keine
   Stoffe. Lege die Stoffe aus deinem Regal mit einem Foto an; jedes Projekt zeigt, was es verbraucht hat, und der
   Vorrat, was noch da ist."
@@ -407,7 +431,7 @@ Exception: `deletion_log` (rowId, tableName, deletedAt), see §6.
 - `person` (name, notes)
 - `measurement` (personId, measuredOn) and `measurement_value` (measurementId, key, valueCm; unique pair)
 - `pattern` (name, designer, notes, coverPhotoId? — schema 2, 2026-11-26; garmentType? — schema 3)
-- `project` (name, status, personId?, size, fabric, notes, startedOn?, finishedOn?, rating? and learned (both unused since
+- `project` (name, status, personId?, size, fabric (unused since 2026-12-02, §3.2), notes, startedOn?, finishedOn?, rating? and learned (both unused since
   2026-11-25, §3.4), coverPhotoId?, lastActivityAt)
 - `project_pattern` (projectId, patternId, sortOrder, size, adjustments — schema 6; unique pair)
 - `project_tag` (projectId, name, sortOrder; unique pair — schema 3)

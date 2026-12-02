@@ -30,13 +30,16 @@ data class FabricWithUse(@androidx.room.Embedded val fabric: FabricEntity, val u
 
 /** A fabric linked to a project (SPEC 3.2), with its remaining amount for the "Used" dialog's hint. */
 data class LinkedFabric(
-    val linkId: String, val fabricId: String, val name: String, val type: at.mtr.sewfar.domain.FabricType?, val usedCm: Int?,
-    val amountCm: Int?, val usedDoneCm: Int,
+    val linkId: String, val fabricId: String, val name: String, val type: at.mtr.sewfar.domain.FabricType?, val colour: String,
+    val print: String, val usedCm: Int?, val amountCm: Int?, val usedDoneCm: Int,
 ) {
     val remainingCm: Int? get() = amountCm?.minus(usedDoneCm)
 }
 
-data class ProjectFabricName(val projectId: String, val name: String)
+/** What the list's search finds of a linked fabric (SPEC 3.1): its name, type, colour and print. */
+data class ProjectFabricName(
+    val projectId: String, val name: String, val type: at.mtr.sewfar.domain.FabricType?, val colour: String, val print: String,
+)
 
 /**
  * Column `coverPhotoId` of project `p` for "Used in" (SPEC 3.5, same rule as `coverOf`): the pinned photo if it still
@@ -172,6 +175,16 @@ interface ProjectDao {
     )
     suspend fun foldLearnedIntoNotes(now: Long)
 
+    /**
+     * "Fabric notes" were dropped (SPEC 3.2, 2026-12-02): their text moves to the end of the notes, like "What I learned";
+     * older backups still carry it.
+     */
+    @Query(
+        "UPDATE project SET notes = CASE WHEN notes = '' THEN fabric ELSE notes || char(10) || char(10) || fabric END, " +
+            "fabric = '', updatedAt = :now WHERE TRIM(fabric) != ''",
+    )
+    suspend fun foldFabricIntoNotes(now: Long)
+
     // ---- Patterns ----
 
     @Insert suspend fun insertPattern(link: ProjectPatternEntity)
@@ -219,7 +232,7 @@ interface ProjectDao {
     suspend fun nextFabricOrder(projectId: String): Int
 
     @Query(
-        "SELECT l.id AS linkId, f.id AS fabricId, f.name, f.type, l.usedCm, f.amountCm, $UsedDoneCm FROM project_fabric l " +
+        "SELECT l.id AS linkId, f.id AS fabricId, f.name, f.type, f.colour, f.print, l.usedCm, f.amountCm, $UsedDoneCm FROM project_fabric l " +
             "JOIN fabric f ON f.id = l.fabricId " +
             "WHERE l.projectId = :projectId AND l.deletedAt IS NULL AND f.deletedAt IS NULL ORDER BY l.sortOrder",
     )
@@ -227,7 +240,7 @@ interface ProjectDao {
 
     /** Linked fabric names per project, for the list's search. */
     @Query(
-        "SELECT l.projectId, f.name FROM project_fabric l JOIN fabric f ON f.id = l.fabricId " +
+        "SELECT l.projectId, f.name, f.type, f.colour, f.print FROM project_fabric l JOIN fabric f ON f.id = l.fabricId " +
             "WHERE l.deletedAt IS NULL AND f.deletedAt IS NULL ORDER BY l.sortOrder",
     )
     fun observeAllFabricNames(): Flow<List<ProjectFabricName>>

@@ -64,17 +64,18 @@ import at.mtr.sewfar.data.db.doneOn
 import at.mtr.sewfar.domain.ProjectStatus
 import at.mtr.sewfar.domain.SearchText
 import at.mtr.sewfar.ui.common.AddChip
+import at.mtr.sewfar.ui.common.EditableValue
 import at.mtr.sewfar.ui.common.currentLocale
 import at.mtr.sewfar.ui.common.formatMetres
 import at.mtr.sewfar.ui.common.metresInput
 import at.mtr.sewfar.ui.library.MetresField
 import at.mtr.sewfar.ui.library.NewFabricDialog
+import at.mtr.sewfar.ui.library.fabricLabel
 import at.mtr.sewfar.data.db.LinkedFabric
 import at.mtr.sewfar.domain.Lengths
 import androidx.compose.material.icons.outlined.Texture
 import at.mtr.sewfar.ui.common.DatePickDialog
 import at.mtr.sewfar.ui.common.DetailScaffold
-import at.mtr.sewfar.ui.common.EditHeader
 import at.mtr.sewfar.ui.common.EntityPicker
 import at.mtr.sewfar.ui.common.FormDialog
 import at.mtr.sewfar.ui.common.FormField
@@ -121,7 +122,6 @@ private sealed interface Picking {
     data class PatternDetails(val linkId: String) : Picking
     data object Rename : Picking
     data object Size : Picking
-    data object FabricNotes : Picking
     data object Notes : Picking
     data object StartDate : Picking
     data object FinishDate : Picking
@@ -217,10 +217,10 @@ fun ProjectDetailScreen(
                 addChips += { AddChip(stringResource(R.string.project_add_pattern), "addPattern") { picking = Picking.Pattern } }
                 // Without patterns the project keeps one size; with them, each pattern has its own (SPEC 3.2).
                 if (project.size.isNotBlank()) {
-                    TextBlock(stringResource(R.string.project_size), project.size, "size") { picking = Picking.Size }
+                    EditableValue(stringResource(R.string.project_size), "size", project.size) { picking = Picking.Size }
                 } else addChips += { AddChip(stringResource(R.string.project_size), "edit-size") { picking = Picking.Size } }
             }
-            // Fabric (SPEC 3.2): the stash's fabrics, then the fabric notes for everything else.
+            // Fabric (SPEC 3.2): the fabrics linked from the stash; anything else goes into the notes.
             if (state.fabrics.isNotEmpty()) {
                 FabricRows(
                     state.fabrics,
@@ -228,10 +228,7 @@ fun ProjectDetailScreen(
                     onRemove = { link -> removeWithUndo { viewModel.removeFabric(link) } },
                     onAdd = { picking = Picking.Fabric },
                 )
-            } else addChips += { AddChip(stringResource(R.string.project_add_fabric_stash), "addFabric") { picking = Picking.Fabric } }
-            if (project.fabric.isNotBlank()) {
-                TextBlock(stringResource(R.string.project_fabric), project.fabric, "fabric") { picking = Picking.FabricNotes }
-            } else addChips += { AddChip(stringResource(R.string.project_fabric), "edit-fabric") { picking = Picking.FabricNotes } }
+            } else addChips += { AddChip(stringResource(R.string.project_add_fabric), "addFabric") { picking = Picking.Fabric } }
 
             val person = state.person
             if (person != null) {
@@ -274,7 +271,7 @@ fun ProjectDetailScreen(
             } else addChips += { AddChip(stringResource(R.string.project_add_tag), "addTag") { picking = Picking.Tag(emptyList()) } }
 
             if (project.notes.isNotBlank()) {
-                TextBlock(stringResource(R.string.project_notes), project.notes, "notes") { picking = Picking.Notes }
+                EditableValue(stringResource(R.string.project_notes), "notes", project.notes) { picking = Picking.Notes }
             } else addChips += { AddChip(stringResource(R.string.project_notes), "edit-notes") { picking = Picking.Notes } }
 
             if (addChips.isNotEmpty()) {
@@ -424,7 +421,7 @@ fun ProjectDetailScreen(
             EntityPicker(
                 title = stringResource(R.string.picker_choose_fabric),
                 items = choices.fabrics.filter { it.fabric.id !in linked }.map { f ->
-                    PickerItem(f.fabric.id, f.fabric.name, f.remainingCm?.let { stringResource(R.string.fabric_left, formatMetres(maxOf(it, 0), currentLocale)) }) {
+                    PickerItem(f.fabric.id, fabricLabel(f.fabric), f.remainingCm?.let { stringResource(R.string.fabric_left, formatMetres(maxOf(it, 0), currentLocale)) }) {
                         CoverThumbnail(choices.fabricCovers[f.fabric.id], Icons.Outlined.Texture, 40.dp)
                     }
                 },
@@ -447,10 +444,6 @@ fun ProjectDetailScreen(
                 onDismiss = { picking = null },
             )
         } ?: run { picking = null }
-        Picking.FabricNotes -> TextDialog(
-            stringResource(R.string.project_fabric), stringResource(R.string.project_fabric), initial = project.fabric,
-            singleLine = false, required = false, onSave = { viewModel.setFabric(it); picking = null }, onDismiss = { picking = null },
-        )
         Picking.Notes -> TextDialog(
             stringResource(R.string.project_notes), stringResource(R.string.project_notes), initial = project.notes,
             singleLine = false, required = false, onSave = { viewModel.setNotes(it); picking = null }, onDismiss = { picking = null },
@@ -470,7 +463,7 @@ fun ProjectDetailScreen(
     newFabricName?.let { name ->
         NewFabricDialog(
             initialName = name, stage = viewModel::stagePhoto,
-            onSave = { n, amount, width, photo -> viewModel.createFabric(n, amount, width, photo); newFabricName = null },
+            onSave = { n, type, amount, width, photo -> viewModel.createFabric(n, type, amount, width, photo); newFabricName = null },
             onDismiss = { newFabricName = null },
         )
     }
@@ -510,7 +503,9 @@ private fun FabricRows(fabrics: List<LinkedFabric>, onEdit: (String) -> Unit, on
         SectionLabel(stringResource(R.string.project_fabrics))
         fabrics.forEach { link ->
             LinkRow(
-                typedLabel(link.name.ifBlank { stringResource(R.string.untitled) }, link.type?.let { stringResource(it.label) }),
+                // Named: "Name · Type" like a pattern; unnamed, the label already starts with the type.
+                if (link.name.isNotBlank()) typedLabel(link.name, link.type?.let { stringResource(it.label) })
+                else fabricLabel(link.name, link.type, link.colour, link.print),
                 link.usedCm?.let { stringResource(R.string.fabric_link_used, formatMetres(it, locale)) } ?: stringResource(R.string.fabric_link_add_used),
                 "fabric-${link.linkId}", "removeFabric-${link.linkId}",
                 onEdit = { onEdit(link.linkId) }, onRemove = { onRemove(link.linkId) },
@@ -547,7 +542,7 @@ private fun FabricUsedDialog(link: LinkedFabric, onSave: (usedCm: Int?) -> Unit,
     val locale = currentLocale
     var used by rememberSaveable { mutableStateOf(link.usedCm?.let { metresInput(it, locale) }.orEmpty()) }
     val valid = used.isBlank() || Lengths.parseMetres(used) != null
-    FormDialog(link.name.ifBlank { stringResource(R.string.untitled) }, canSave = valid, onSave = { onSave(Lengths.parseMetres(used)) }, onDismiss = onDismiss, backSaves = true) {
+    FormDialog(fabricLabel(link.name, link.type, link.colour, link.print), canSave = valid, onSave = { onSave(Lengths.parseMetres(used)) }, onDismiss = onDismiss, backSaves = true) {
         MetresField(used, { used = it }, stringResource(R.string.fabric_link_used_field), "field-used")
         link.remainingCm?.let {
             Text(
@@ -578,15 +573,6 @@ private fun PatternDetailsDialog(
         TextButton(onClick = { onOpenPattern(size, adjustments) }, contentPadding = PaddingValues(0.dp), modifier = Modifier.testTag("openPattern")) {
             Text(stringResource(R.string.pattern_link_open))
         }
-    }
-}
-
-/** A filled text of the project, shown read-only with an edit button (empty ones are add chips, SPEC 3.2). */
-@Composable
-private fun TextBlock(title: String, text: String, tag: String, onEdit: () -> Unit) {
-    Column {
-        EditHeader(title, tag, onEdit)
-        Text(text, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.fillMaxWidth().clickable(onClick = onEdit))
     }
 }
 

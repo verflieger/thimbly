@@ -342,7 +342,7 @@ class ProjectFlowTest {
     }
 
     @Test
-    fun sizeAndFabricAreShownLikeNotes() {
+    fun sizeIsShownLikeNotes() {
         compose.onNodeWithTag("newProject").performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Hoodie")
         compose.onNodeWithTag("dialogSave").performClick()
@@ -350,12 +350,8 @@ class ProjectFlowTest {
         compose.onNodeWithTag("edit-size").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("122")
         compose.onNodeWithTag("dialogSave").performClick()
-        waitFor("122") // the Size section appears and shifts the Add details row; don't click while it moves
-        compose.onNodeWithTag("edit-fabric").performScrollTo().performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("1,5 m jersey")
-        compose.onNodeWithTag("dialogSave").performClick()
-        waitFor("1,5 m jersey")
-        compose.onNodeWithText("122").assertExists()
+        waitFor("122")
+        compose.onNodeWithTag("edit-fabric").assertDoesNotExist() // fabric notes went into the notes (SPEC 3.2)
     }
 
     @Test
