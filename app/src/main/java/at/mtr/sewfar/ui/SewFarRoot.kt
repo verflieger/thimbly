@@ -39,6 +39,7 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
+import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
@@ -118,6 +119,17 @@ private fun NavHostController.popFrom(entry: NavBackStackEntry) {
     if (entry.lifecycle.currentState == Lifecycle.State.RESUMED) popBackStack()
 }
 
+/**
+ * SPEC 2: goes back to [route] if it is already on the way back, else opens it, so going back and forth between
+ * linked records never piles up.
+ */
+private fun NavHostController.open(route: Any, options: NavOptionsBuilder.() -> Unit = {}) {
+    if (!popBackStack(route, inclusive = false)) navigate(route, options)
+}
+
+/** SPEC 2: a project opens with only home below it, so one back returns to the project list. */
+private fun NavHostController.openProject(id: String) = open(ProjectRoute(id)) { popUpTo<ProjectsRoute>() }
+
 private class ShellViewModel(container: AppContainer) : ViewModel() {
     val snackbarHost = SnackbarHostState()
 
@@ -161,7 +173,7 @@ fun SewFarRoot(container: AppContainer) {
     val messages = remember(snackbarHost, scope, undoLabel, undoMillis) {
         Messages(snackbarHost, scope, undoLabel, container::undo, undoMillis)
     }
-    val openProject = { id: String -> nav.navigate(ProjectRoute(id)) }
+    val openProject = { id: String -> nav.openProject(id) }
     val context = LocalContext.current
     val shareFailed = stringResource(R.string.photo_share_failed)
     // SPEC 3.5: a copy goes to the share sheet; a missing file shows a message instead of crashing.
@@ -227,7 +239,7 @@ fun SewFarRoot(container: AppContainer) {
                     ProjectsScreen(
                         viewModel = viewModel { ProjectListViewModel(container) },
                         trackTime = trackTime,
-                        onOpenProject = { id -> nav.navigate(ProjectRoute(id)) },
+                        onOpenProject = openProject,
                         onOpenLibrary = { nav.navigate(SewingRoomRoute) { launchSingleTop = true } },
                         onOpenTools = { nav.navigate(ToolsRoute) { launchSingleTop = true } },
                         onOpenSettings = { nav.navigate(SettingsRoute) { launchSingleTop = true } },
@@ -240,10 +252,10 @@ fun SewFarRoot(container: AppContainer) {
                         trackTime = trackTime,
                         onBack = { nav.popFrom(entry) },
                         onOpenPhoto = { photoId -> nav.navigate(PhotoViewerRoute(PhotoOwner.PROJECT.name, route.id, photoId)) },
-                        onOpenPattern = { nav.navigate(PatternRoute(it)) },
-                        onOpenPerson = { nav.navigate(PersonRoute(it)) },
-                        onOpenSetup = { nav.navigate(SetupRoute(it)) },
-                        onOpenFabric = { nav.navigate(FabricRoute(it)) },
+                        onOpenPattern = { nav.open(PatternRoute(it)) },
+                        onOpenPerson = { nav.open(PersonRoute(it)) },
+                        onOpenSetup = { nav.open(SetupRoute(it)) },
+                        onOpenFabric = { nav.open(FabricRoute(it)) },
                     )
                 }
                 composable<SewingRoomRoute> { entry ->
@@ -260,7 +272,7 @@ fun SewFarRoot(container: AppContainer) {
                         tab = tab,
                         onBack = { nav.popFrom(entry) },
                         onOpen = { t, id ->
-                            nav.navigate(
+                            nav.open(
                                 when (t) {
                                     LibraryTab.PATTERNS -> PatternRoute(id)
                                     LibraryTab.FABRICS -> FabricRoute(id)
@@ -301,14 +313,14 @@ fun SewFarRoot(container: AppContainer) {
                     MachineScreen(
                         viewModel = viewModel { MachineViewModel(container, route.id) },
                         onBack = { nav.popFrom(entry) },
-                        onOpenSetup = { nav.navigate(SetupRoute(it)) },
+                        onOpenSetup = { nav.open(SetupRoute(it)) },
                     )
                 }
                 composable<PurchaseRoute> { entry ->
                     val route = entry.toRoute<PurchaseRoute>()
                     PurchaseScreen(
                         viewModel = viewModel { PurchaseViewModel(container, route.id) }, onBack = { nav.popFrom(entry) },
-                        onOpenFabric = { nav.navigate(FabricRoute(it)) },
+                        onOpenFabric = { nav.open(FabricRoute(it)) },
                     )
                 }
                 composable<SetupRoute> { entry ->
@@ -316,7 +328,7 @@ fun SewFarRoot(container: AppContainer) {
                     SetupScreen(
                         viewModel = viewModel { SetupViewModel(container, route.id) },
                         onBack = { nav.popFrom(entry) }, onOpenProject = openProject,
-                        onOpenMachine = { nav.navigate(MachineRoute(it)) },
+                        onOpenMachine = { nav.open(MachineRoute(it)) },
                     )
                 }
                 composable<PatternGalleryRoute> { entry ->

@@ -69,6 +69,53 @@ class NavigationTest {
         compose.waitFor("No projects yet.")
     }
 
+    /** SPEC 2: a project opens with only home below it; a record already on the way back is returned to. */
+    @Test
+    fun linksKeepTheWayBackShort() {
+        compose.waitFor("No projects yet.")
+        val c = (compose.activity.application as SewFarApp).container
+        runBlocking {
+            val fabric = c.fabrics.create("Linen", amountCm = 150)
+            c.fabrics.setBought(fabric, "Linen expense", 990, "", c.time.today())
+            c.projects.addFabric(c.projects.create("Shirt"), fabric)
+            c.projects.addFabric(c.projects.create("Dress"), fabric)
+        }
+        val back = { compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() } }
+        val atHome = { compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("library")).fetchSemanticsNodes().isNotEmpty() } }
+        // Expenses → expense → fabric → project: one back is home.
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("PURCHASES")
+        compose.waitFor("Linen expense")
+        compose.onNodeWithText("Linen expense").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("purchaseFabric")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("purchaseFabric").performScrollTo().performClick()
+        compose.waitFor("€9.90")
+        compose.onNodeWithText("Shirt").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("€9.90", substring = true)).fetchSemanticsNodes().isEmpty() }
+        back()
+        atHome()
+        // Project → fabric → the same project: back to it, so one back is home again.
+        compose.onNodeWithText("Shirt").performClick()
+        compose.waitFor("Linen")
+        compose.onNodeWithText("Linen").performScrollTo().performClick() // the "used" dialog links to the fabric
+        compose.onNodeWithTag("openFabric").performClick()
+        compose.waitFor("€9.90")
+        compose.onNodeWithText("Shirt").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("€9.90", substring = true)).fetchSemanticsNodes().isEmpty() }
+        back()
+        atHome()
+        // Shirt → fabric → Dress opens Dress, not the Shirt page on the way back.
+        compose.onNodeWithText("Shirt").performClick()
+        compose.waitFor("Linen")
+        compose.onNodeWithText("Linen").performScrollTo().performClick()
+        compose.onNodeWithTag("openFabric").performClick()
+        compose.waitFor("€9.90")
+        compose.onNodeWithText("Dress").performScrollTo().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("€9.90", substring = true)).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Dress").assertExists()
+        compose.onNodeWithText("Shirt").assertDoesNotExist()
+    }
+
     /** SPEC 2: empty types say "None yet"; machines without settings and a year without expenses. */
     @Test
     fun sewingRoomOverviewEmptyAndZeroCases() {

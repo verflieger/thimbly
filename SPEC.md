@@ -127,6 +127,10 @@ screens, fields and tabs).
   item from the typed name, or opens its "New …" dialog (§2) with the name filled in when it has more fields (pattern,
   machine, machine setting). A tap picks and closes; the tag picker picks several (checkboxes, Done).
 - Back: the system back gesture or the arrow in the top bar.
+  Links between pages keep the way back short (2026-12-02; costs → fabric → project needed five backs to get home):
+  opening a project from anywhere leaves only home below it, so one back returns to the project list; opening any
+  other record already on the way back returns to it instead of opening it a second time, so going back and forth
+  between a project and its fabric never piles up. There is no Home button (Google apps don't have one).
 
 ## 3. Projects
 
