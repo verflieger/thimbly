@@ -1,0 +1,1 @@
+New fabric stash: fabrics with photo, type, colour, pattern, amount and price; projects show what they used and the stash what is left. The Sewing room opens as an overview. Photos get captions, and each pattern on a project keeps its size and adjustments. Notes and forms open full screen; a tap saves, typing needs Save. Expenses get "Where bought". Your data is kept.
