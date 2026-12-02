@@ -78,6 +78,9 @@ import androidx.compose.material3.Card
 import androidx.compose.ui.platform.LocalDensity
 import at.mtr.sewfar.ui.photos.PhotoImage
 import androidx.compose.foundation.background
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import at.mtr.sewfar.R
@@ -540,21 +543,25 @@ fun AddChip(label: String, tag: String, onClick: () -> Unit) {
 @Composable
 fun PhotoTile(
     coverPhotoId: String?, placeholder: ImageVector, title: String, line: String, modifier: Modifier = Modifier,
-    /** Background and icon colour without a photo (a fabric's colour, SPEC 4.4); null = the plain surface. */
-    placeholderColours: Pair<Brush, Color>? = null,
+    /** Background without a photo (a fabric's colour, SPEC 4.4); null = the plain surface. */
+    placeholderBrush: Brush? = null,
     onOpen: () -> Unit,
 ) {
     Card(modifier.fillMaxWidth().clickable(onClick = onOpen)) {
-        val back = placeholderColours?.first?.takeIf { coverPhotoId == null } ?: SolidColor(MaterialTheme.colorScheme.surfaceVariant)
+        val tinted = placeholderBrush?.takeIf { coverPhotoId == null }
         BoxWithConstraints(
-            Modifier.fillMaxWidth().aspectRatio(1f).background(back),
+            Modifier.fillMaxWidth().aspectRatio(1f).background(tinted ?: SolidColor(MaterialTheme.colorScheme.surfaceVariant))
+                // An outline, so a white tile still shows its edge on the light background.
+                .then(if (tinted != null) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             val px = with(LocalDensity.current) { maxWidth.roundToPx() }
             if (coverPhotoId != null) {
                 PhotoImage(coverPhotoId, minEdgePx = px, modifier = Modifier.fillMaxSize(), contentDescription = null)
             } else {
-                Icon(placeholder, null, Modifier.size(40.dp), tint = placeholderColours?.second ?: MaterialTheme.colorScheme.onSurfaceVariant)
+                // On a colour, the icon sits on a light circle, so it shows on any of them (also the rainbow).
+                val iconBack = if (tinted != null) Modifier.background(MaterialTheme.colorScheme.surface.copy(alpha = 0.85f), CircleShape).padding(12.dp) else Modifier
+                Icon(placeholder, null, iconBack.size(40.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
         Column(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {

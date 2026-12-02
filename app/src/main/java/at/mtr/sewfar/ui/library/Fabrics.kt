@@ -476,7 +476,7 @@ private fun FabricTile(item: FabricItem, locale: Locale, onOpen: (String) -> Uni
         item.coverPhotoId, LibraryTab.FABRICS.icon, fabricLabel(f), tileLine(item.fabric, locale),
         Modifier.testTag("fabric-${f.id}"),
         // Without a photo the tile takes the fabric's colour, so the grid stays easy to tell apart (SPEC 4.4).
-        placeholderColours = enumOrNull<FabricColour>(f.colour)?.let { it.brush() to if (it in DarkSwatches) Color.White else Color.Black.copy(alpha = 0.7f) },
+        placeholderBrush = enumOrNull<FabricColour>(f.colour)?.brush(),
     ) { onOpen(f.id) }
 }
 
