@@ -103,8 +103,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
-/** Which picker is open; one dialog at a time. */
-private sealed interface Picking {
+/** Which picker is open; one dialog at a time. Serializable, so an open dialog survives rotating the phone (SPEC 2). */
+private sealed interface Picking : java.io.Serializable {
     data object Pattern : Picking
     /** The stash picker (SPEC 3.2, 4.4). */
     data object Fabric : Picking
@@ -153,8 +153,8 @@ fun ProjectDetailScreen(
     val scope = rememberCoroutineScope()
     val deletedText = stringResource(R.string.project_deleted)
     val removedText = stringResource(R.string.removed)
-    var picking by remember { mutableStateOf<Picking?>(null) }
-    // Saveable on its own (Picking isn't): the camera may recreate the activity while "New fabric" is open (SPEC 4.4).
+    var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
+    // The camera may recreate the activity while "New fabric" is open (SPEC 4.4).
     var newFabricName by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Deleted elsewhere: nothing to show.

@@ -122,7 +122,6 @@
     <string name="mtype_coverstitch">Coverstitch</string>
     <string name="mtype_embroidery">Embroidery</string>
     <string name="mtype_other">Other</string>
-    <string name="machine_edit">Edit machine</string>
     <string name="machine_new">New machine</string>
     <string name="machine_name">Name</string>
     <string name="machine_deleted">Machine deleted</string>
@@ -179,7 +178,6 @@
     <string name="projects_empty">No projects yet. Tap “New project” to start.</string>
     <string name="removed">Removed</string>
     <string name="setup_deleted">Setting deleted</string>
-    <string name="setup_edit">Edit setting</string>
     <string name="setup_new">New setting</string>
     <string name="setup_notes">Notes</string>
     <string name="setup_title">Name</string>

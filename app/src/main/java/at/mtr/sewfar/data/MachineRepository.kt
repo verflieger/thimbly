@@ -73,13 +73,12 @@ class MachineRepository(private val db: SewFarDatabase, private val deleter: Sof
             existing.value != text || existing.deletedAt != null -> true.also { dao.updateValue(existing.copy(value = text, deletedAt = null, updatedAt = now)) }
             else -> false
         }
-        // "Edit setting" sends every field, so most of them are unchanged: only a real change counts as an edit.
+        // The "Values" form sends every field, so most of them are unchanged: only a real change counts as an edit.
         if (changed) dao.updateSetup(setup.copy(updatedAt = now))
     }
 
-    /** "Edit setting" (SPEC 5.2): name, notes and [values] by key in one step (a blank value is removed). */
-    suspend fun saveSetup(id: String, title: String, notes: String, values: Map<String, String>) = db.withTransaction {
-        editSetup(id) { it.copy(title = title.trim(), notes = notes.trim()) }
+    /** The "Values" form (SPEC 5.2): [values] by key in one step (a blank value is removed). */
+    suspend fun saveValues(id: String, values: Map<String, String>) = db.withTransaction {
         values.forEach { (key, value) -> setValue(id, key, value) }
     }
 

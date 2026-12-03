@@ -41,7 +41,7 @@ fun formatCm(value: Double): String = DecimalFormat("0.#").format(value)
  * settings, as all values are short numbers. [text] gives a field's text by key; fields are tagged `measure-<key>`.
  */
 @Composable
-fun MeasurementInputs(text: (String) -> String, onChange: (key: String, text: String) -> Unit) {
+fun MeasurementInputs(text: (String) -> String, onDone: () -> Unit, onChange: (key: String, text: String) -> Unit) {
     MeasurementFields.chunked(2).forEach { row ->
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             row.forEach { key ->
@@ -51,6 +51,8 @@ fun MeasurementInputs(text: (String) -> String, onChange: (key: String, text: St
                     fieldModifier = Modifier.testTag("measure-$key"), suffix = stringResource(R.string.unit_cm),
                     isError = value.isNotBlank() && parseCm(value) == null,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                    // SPEC 2: the cursor starts in the first field, Done on the last one saves.
+                    autoFocus = key == MeasurementFields.first(), onDone = onDone.takeIf { key == MeasurementFields.last() },
                 )
             }
             if (row.size == 1) Spacer(Modifier.weight(1f))

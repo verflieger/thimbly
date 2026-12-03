@@ -46,6 +46,7 @@ import at.mtr.sewfar.ui.common.ChipChoice
 import at.mtr.sewfar.ui.common.FormDialog
 import at.mtr.sewfar.ui.common.LabeledTextField
 import at.mtr.sewfar.ui.common.EditableValue
+import at.mtr.sewfar.ui.common.EditableText
 import at.mtr.sewfar.ui.common.AddDetails
 import at.mtr.sewfar.ui.common.TextDetail
 import at.mtr.sewfar.ui.common.TextDialog
@@ -73,7 +74,8 @@ class MachineViewModel(container: AppContainer, private val id: String) : Record
 
     override suspend fun delete() = container.runInApp { repo.delete(id) }
 
-    fun save(name: String, notes: String) = write { repo.edit(id) { it.copy(name = name, notes = notes) } }
+    fun rename(name: String) = write { repo.edit(id) { it.copy(name = name) } }
+    fun setNotes(notes: String) = write { repo.edit(id) { it.copy(notes = notes) } }
     fun createSetup(title: String, values: Map<String, String>, notes: String) = write { repo.createSetup(id, title, values, notes) }
 
     /** The open "New setting" dialog; here so it survives rotating the phone. */
@@ -85,15 +87,14 @@ fun MachineScreen(viewModel: MachineViewModel, onBack: () -> Unit, onOpenSetup: 
     val setups by viewModel.setups.collectAsStateWithLifecycle()
     val newSetup by viewModel.newSetup.collectAsStateWithLifecycle()
     val machine = viewModel.state.collectAsStateWithLifecycle().value?.value
-    var editing by rememberSaveable { mutableStateOf(false) }
     RecordScreen(
         viewModel, stringResource(R.string.machine_deleted), onBack, onOpenProject = {},
-        titleOf = { it.name }, onEdit = { editing = true },
-    ) { machine, _ ->
+        titleOf = { it.name }, nameOf = { it.name }, nameLabel = stringResource(R.string.machine_name), onRename = viewModel::rename,
+    ) { machine ->
         // A machine never changes kind: the type is picked when it is created (SPEC 5.1).
         ReadOnlyField(stringResource(R.string.type), stringResource(machine.type.label))
         val adds = mutableListOf<@Composable () -> Unit>()
-        TextDetail(stringResource(R.string.machine_notes), machine.notes, "notes", adds) { editing = true }
+        EditableText(stringResource(R.string.machine_notes), machine.notes, "notes", adds, onSave = viewModel::setNotes)
         AddDetails(adds)
         Column {
             SectionLabel(stringResource(R.string.machine_setups))
@@ -111,9 +112,6 @@ fun MachineScreen(viewModel: MachineViewModel, onBack: () -> Unit, onOpenSetup: 
                 modifier = Modifier.testTag("newSetup"),
             )
         }
-    }
-    if (editing && machine != null) {
-        EditMachineDialog(machine, onSave = { name, notes -> editing = false; viewModel.save(name, notes) }, onDismiss = { editing = false })
     }
     val draft = newSetup
     val fixed = machine
@@ -139,15 +137,11 @@ class SetupViewModel(container: AppContainer, private val id: String) : RecordVi
 
     override suspend fun delete() = container.runInApp { repo.deleteSetup(id) }
 
-    /** The open "Edit setting" dialog; here so it survives rotating the phone. */
-    val editing = MutableStateFlow<SetupDraft?>(null)
+    fun rename(title: String) = write { repo.editSetup(id) { it.copy(title = title) } }
+    fun setNotes(notes: String) = write { repo.editSetup(id) { it.copy(notes = notes) } }
 
-    fun startEditing(d: SetupDetail) {
-        editing.value = SetupDraft(d.setup.title, d.setup.machineId, values = d.values, notes = d.setup.notes)
-    }
-
-    /** Stores the "Edit setting" dialog: name, notes and the shown [values] (a blank value is removed). */
-    fun save(title: String, notes: String, values: Map<String, String>) = write { repo.saveSetup(id, title, notes, values) }
+    /** Stores the "Values" form: every shown value by key (a blank one is removed, SPEC 5.2). */
+    fun saveValues(values: Map<String, String>) = write { repo.saveValues(id, values) }
 }
 
 @Composable
@@ -157,14 +151,13 @@ fun SetupScreen(
     onOpenProject: (String) -> Unit,
     onOpenMachine: (String) -> Unit,
 ) {
-    val editing by viewModel.editing.collectAsStateWithLifecycle()
-    val current = viewModel.state.collectAsStateWithLifecycle().value?.value
+    var editingValues by rememberSaveable { mutableStateOf(false) }
     RecordScreen(
         viewModel, stringResource(R.string.setup_deleted), onBack, onOpenProject,
         titleOf = { it.setup.title.ifBlank { stringResource(R.string.setup_untitled) } },
-        onEdit = { current?.let(viewModel::startEditing) },
-    ) { detail, _ ->
-        val edit = { viewModel.startEditing(detail) }
+        nameOf = { it.setup.title }, nameLabel = stringResource(R.string.setup_title), onRename = viewModel::rename,
+    ) { detail ->
+        val edit = { editingValues = true }
         val machine = detail.machine
         if (machine != null) {
             // The type belongs to the machine (it decides the fields here) and is changed on the machine page.
@@ -188,32 +181,49 @@ fun SetupScreen(
                         }
                     }
                 }
+                if (editingValues) {
+                    SetupValuesDialog(keys, detail.values, onSave = { viewModel.saveValues(it); editingValues = false }, onDismiss = { editingValues = false })
+                }
             }
         }
         val adds = mutableListOf<@Composable () -> Unit>()
-        TextDetail(stringResource(R.string.setup_notes), detail.setup.notes, "notes", adds, onEdit = edit)
+        EditableText(stringResource(R.string.setup_notes), detail.setup.notes, "notes", adds, onSave = viewModel::setNotes)
         AddDetails(adds)
     }
-    val draft = editing
-    val machine = current?.machine
-    if (draft != null && machine != null) {
-        SetupDialog(
-            draft, { viewModel.editing.value = it }, machines = listOf(machine), fixed = machine, onNewMachine = {},
-            editing = true,
-            onSave = { title, d, values -> viewModel.editing.value = null; viewModel.save(title, d.notes, values) },
-            onDismiss = { viewModel.editing.value = null },
-        )
+}
+
+/**
+ * "Values" (SPEC 2, 5.2): a setting's values in one full-screen form, all fields of its machine's type, empty ones too.
+ * [onSave] gets every field (blank = none).
+ */
+@Composable
+private fun SetupValuesDialog(keys: List<String>, initial: Map<String, String>, onSave: (Map<String, String>) -> Unit, onDismiss: () -> Unit) {
+    val start = keys.associateWith { initial[it].orEmpty() }
+    var values by rememberSaveable { mutableStateOf(start) }
+    FormDialog(
+        stringResource(R.string.setup_values), canSave = true, onSave = { onSave(values) }, onDismiss = onDismiss,
+        backSaves = true, changed = values != start, fullScreen = true,
+    ) {
+        SetupFields(keys, { values[it].orEmpty() }, onDone = { onSave(values) }) { key, value -> values = values + (key to value) }
     }
 }
 
 /** The value fields of a setting for [keys], two per row: most values are short numbers (SPEC 5.2). */
 @Composable
-private fun SetupFields(keys: List<String>, valueOf: (String) -> String, onChange: (key: String, value: String) -> Unit) {
+private fun SetupFields(
+    keys: List<String>, valueOf: (String) -> String,
+    /** Only in the "Values" form, whose first field is a value (SPEC 2): focus it, and Done on the last one calls it. */
+    onDone: (() -> Unit)? = null,
+    onChange: (key: String, value: String) -> Unit,
+) {
     keys.chunked(2).forEach { row ->
         // Bottom-aligned: a label that wraps (long German ones) doesn't push its field out of line.
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
             row.forEach { key ->
-                FormField(valueOf(key), { onChange(key, it) }, stringResource(fieldLabel(key)), Modifier.weight(1f), tag = "field-$key")
+                FormField(
+                    valueOf(key), { onChange(key, it) }, stringResource(fieldLabel(key)), Modifier.weight(1f), tag = "field-$key",
+                    autoFocus = onDone != null && key == keys.first(), onDone = onDone.takeIf { key == keys.last() },
+                )
             }
             if (row.size == 1) Spacer(Modifier.weight(1f))
         }
@@ -231,12 +241,11 @@ data class SetupDraft(
     val newMachine: Pair<String, MachineType>? = null,
     val values: Map<String, String> = emptyMap(),
     val notes: String = "",
-)
+) : java.io.Serializable
 
 /**
  * "New setting" (SPEC 5.2): name, machine and the values of its type in one dialog. [fixed]: created on that machine's
- * page, shown as a line instead of chips. [editing]: "Edit setting" of an existing one, with its notes. [onSave] gets
- * the name, the draft and every shown value (blank = none).
+ * page, shown as a line instead of chips. [onSave] gets the name, the draft and every shown value (blank = none).
  */
 @Composable
 fun SetupDialog(
@@ -245,7 +254,6 @@ fun SetupDialog(
     machines: List<MachineEntity>,
     fixed: MachineEntity? = null,
     onNewMachine: () -> Unit,
-    editing: Boolean = false,
     onSave: (title: String, draft: SetupDraft, values: Map<String, String>) -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -265,11 +273,10 @@ fun SetupDialog(
         )
     }
     FormDialog(
-        stringResource(if (editing) R.string.setup_edit else R.string.setup_new),
+        stringResource(R.string.setup_new),
         canSave = draft.title.isNotBlank() && type != null,
         onSave = { onSave(draft.title.trim(), draft, keys.associateWith { draft.values[it].orEmpty() }) },
         onDismiss = onDismiss,
-        backSaves = editing,
         fullScreen = true,
     ) {
         LabeledTextField(
@@ -302,16 +309,9 @@ fun SetupDialog(
             }
         }
         SetupFields(keys, { draft.values[it].orEmpty() }) { key, value -> onChange(draft.copy(values = draft.values + (key to value))) }
-        if (editing) {
-            LabeledTextField(
-                draft.notes, { onChange(draft.copy(notes = it)) }, notesLabel,
-                singleLine = false, minLines = 3, fieldModifier = Modifier.testTag("field-notes"),
-            )
-        } else {
-            val adds = mutableListOf<@Composable () -> Unit>()
-            TextDetail(notesLabel, draft.notes, "notes", adds) { editingNotes = true }
-            AddDetails(adds)
-        }
+        val adds = mutableListOf<@Composable () -> Unit>()
+        TextDetail(notesLabel, draft.notes, "notes", adds) { editingNotes = true }
+        AddDetails(adds)
     }
 }
 
@@ -353,19 +353,5 @@ fun NewMachineDialog(initialName: String = "", withNotes: Boolean = true, onSave
             TextDetail(notesLabel, notes, "notes", adds) { editingNotes = true }
             AddDetails(adds)
         }
-    }
-}
-
-/** "Edit machine" (SPEC 5.1): name and notes in one dialog; the type never changes. */
-@Composable
-private fun EditMachineDialog(machine: MachineEntity, onSave: (name: String, notes: String) -> Unit, onDismiss: () -> Unit) {
-    var name by rememberSaveable { mutableStateOf(machine.name) }
-    var notes by rememberSaveable { mutableStateOf(machine.notes) }
-    FormDialog(stringResource(R.string.machine_edit), canSave = name.isNotBlank(), onSave = { onSave(name.trim(), notes.trim()) }, onDismiss = onDismiss, backSaves = true, fullScreen = true) {
-        LabeledTextField(name, { name = it }, stringResource(R.string.machine_name), fieldModifier = Modifier.testTag("dialogText"), autoFocus = true)
-        LabeledTextField(
-            notes, { notes = it }, stringResource(R.string.machine_notes),
-            singleLine = false, minLines = 3, fieldModifier = Modifier.testTag("field-notes"),
-        )
     }
 }

@@ -286,9 +286,9 @@ class ProjectFlowTest {
         }
     }
 
-    /** SPEC 2, 5.2: name, every field (empty ones too) and notes in one "Edit setting" dialog; back saves. */
+    /** SPEC 2, 5.2: every field (empty ones too) in one "Values" form, back saves; name and notes are edited alone. */
     @Test
-    fun editSettingChangesEverythingInOneDialog() {
+    fun aSettingsValuesAreOneFormItsNameAndNotesAlone() {
         val container = (compose.activity.application as SewFarApp).container
         runBlocking {
             val machine = container.machines.create("Juki", MachineType.COVERSTITCH)
@@ -301,18 +301,57 @@ class ProjectFlowTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("edit-values").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Presser foot pressure").assertDoesNotExist() // the page shows only filled values
         compose.onNodeWithTag("edit-values").performClick()
-        compose.onNodeWithTag("dialogText").performTextReplacement("Jersey hem")
         compose.onNodeWithTag("field-stitch_length").performScrollTo().performTextReplacement("") // cleared = removed
         compose.onNodeWithTag("field-presser_foot_pressure").performScrollTo().performTextInput("2")
-        compose.onNodeWithTag("field-notes").performScrollTo().performTextInput("Slow")
         compose.waitForIdle()
         Espresso.pressBack()
+        waitFor("Presser foot pressure")
+        compose.onNodeWithTag("edit").performClick() // rename
+        compose.onNodeWithTag("dialogText").performTextReplacement("Jersey hem")
+        compose.onNodeWithTag("dialogSave").performClick()
         waitFor("Jersey hem")
+        compose.onNodeWithTag("add-notes").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Slow")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("Slow")
         runBlocking {
             val setup = container.machines.observeSetups().first().single()
             assertEquals(mapOf("looper_tension" to "4", "presser_foot_pressure" to "2"), container.machines.observeValues(setup.id).first().associate { it.key to it.value })
             assertEquals("Slow", container.machines.observeSetup(setup.id).first()!!.notes)
         }
+    }
+
+    /** SPEC 2, 5.1: a machine's name (✎ in the top bar) and notes are edited alone. */
+    @Test
+    fun aMachinesNameAndNotesAreEditedAlone() {
+        val container = (compose.activity.application as SewFarApp).container
+        runBlocking { container.machines.create("Juki", MachineType.COVERSTITCH) }
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("MACHINES")
+        compose.onNodeWithText("Juki").performClick()
+        compose.onNodeWithTag("edit").performClick()
+        compose.onNodeWithTag("dialogText").performTextReplacement("Juki MO")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("Juki MO")
+        compose.onNodeWithTag("add-notes").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Oil monthly")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("Oil monthly")
+    }
+
+    /** SPEC 2: a "New …" form opened from a project's picker keeps what was typed when the phone is rotated. */
+    @Test
+    fun aNewPersonFromThePickerSurvivesRotation() {
+        compose.onNodeWithTag("newProject").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Dress")
+        compose.onNodeWithTag("dialogSave").performClick()
+        pageOpen()
+        compose.onNodeWithTag("addPerson").performScrollTo().performClick()
+        compose.onNodeWithTag("pickerSearch").performTextInput("Lena")
+        compose.onNodeWithText("Create “Lena”").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput(" B.")
+        compose.activityRule.scenario.recreate()
+        compose.onNodeWithTag("dialogText").assertTextContains("Lena B.")
     }
 
     /** SPEC 2, 5.1: name and type in one dialog (Save waits for a type); the type is then shown read-only. */
@@ -380,7 +419,7 @@ class ProjectFlowTest {
         compose.onNodeWithTag("edit-measurements").performClick()
         compose.onNodeWithTag("measure-waist").performScrollTo().performTextReplacement("56")
         compose.waitForIdle() // on a phone there is always a frame between typing and back
-        back() // saves the form
+        Espresso.pressBack() // saves the form, a dialog of its own
         waitFor("56 cm")
         back()
         waitFor("Measurements from")

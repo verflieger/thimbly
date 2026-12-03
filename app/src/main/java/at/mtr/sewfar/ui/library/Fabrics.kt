@@ -584,7 +584,7 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
         viewModel, stringResource(R.string.fabric_deleted), onBack, onOpenProject,
         titleOf = { fabricLabel(it.fabric) }, nameOf = { it.fabric.name }, nameLabel = stringResource(R.string.fabric_name_optional), nameRequired = false,
         onRename = { name -> viewModel.edit { it.copy(name = name.trim()) } },
-    ) { item, _ ->
+    ) { item ->
         val f = item.fabric
         PhotoStrip(photos, viewModel::addPhotos, viewModel::deletePhoto, onOpenPhoto, coverId = coverId, pinnedId = f.coverPhotoId, setCover = viewModel::setCover)
         val adds = mutableListOf<@Composable () -> Unit>()

@@ -260,7 +260,7 @@ fun PurchaseScreen(viewModel: PurchaseViewModel, onBack: () -> Unit, onOpenFabri
         nameOf = { it.name },
         nameLabel = stringResource(R.string.purchase_name),
         onRename = { name -> viewModel.change { it.copy(name = name) } },
-    ) { purchase, _ ->
+    ) { purchase ->
         EditableValue(stringResource(R.string.purchase_price), "price", formatMoney(purchase.priceCents, currency, locale)) { editing = "price" }
         val adds = mutableListOf<@Composable () -> Unit>()
         EditableChoice(

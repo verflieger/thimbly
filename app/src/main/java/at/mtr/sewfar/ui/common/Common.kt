@@ -264,11 +264,7 @@ fun <T : Enum<T>> EditableChoice(
     }
 }
 
-/**
- * Frame of a detail page (SPEC 2). Viewing: back, [title], edit (if [onEdit]) and delete, which asks first and then
- * calls [onDelete]. Editing: ✕ discards and
- * Save saves; back saves when [dirty] (and does nothing while the form can't be saved, so nothing typed is lost).
- */
+/** Frame of a detail page (SPEC 2): back, [title], edit (if [onEdit]) and delete, which asks first and then calls [onDelete]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DetailScaffold(
@@ -276,14 +272,8 @@ fun DetailScaffold(
     onBack: () -> Unit,
     onDelete: () -> Unit,
     onEdit: (() -> Unit)? = null,
-    editing: Boolean = false,
-    dirty: Boolean = false,
-    canSave: Boolean = true,
-    onSave: () -> Unit = {},
-    onCancel: () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    BackHandler(enabled = editing) { if (!dirty) onCancel() else if (canSave) onSave() }
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
     if (confirmingDelete) {
         AlertDialog(
@@ -302,28 +292,16 @@ fun DetailScaffold(
             TopAppBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
-                    if (editing) {
-                        IconButton(onClick = onCancel, modifier = Modifier.testTag("cancel")) {
-                            Icon(Icons.Outlined.Close, stringResource(R.string.action_cancel))
-                        }
-                    } else {
-                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) }
-                    }
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back)) }
                 },
                 actions = {
-                    if (editing) {
-                        TextButton(onClick = onSave, enabled = canSave, modifier = Modifier.testTag("save")) {
-                            Text(stringResource(R.string.action_save))
+                    if (onEdit != null) {
+                        IconButton(onClick = onEdit, modifier = Modifier.testTag("edit")) {
+                            Icon(Icons.Outlined.Edit, stringResource(R.string.action_edit))
                         }
-                    } else {
-                        if (onEdit != null) {
-                            IconButton(onClick = onEdit, modifier = Modifier.testTag("edit")) {
-                                Icon(Icons.Outlined.Edit, stringResource(R.string.action_edit))
-                            }
-                        }
-                        IconButton(onClick = { confirmingDelete = true }, modifier = Modifier.testTag("delete")) {
-                            Icon(Icons.Outlined.Delete, stringResource(R.string.action_delete))
-                        }
+                    }
+                    IconButton(onClick = { confirmingDelete = true }, modifier = Modifier.testTag("delete")) {
+                        Icon(Icons.Outlined.Delete, stringResource(R.string.action_delete))
                     }
                 },
             )
@@ -458,10 +436,11 @@ fun FormField(
     /** Test tag of the field itself. */
     tag: String? = null,
     autoFocus: Boolean = false,
+    onDone: (() -> Unit)? = null,
 ) {
     LabeledTextField(
         value, onChange, label, modifier, fieldModifier = tag?.let { Modifier.testTag(it) } ?: Modifier,
-        singleLine = singleLine, minLines = if (singleLine) 1 else 3, autoFocus = autoFocus,
+        singleLine = singleLine, minLines = if (singleLine) 1 else 3, autoFocus = autoFocus, onDone = onDone,
     )
 }
 

@@ -108,8 +108,8 @@ screens, fields and tabs).
     dialog with the cursor in its first field and the keyboard open (numbers get the number keyboard), Save and
     Cancel; back saves (a "New …" form discards, see below), and the keyboard's Done key on the last field saves too. A dialog for one value (or a pair
     such as amount and width, size and adjustments) is a small dialog; **creating or editing a record's several
-    fields** ("New pattern", "New person" (2026-12-03), "New fabric", "New machine", "New setting", "New expense", "Edit machine", "Edit
-    setting") opens **full screen**, like a long text: ✕ (discards) and the title on the left, Save on the right of
+    fields** ("New pattern", "New person" (2026-12-03), "New fabric", "New machine", "New setting", "New expense", and a group of values:
+    a person's measurements, a setting's values, a fabric's "Bought") opens **full screen**, like a long text: ✕ (discards) and the title on the left, Save on the right of
     the top bar, so Save is never behind the keyboard; the fields scroll. A form that starts with taps ("New fabric")
     focuses nothing, so the keyboard only opens when a field is tapped. **(2026-12-02)** A "New …" form focuses its
     first typed field only when that one is required (the name of a pattern, person, machine, setting or expense; not when it
@@ -118,21 +118,26 @@ screens, fields and tabs).
     "Add details" row as on the page: a chip opens the field's own dialog in place of the form, and once filled the
     value is a row in the form that a tap edits. Cancel also drops a chosen photo.
   - Texts (names, notes, size, fabric, a pattern's designer) are shown read-only. Tapping one or its ✎ opens a text
-    dialog; ✎ in the top bar renames. A person's measurements have a form (✎ next to them; **Save** stores).
+    dialog; ✎ in the top bar renames. **Two ways to edit (2026-12-03; before, machines and settings edited name and
+    notes in one big form, and a person's page turned itself into a form):** a single field (name, notes, a type) is
+    edited alone, on every page; only a group of values (a person's measurements, a setting's values, a fabric's
+    "Bought") opens one full-screen form, which a tap on the group or its ✎ opens.
   - **Long texts (2026-12-01; before, they used the small text dialog and long notes were cramped):** the notes of
     projects, patterns, people and purchases and a project's fabric open a full-screen text editor instead: a top
     bar with ✕ (discards), the text's name as title and Save; the text sits borderless on the page (the name as
     placeholder while empty), fills the screen above the keyboard and scrolls; the cursor starts at the end. It follows the text dialog's rules below (back saves changed text). Names, size and a pattern's designer
-    keep the small dialog; machine and setting notes stay in their edit dialog.
-  - **Machines and settings (2026-11-30; before, name, notes and each setting's values were edited one by one, and
-    empty values were hidden):** edited in one dialog: "Edit machine" (name, notes), "Edit setting" (name, all fields
-    of the machine's type, empty ones too, and notes). ✎ in the top bar or a tap on the values or notes opens it.
-    Back saves, like in a text dialog; Cancel discards.
+    keep the small dialog. Machine and setting notes use the same editor (2026-12-03).
+  - **A setting's values (2026-11-30; before, each value was edited one by one, which was slow, and empty values
+    were hidden):** one full-screen form "Values" with all fields of the machine's type, empty ones too; a tap on the
+    values opens it. Back saves, like in a text dialog; ✕ discards. A machine's and a setting's name (✎ in the top bar)
+    and notes are edited alone like on every page (2026-12-03; before, "Edit machine" and "Edit setting" held them too).
   - Nothing asks "Discard changes?": a tap outside a dialog does nothing and Cancel discards. Back in a text dialog
     that edits existing text saves, like back in a form (2026-11-29, long notes got lost); back in a "New …" dialog
     discards, so nothing is created by accident. In a form ✕ discards and back saves. While a text dialog or form
     can't be saved (an emptied name, a measurement that is not a number), back does nothing; one left unchanged
     closes (2026-12-02, an empty "Bought" form trapped back).
+  - An open dialog or form keeps what was typed when the phone is rotated (2026-12-03), also a "New …" form opened
+    from a project's picker.
   - Status, timer, photos, linking or unlinking patterns, person, settings and tags, and a machine's or pattern's
     type (on its page) apply immediately. **A fixed list looks the same everywhere (2026-12-02; before, a "New …" form
     showed chips and the page a list of text buttons):** chips (a fabric's colour: swatches) in the form, and the
@@ -313,8 +318,8 @@ Name, measurements, notes, "Used in". A deleted person no longer shows on projec
 
 **Measurements (2026-11-25):** a fixed set: height, bust / chest, waist, hips, back length, arm length, inside leg;
 in cm, numbers only (comma or dot), the field shows "cm". The page shows the filled ones two per row under
-"Measured on <date>", or "Not measured yet". They are edited in a form (✎ next to them, Save is disabled while a value
-is not a number between 1 and 300). Saving changed values stores today's measuring: a measuring from today is
+"Measured on <date>", or "Not measured yet". They are edited in a full-screen form (a tap on them or ✎; Save is
+disabled while a value is not a number between 1 and 300; 2026-12-03, before the page itself turned into the form). Saving changed values stores today's measuring: a measuring from today is
 corrected, otherwise a new one is added and older ones stay hidden, so finished projects keep showing what they were
 sewn with. Unchanged values store nothing. In "New person" (§2, 2026-12-03) "+ Measurements" opens the same form in
 place of it (Save there keeps the values in "New person"); once filled they show as on the page under "Measurements",
@@ -424,7 +429,8 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
 
 Name, type (sewing machine, overlocker, coverstitch, embroidery, other; chosen with chips in the "New machine" dialog
 next to the name, none preselected, Save is disabled until one is picked; shown read-only after: a machine never
-changes kind), notes ("New machine" offers them under "Add details", §2), and the
+changes kind), notes ("New machine" offers them under "Add details", §2; on the page ✎ in the top bar renames and
+the notes open the long-text editor, 2026-12-03), and the
 list of its settings with "+ New setting" (opens the "New setting" dialog for this machine, §5.2; the machine page
 stays open). Deleting a machine deletes its settings and their project links (with Undo).
 
@@ -463,8 +469,8 @@ stays open). Deleting a machine deletes its settings and their project links (wi
   - Notes under "Add details" (§2, 2026-12-02); a machine created here gets its notes on its own page.
   - Save waits for the name and a machine; values are optional. ✕ and back discard everything.
   - After Save the dialog closes and you stay where you were: on a project the setting is linked; on the machine page
-    it appears in its list. Later changes go through "Edit setting" (§2): the same dialog with the machine fixed and
-    the notes below the values.
+    it appears in its list. Later changes are made on its page (§2, 2026-12-03): ✎ in the top bar renames,
+    a tap on the values opens the "Values" form (the machine's fields only), the notes open the long-text editor.
 
 ## 6. Delete and undo
 

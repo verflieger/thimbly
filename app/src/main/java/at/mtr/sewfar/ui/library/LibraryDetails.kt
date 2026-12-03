@@ -118,11 +118,9 @@ abstract class RecordViewModel<T : Any>(protected val container: AppContainer) :
 }
 
 /**
- * Frame of a library detail page (SPEC 2): [view] shows the record read-only; its texts are edited in dialogs and
- * state changes (photos, type) apply at once. ✎ in the top bar renames ([nameOf], [onRename]), or calls [onEdit] for
- * records edited in one dialog (machines, settings). Records with a group of
- * values (measurements, setting values) also have a form over a draft of [fieldsOf]: [view] opens it with `openForm`,
- * [onSave] stores it.
+ * Frame of a library detail page (SPEC 2): [view] shows the record read-only; its fields are edited alone in dialogs
+ * (a group of values in one full-screen form) and state changes (photos, type) apply at once. ✎ in the top bar
+ * renames ([nameOf], [onRename]).
  */
 @Composable
 fun <T : Any> RecordScreen(
@@ -136,30 +134,19 @@ fun <T : Any> RecordScreen(
     /** False for a fabric (SPEC 4.4): its name may be cleared. */
     nameRequired: Boolean = true,
     onRename: (String) -> Unit = {},
-    onEdit: (() -> Unit)? = null,
-    fieldsOf: (T) -> Map<String, String> = { emptyMap() },
-    onSave: (Map<String, String>) -> Unit = {},
-    edit: @Composable ColumnScope.(record: T, draft: Map<String, String>, set: (String, String) -> Unit) -> Unit = { _, _, _ -> },
-    /** Extra check before Save is enabled. */
-    valid: (Map<String, String>) -> Boolean = { true },
-    view: @Composable ColumnScope.(record: T, openForm: () -> Unit) -> Unit,
+    view: @Composable ColumnScope.(record: T) -> Unit,
 ) {
     val loaded by viewModel.state.collectAsStateWithLifecycle()
     val projects by viewModel.projects.collectAsStateWithLifecycle()
     val messages = LocalMessages.current
     val scope = rememberCoroutineScope()
-    var draft by rememberSaveable { mutableStateOf<HashMap<String, String>?>(null) }
     var renaming by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(loaded) { if (loaded != null && loaded?.value == null) onBack() }
     val record = loaded?.value ?: return
-    val current = draft
-    // Fields that appear while editing (a setting's machine type changed) join the draft; typed values stay.
-    val fresh = fieldsOf(record)
-    if (current != null && !current.keys.containsAll(fresh.keys)) draft = HashMap(fresh + current)
     DetailScaffold(
         title = titleOf(record),
         onBack = onBack,
-        onEdit = onEdit ?: { renaming = true },
+        onEdit = { renaming = true },
         onDelete = {
             scope.launch {
                 val token = viewModel.delete()
@@ -167,35 +154,26 @@ fun <T : Any> RecordScreen(
                 if (token != null) messages.showUndo(deletedText, token)
             }
         },
-        editing = current != null,
-        dirty = current != null && current != fieldsOf(record),
-        canSave = current?.let(valid) ?: true,
-        onSave = { current?.let(onSave); draft = null },
-        onCancel = { draft = null },
     ) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            if (current != null) {
-                edit(record, current) { key, value -> draft = HashMap(current).apply { put(key, value) } }
-            } else {
-                view(record) { draft = HashMap(fieldsOf(record)) }
-                if (projects.isNotEmpty()) {
-                    Column {
-                        SectionLabel(stringResource(R.string.used_in))
-                        projects.forEach { p ->
-                            ListItem(
-                                leadingContent = { CoverThumbnail(p.coverPhotoId, Icons.Outlined.Checkroom, 48.dp) },
-                                headlineContent = { Text(p.name.ifBlank { stringResource(R.string.project_untitled) }) },
-                                // A fabric's projects also show the amount used (SPEC 4.4).
-                                supportingContent = {
-                                    Text(listOfNotNull(stringResource(p.status.label), p.usedCm?.let { formatMetres(it, currentLocale) }).joinToString(" · "))
-                                },
-                                colors = ListItemDefaults.colors(containerColor = Color.Transparent),
-                                modifier = Modifier.clickable { onOpenProject(p.id) },
-                            )
-                        }
+            view(record)
+            if (projects.isNotEmpty()) {
+                Column {
+                    SectionLabel(stringResource(R.string.used_in))
+                    projects.forEach { p ->
+                        ListItem(
+                            leadingContent = { CoverThumbnail(p.coverPhotoId, Icons.Outlined.Checkroom, 48.dp) },
+                            headlineContent = { Text(p.name.ifBlank { stringResource(R.string.project_untitled) }) },
+                            // A fabric's projects also show the amount used (SPEC 4.4).
+                            supportingContent = {
+                                Text(listOfNotNull(stringResource(p.status.label), p.usedCm?.let { formatMetres(it, currentLocale) }).joinToString(" · "))
+                            },
+                            colors = ListItemDefaults.colors(containerColor = Color.Transparent),
+                            modifier = Modifier.clickable { onOpenProject(p.id) },
+                        )
                     }
                 }
             }
@@ -301,7 +279,7 @@ fun PatternScreen(
     RecordScreen(
         viewModel, stringResource(R.string.pattern_deleted), onBack, onOpenProject,
         titleOf = { it.name }, nameOf = { it.name }, nameLabel = stringResource(R.string.pattern_name), onRename = viewModel::rename,
-    ) { pattern, _ ->
+    ) { pattern ->
         // Photos first and empty fields as "Add details", in the order of "New pattern" (SPEC 2, 4.1).
         PhotoStrip(
             photos, viewModel::addPhotos, viewModel::deletePhoto, onOpenPhoto,
@@ -377,15 +355,16 @@ fun NewPersonDialog(
     }
 }
 
-/** The measuring form of "New person" (SPEC 4.2), the same fields as on the page; Save waits for valid numbers. */
+/** The measuring form (SPEC 4.2), in "New person" and on the person's page; Save waits for valid numbers. */
 @Composable
 private fun MeasurementsDialog(initial: Map<String, String>, onSave: (Map<String, String>) -> Unit, onDismiss: () -> Unit) {
     var texts by rememberSaveable { mutableStateOf(initial) }
+    val canSave = texts.values.all { it.isBlank() || parseCm(it) != null }
     FormDialog(
-        stringResource(R.string.measurements), canSave = texts.values.all { it.isBlank() || parseCm(it) != null },
+        stringResource(R.string.measurements), canSave = canSave,
         onSave = { onSave(texts) }, onDismiss = onDismiss, backSaves = true, changed = texts != initial, fullScreen = true,
     ) {
-        MeasurementInputs({ texts[it].orEmpty() }) { key, text -> texts = texts + (key to text) }
+        MeasurementInputs({ texts[it].orEmpty() }, onDone = { if (canSave) onSave(texts) }) { key, text -> texts = texts + (key to text) }
     }
 }
 
@@ -402,39 +381,34 @@ class PersonViewModel(container: AppContainer, private val id: String) : RecordV
     fun rename(name: String) = write { repo.edit(id) { it.copy(name = name) } }
     fun setNotes(text: String) = write { repo.edit(id) { it.copy(notes = text) } }
 
-    /** Every `m:<key>` measurement of the form (blank = none; the form only saves valid numbers). */
-    fun saveMeasurements(f: Map<String, String>) = write {
-        repo.saveMeasurements(id, f.filterKeys { it.startsWith(MeasurePrefix) }.mapNotNull { (k, v) -> parseCm(v)?.let { k.removePrefix(MeasurePrefix) to it } }.toMap())
+    /** The measuring form's texts by key (blank = none; the form only saves valid numbers). */
+    fun saveMeasurements(texts: Map<String, String>) = write {
+        repo.saveMeasurements(id, texts.mapNotNull { (k, v) -> parseCm(v)?.let { k to it } }.toMap())
     }
 }
 
-private const val MeasurePrefix = "m:"
-
 @Composable
 fun PersonScreen(viewModel: PersonViewModel, onBack: () -> Unit, onOpenProject: (String) -> Unit) {
+    var editingMeasurements by rememberSaveable { mutableStateOf(false) }
     RecordScreen(
         viewModel, stringResource(R.string.person_deleted), onBack, onOpenProject,
         titleOf = { it.person.name }, nameOf = { it.person.name }, nameLabel = stringResource(R.string.person_name),
         onRename = viewModel::rename,
-        fieldsOf = { d -> MeasurementFields.associate { "$MeasurePrefix$it" to (d.measurements?.valuesCm?.get(it)?.let(::formatCm) ?: "") } },
-        onSave = viewModel::saveMeasurements,
-        valid = { d -> d.values.all { it.isBlank() || parseCm(it) != null } },
-        edit = { _, d, set ->
-            SectionLabel(stringResource(R.string.measurements))
-            MeasurementInputs({ d.getValue("$MeasurePrefix$it") }) { key, text -> set("$MeasurePrefix$key", text) }
-        },
-    ) { detail, openForm ->
+    ) { detail ->
         val m = detail.measurements
-        Column {
-            EditHeader(stringResource(R.string.measurements), "measurements", openForm)
+        // The values group opens one full-screen form (SPEC 2, 4.2).
+        EditableRow(stringResource(R.string.measurements), "measurements", { editingMeasurements = true }) {
             if (m != null && m.valuesCm.isNotEmpty()) {
-                MeasurementsView(stringResource(R.string.measured_on, m.measuredOn.format()), m.valuesCm, Modifier.clickable(onClick = openForm))
+                MeasurementsView(stringResource(R.string.measured_on, m.measuredOn.format()), m.valuesCm)
             } else {
-                Text(
-                    stringResource(R.string.not_measured), style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.clickable(onClick = openForm),
-                )
+                Text(stringResource(R.string.not_measured), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
+        }
+        if (editingMeasurements) {
+            MeasurementsDialog(
+                m?.valuesCm.orEmpty().mapValues { formatCm(it.value) },
+                onSave = { viewModel.saveMeasurements(it); editingMeasurements = false }, onDismiss = { editingMeasurements = false },
+            )
         }
         val adds = mutableListOf<@Composable () -> Unit>()
         EditableText(stringResource(R.string.person_notes), detail.person.notes, "notes", adds, onSave = viewModel::setNotes)
