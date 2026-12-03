@@ -90,6 +90,8 @@ fun PhotoStrip(
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionLabel(stringResource(R.string.project_photos))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            // First, so it stays in sight however many photos follow (SPEC 3.5).
+            item(key = "add") { AddPhotoTile(takePhoto, pickPhotos) }
             items(photos, key = { it.id }) { photo ->
                 var menuOpen by remember { mutableStateOf(false) }
                 Box {
@@ -122,7 +124,6 @@ fun PhotoStrip(
                     }
                 }
             }
-            item { AddPhotoTile(takePhoto, pickPhotos) }
         }
     }
 }

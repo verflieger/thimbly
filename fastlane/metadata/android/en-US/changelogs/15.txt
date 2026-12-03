@@ -1,0 +1,1 @@
+"Add photo" now comes first in the photo row of projects, patterns and fabrics, so it stays in sight however many photos there are. No database or backup format change; your data is kept.

@@ -1,0 +1,1 @@
+„Foto hinzufügen“ steht jetzt am Anfang der Fotoreihe von Projekten, Schnittmustern und Stoffen und bleibt so bei vielen Fotos sichtbar. Keine Änderung an Datenbank oder Sicherungsformat; deine Daten bleiben erhalten.
