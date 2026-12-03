@@ -1,1 +1,1 @@
-Remembers how you sewed it: projects, patterns, machine settings. Offline.
+Records how you sewed a project: patterns, sizes, machine settings. Offline.

@@ -1,26 +1,36 @@
-<b>Thimbly merkt sich, wie du etwas genäht hast.</b> Andere Näh-Apps verwalten, was du besitzt. Thimbly hält fest, wie jedes Projekt entstanden ist: die Maschineneinstellungen, die funktioniert haben, Schnitt und Größe, den Stoff, wie lange es gedauert hat und die Maße der Person, für die es war, zu diesem Zeitpunkt. Wenn du den Schnitt wieder nähst, steht alles auf einer Seite.
+<b>Thimbly speichert, wie du ein Projekt genäht hast.</b> Die App speichert die Daten, die du brauchst, um ein Projekt noch einmal zu nähen:
+• die Maschineneinstellungen
+• Schnitt und Größe
+• den Stoff
+• die Zeit für das Projekt
+• die Maße der Person zum Zeitpunkt des Projekts
+Wenn du den Schnitt wieder nähst, stehen diese Daten auf einer Seite.
 
 <b>Eine Seite pro Projekt</b>
 • Status: geplant, in Arbeit, fertig
-• Zeitmessung mit einem Tipp oder Zeit nachtragen und korrigieren
-• Fotos von Kamera oder Galerie
+• Zeitmessung mit einem Tipp. Du kannst Zeit auch nachtragen und korrigieren.
+• Fotos von der Kamera oder aus der Galerie
 • Schnittmuster mit Größe und Stoff
-• Für wen, mit den Maßen von damals
+• Die Person, mit ihren Maßen zu diesem Zeitpunkt
 • Maschineneinstellungen, Labels und Notizen
 
 <b>Maschineneinstellungen zum Wiederverwenden</b>
-Speichere eine Einstellung einmal (Stich, Spannungen, Differentialtransport …, mit den Feldern deiner Nähmaschine, Overlock, Coverlock oder Stickmaschine) und verknüpfe sie mit jedem Projekt, das sie verwendet hat.
+Speichere eine Einstellung einmal und verknüpfe sie mit jedem Projekt, das sie verwendet hat. Eine Einstellung hat die Felder ihres Maschinentyps (Stich, Spannungen, Differentialtransport …). Thimbly kennt Nähmaschinen, Overlocks, Coverlocks und Stickmaschinen.
 
-<b>Keine Umwege</b>
-„Neues Projekt“ öffnet das Projekt sofort. Schnittmuster, Personen, Maschinen und ihre Einstellungen legst du direkt im Projekt an, indem du einen Namen tippst.
+<b>Schneller Start</b>
+„Neues Projekt“ öffnet das neue Projekt sofort. Um ein Schnittmuster, eine Person, eine Maschine oder eine Einstellung hinzuzufügen, tippe ihren Namen auf der Projektseite.
 
 <b>Nähzimmer</b>
-Schnittmuster nach Art sortiert, mit ihren Fotos und den Fotos aller Projekte, die daraus genäht wurden. Personen mit datierten Maßen. Deine Maschinen mit ihren Einstellungen. Jeweils mit den Projekten, in denen sie vorkamen. Dazu eine Liste deiner Ausgaben mit Summen pro Jahr: Was kostet dein Hobby?
+• Schnittmuster nach Art gruppiert, mit ihren Fotos und den Fotos aller Projekte, die daraus genäht wurden
+• Personen mit datierten Maßen
+• Deine Maschinen mit ihren Einstellungen
+• Eine Liste deiner Ausgaben mit einer Summe pro Jahr
+Jedes Schnittmuster, jede Person und jede Maschine zeigt die Projekte, die sie verwendet haben.
 
 <b>Sicherung</b>
-Speichere oder teile jederzeit eine Sicherungsdatei, oder lass Thimbly wöchentlich in einen Ordner deiner Wahl sichern. Jedes Update behält deine Daten und liest alle älteren Sicherungen.
+Du kannst jederzeit eine Sicherungsdatei speichern oder teilen. Thimbly kann auch jede Woche eine Sicherung in einem Ordner deiner Wahl machen. Jedes Update behält deine Daten und kann alle älteren Sicherungen lesen.
 
-<b>Privat von Grund auf</b>
-Keine Internetberechtigung, keine Werbung, kein Tracking, kein Konto, kein Premium. Deine Daten bleiben auf deinem Handy, bis du sie selbst exportierst.
+<b>Datenschutz</b>
+Die App hat keine Internetberechtigung, keine Werbung, kein Tracking, kein Konto und keine Bezahlversion. Deine Daten bleiben auf deinem Handy, bis du sie exportierst.
 
-Freie Software unter der GNU GPL v3. Auf Deutsch und Englisch.
+Freie Software unter der GNU GPL v3. Die App ist auf Deutsch und Englisch.
