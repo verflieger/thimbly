@@ -1,36 +1,26 @@
-<b>Thimbly records how you sewed a project.</b> It keeps the data that you need to sew a project again:
-• the machine settings that you used
-• the pattern and the size
-• the fabric
-• the time that the project took
-• the measurements of the person at the time of the project
-When you sew the same pattern again, all of this data is on one page.
+<b>Your sewing notebook for the phone.</b> Thimbly keeps a record of each project: the machine settings that worked, the pattern and size, the fabric, the time it took, and the measurements of the person you sewed it for. When you sew the pattern again, everything is on one page.
 
 <b>One page for each project</b>
 • Status: planned, in progress, done
-• A timer that you start with one tap. You can also add and correct time.
+• Start the timer with one tap, or add time later
 • Photos from the camera or the gallery
 • Patterns with size and fabric
-• The person, with their measurements at that time
+• Who it is for, with their measurements at that time
 • Machine settings, labels and notes
 
-<b>Machine settings that you can use again</b>
-Save a setting one time and link it to each project that used it. A setting has the fields of its machine type (stitch, tensions, differential feed …). Thimbly knows sewing machines, overlockers, coverstitch machines and embroidery machines.
+<b>Find your settings again</b>
+Found the right tension for that slippery jersey? Save it as a setting and link it to the project. Each setting has the fields of its machine: sewing machine, overlocker, coverstitch or embroidery machine.
 
-<b>Fast start</b>
-"New project" opens the new project immediately. To add a pattern, a person, a machine or a setting, type its name on the project page.
+<b>Quick to start</b>
+"New project" opens the project at once. Add a pattern, a person or a machine on the project page by typing its name.
 
-<b>Sewing room</b>
-• Patterns in groups by type, with their photos and the photos of all projects sewn from them
-• People with dated measurements
-• Your machines with their settings
-• An expenses log with a total for each year
-Each pattern, person and machine shows the projects that used it.
+<b>Your sewing room</b>
+All your patterns, with photos of everything you sewed from them. The people you sew for, with their measurements over time. Your machines and their settings. And an expenses log that shows what the hobby costs each year.
 
 <b>Backup</b>
-You can save or share a backup file at any time. Thimbly can also make a backup each week to a folder that you select. Each update keeps your data and can read all older backups.
+Save or share a backup at any time, or let Thimbly make one each week in a folder you choose. Updates keep your data and read all older backups.
 
-<b>Privacy</b>
-The app has no internet permission, no ads, no tracking, no account and no paid version. Your data stays on your phone until you export it.
+<b>Private</b>
+No internet permission, no ads, no tracking, no account, no paid version. Your data stays on your phone until you export it yourself.
 
-Free software under the GNU GPL v3. The app is in English and German.
+Free software under the GNU GPL v3. In English and German.
