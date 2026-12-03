@@ -9,10 +9,11 @@ or Android's per-app language setting. The full specification is in [SPEC.md](SP
 are in [ROADMAP.md](ROADMAP.md).
 
 <p>
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="200" alt="Project list">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="200" alt="Project page">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="200" alt="Machine setting">
-  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="200" alt="Person with measurements">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="260" alt="Project list">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="260" alt="Project page">
+  <br>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="260" alt="Machine setting">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="260" alt="Person with measurements">
 </p>
 
 ## Features
