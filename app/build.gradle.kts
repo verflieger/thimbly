@@ -28,8 +28,8 @@ android {
         minSdk = 34
         targetSdk = 37
         // Raise versionCode for every APK given to others: Android only installs higher versions as updates.
-        versionCode = 13
-        versionName = "0.7.1"
+        versionCode = 14
+        versionName = "0.8.0"
     }
 
     // The release key lives outside the repository. Without it the release APK stays unsigned and can't be
