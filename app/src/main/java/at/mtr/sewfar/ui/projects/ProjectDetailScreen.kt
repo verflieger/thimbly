@@ -285,17 +285,19 @@ fun ProjectDetailScreen(
             // A tap on a date opens the picker (SPEC 3.2).
             val finishedOn = project.doneOn
             if (project.startedOn != null || finishedOn != null) {
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    val style = MaterialTheme.typography.bodySmall
-                    val color = MaterialTheme.colorScheme.onSurfaceVariant
+                // Value rows like the others, side by side (SPEC 3.2).
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     project.startedOn?.let {
-                        Text(stringResource(R.string.project_started_on, it.format()), style = style, color = color,
-                            modifier = Modifier.clickable { picking = Picking.StartDate }.padding(vertical = 8.dp).testTag("startedOn"))
+                        Box(Modifier.weight(1f).testTag("startedOn")) {
+                            EditableValue(stringResource(R.string.project_started), "startedOn", it.format()) { picking = Picking.StartDate }
+                        }
                     }
                     finishedOn?.let {
-                        Text(stringResource(R.string.project_finished_on, it.format()), style = style, color = color,
-                            modifier = Modifier.clickable { picking = Picking.FinishDate }.padding(vertical = 8.dp).testTag("finishedOn"))
+                        Box(Modifier.weight(1f).testTag("finishedOn")) {
+                            EditableValue(stringResource(R.string.project_finished), "finishedOn", it.format()) { picking = Picking.FinishDate }
+                        }
                     }
+                    if (project.startedOn == null || finishedOn == null) Spacer(Modifier.weight(1f))
                 }
             }
             Spacer(Modifier.size(24.dp))

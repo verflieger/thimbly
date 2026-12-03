@@ -87,6 +87,9 @@ import at.mtr.sewfar.ui.photos.PhotoImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.border
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.SolidColor
 import at.mtr.sewfar.R
@@ -567,6 +570,27 @@ fun FormDialog(
         confirmButton = saveButton,
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     )
+}
+
+/**
+ * A date in a form (SPEC 2): [label] above, the date in an outlined box like a text field with a calendar icon; a tap
+ * calls [onClick], which opens the date picker. The box is tagged [tag].
+ */
+@Composable
+fun DateField(label: String, date: LocalDate, tag: String, onClick: () -> Unit) {
+    val shape = OutlinedTextFieldDefaults.shape
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SectionLabel(label, Modifier.clearAndSetSemantics {})
+        Row(
+            Modifier.fillMaxWidth().clip(shape).border(1.dp, MaterialTheme.colorScheme.outline, shape)
+                .clickable(onClickLabel = label, onClick = onClick).semantics { contentDescription = label }
+                .padding(16.dp).testTag(tag),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(date.format(), style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+            Icon(Icons.Outlined.CalendarMonth, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
 }
 
 /** A fixed choice inside a [FormDialog]: [label] above one chip per option; chips are tagged `<tagPrefix>-<NAME>`. */

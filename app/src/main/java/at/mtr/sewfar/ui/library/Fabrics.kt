@@ -1,9 +1,9 @@
 package at.mtr.sewfar.ui.library
 
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.FocusRequester
+import at.mtr.sewfar.ui.common.DateField
 import at.mtr.sewfar.ui.common.DatePickDialog
 import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.format
@@ -724,10 +724,7 @@ private fun BoughtDialog(
             shop, { shop = it }, stringResource(R.string.purchase_shop), fieldModifier = Modifier.testTag("field-shop"),
             onDone = { if (cents != null) save() },
         )
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            SectionLabel(stringResource(R.string.purchase_date))
-            OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.testTag("boughtDate")) { Text(date.format()) }
-        }
+        DateField(stringResource(R.string.purchase_date), date, "boughtDate") { pickingDate = true }
         onRemove?.let { TextButton(onClick = it, modifier = Modifier.testTag("removePrice")) { Text(stringResource(R.string.fabric_remove_price)) } }
     }
 }

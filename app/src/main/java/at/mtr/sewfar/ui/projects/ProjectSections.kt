@@ -1,6 +1,5 @@
 package at.mtr.sewfar.ui.projects
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -13,16 +12,15 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.PlayArrow
 import androidx.compose.material.icons.outlined.Stop
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -34,12 +32,13 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.DialogProperties
 import at.mtr.sewfar.data.ProjectDetailState
 import at.mtr.sewfar.R
 import at.mtr.sewfar.domain.Durations
 import at.mtr.sewfar.domain.ProjectStatus
 import at.mtr.sewfar.ui.common.DatePickDialog
+import at.mtr.sewfar.ui.common.DateField
+import at.mtr.sewfar.ui.common.FormDialog
 import at.mtr.sewfar.ui.common.LabeledTextField
 import at.mtr.sewfar.ui.common.SectionLabel
 import at.mtr.sewfar.ui.common.format
@@ -110,13 +109,13 @@ internal fun TimeSection(state: ProjectDetailState, viewModel: ProjectDetailView
     }
     if (adding) {
         TimeDialog(
-            stringResource(R.string.time_add), stringResource(R.string.action_add),
+            stringResource(R.string.time_add),
             onSave = { date, minutes -> viewModel.addTime(date, minutes); adding = false }, onDismiss = { adding = false },
         )
     }
     state.time.firstOrNull { it.id == editing && it.endedAt != null }?.let { entry ->
         TimeDialog(
-            stringResource(R.string.time_edit), stringResource(R.string.action_save),
+            stringResource(R.string.time_edit),
             initialMinutes = ((entry.endedAt!! - entry.startedAt) / 60_000L).toInt(),
             initialDate = Instant.ofEpochMilli(entry.startedAt).atZone(ZoneId.systemDefault()).toLocalDate(),
             onSave = { date, minutes -> viewModel.editTime(entry.id, date, minutes); editing = null }, onDismiss = { editing = null },
@@ -132,13 +131,17 @@ internal fun TimeSection(state: ProjectDetailState, viewModel: ProjectDetailView
 @Composable
 internal fun TimeDialog(
     title: String,
-    confirmLabel: String,
     onSave: (LocalDate, Int) -> Unit,
     onDismiss: () -> Unit,
     initialMinutes: Int? = null,
     initialDate: LocalDate = LocalDate.now(),
+    /** False for the forgotten-timer question, which appears uninvited: the keyboard waits for a tap. */
+    focusDuration: Boolean = true,
 ) {
-    var text by rememberSaveable { mutableStateOf(initialMinutes?.let { "%d:%02d".format(it / 60, it % 60) }.orEmpty()) }
+    // Only once: coming back from the date picker must not open the keyboard again.
+    var focus by rememberSaveable { mutableStateOf(focusDuration) }
+    val initialText = initialMinutes?.let { "%d:%02d".format(it / 60, it % 60) }.orEmpty()
+    var text by rememberSaveable { mutableStateOf(initialText) }
     var date by rememberSaveable { mutableStateOf(initialDate) }
     var pickingDate by rememberSaveable { mutableStateOf(false) }
     val minutes = Durations.parseMinutes(text)
@@ -146,26 +149,22 @@ internal fun TimeDialog(
         DatePickDialog(date, onPick = { date = it; pickingDate = false }, onDismiss = { pickingDate = false })
         return
     }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        properties = DialogProperties(dismissOnClickOutside = false),
-        title = { Text(title) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                LabeledTextField(
-                    text, { text = it }, stringResource(R.string.time_duration),
-                    fieldModifier = Modifier.testTag("duration"),
-                    placeholder = "1:30",
-                    supportingText = stringResource(R.string.time_duration_hint),
-                    isError = text.isNotBlank() && minutes == null,
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                )
-                OutlinedButton(onClick = { pickingDate = true }, modifier = Modifier.testTag("timeDate")) { Text(date.format()) }
-            }
-        },
-        confirmButton = {
-            TextButton(enabled = minutes != null, onClick = { minutes?.let { onSave(date, it) } }, modifier = Modifier.testTag("timeSave")) { Text(confirmLabel) }
-        },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
-    )
+    val save = { minutes?.let { onSave(date, it) }; Unit }
+    // The shared dialog rules (SPEC 2, 3.3): back saves a correction, "Add time" (nothing pre-filled) is new and discards.
+    FormDialog(
+        title, canSave = minutes != null, onSave = save, onDismiss = onDismiss,
+        backSaves = initialMinutes != null, changed = text != initialText || date != initialDate,
+    ) {
+        LabeledTextField(
+            text, { text = it }, stringResource(R.string.time_duration),
+            fieldModifier = Modifier.testTag("duration"),
+            placeholder = "1:30",
+            supportingText = stringResource(R.string.time_duration_hint),
+            isError = text.isNotBlank() && minutes == null,
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+            autoFocus = focus, onDone = save,
+        )
+        LaunchedEffect(Unit) { focus = false }
+        DateField(stringResource(R.string.purchase_date), date, "timeDate") { pickingDate = true }
+    }
 }

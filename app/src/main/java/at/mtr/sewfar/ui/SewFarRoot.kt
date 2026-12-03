@@ -198,8 +198,7 @@ fun SewFarRoot(container: AppContainer) {
             val minutes = ((entry.endedAt!! - entry.startedAt) / 60_000L).toInt()
             TimeDialog(
                 stringResource(R.string.time_check_title, name.ifBlank { stringResource(R.string.project_untitled) }, formatDuration(minutes * 60_000L)),
-                stringResource(R.string.action_save),
-                initialMinutes = minutes,
+                initialMinutes = minutes, focusDuration = false,
                 initialDate = Instant.ofEpochMilli(entry.startedAt).atZone(ZoneId.systemDefault()).toLocalDate(),
                 onSave = { date, m -> container.appScope.launch { container.projects.editTime(entry.id, date, m) }; shell.longStop.value = null },
                 onDismiss = { shell.longStop.value = null },

@@ -131,6 +131,9 @@ screens, fields and tabs).
     were hidden):** one full-screen form "Values" with all fields of the machine's type, empty ones too; a tap on the
     values opens it. Back saves, like in a text dialog; ✕ discards. A machine's and a setting's name (✎ in the top bar)
     and notes are edited alone like on every page (2026-12-03; before, "Edit machine" and "Edit setting" held them too).
+  - **Dates in a form (2026-12-03; before, an outlined button with or without a label):** a date looks like a
+    field: its label above ("Date", "Bought on" …), the date in an outlined box with a calendar icon; a tap opens
+    the date picker. On a page a date is a value row like any other (label with ✎, a tap opens the picker).
   - Nothing asks "Discard changes?": a tap outside a dialog does nothing and Cancel discards. Back in a text dialog
     that edits existing text saves, like back in a form (2026-11-29, long notes got lost); back in a "New …" dialog
     discards, so nothing is created by accident. In a form ✕ discards and back saves. While a text dialog or form
@@ -213,7 +216,8 @@ Above the sections, the cover photo (§3.5) fills the width at 4:3 (cropped) onc
    their own: the names in use on any project are the tags, so an unused one disappears.
 8. Notes (shown as text; "Add notes" or ✎ opens a text dialog).
 9. Started / finished dates; a tap opens the date picker (2026-11-29, e.g. for a project entered afterwards). It
-   offers no day after today, no start after the finish and no finish before the start.
+   offers no day after today, no start after the finish and no finish before the start. They are value rows like
+   the others ("Started", "Finished", side by side; 2026-12-03, before small grey text that didn't look tappable).
 
 Sections 4–8 show only once filled (2026-11-25): empty ones fold into one row of chips below them (pattern,
 size (only without patterns), fabric, person, machine setting, tag, notes), so a new project shows little more than status and photos. The row
@@ -236,6 +240,9 @@ was moved after it in the meantime (then today).
   Starting the timer moves a Planned project to In progress. Deleting a project stops its timer first, so
   Undo never brings back a second running timer.
 - "+" adds time by hand: duration (`45`, `1:30`, `1.5h`, `1,5 h`, `20 min`) and a day (stored as starting at noon).
+  The time dialog follows the rules of §2 (2026-12-03; before, back discarded a correction and the button said
+  "Add"): the day is a date field labelled "Date", the button says Save, Done on the duration saves; back in "Add
+  time" discards like a "New …" dialog, back in a correction saves.
 - Total = all entries, the running one counted up to now. "Show entries" lists them (day, duration) for deletion;
   the running entry has no remove button (stop the timer first), for the same Undo reason.
 - **Correcting (2026-11-26):** tapping a finished entry opens the same dialog as "+", pre-filled (`h:mm`, its day);

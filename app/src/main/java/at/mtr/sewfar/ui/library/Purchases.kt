@@ -27,7 +27,6 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -48,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import at.mtr.sewfar.AppContainer
 import at.mtr.sewfar.R
 import at.mtr.sewfar.data.db.ProjectRef
+import at.mtr.sewfar.ui.common.DateField
 import at.mtr.sewfar.ui.common.EditableChoice
 import at.mtr.sewfar.ui.common.EditableText
 import at.mtr.sewfar.ui.common.AddDetails
@@ -194,10 +194,7 @@ fun NewPurchaseDialog(
         )
         PriceField(price, { price = it }, currency)
         ChipChoice(stringResource(R.string.purchase_category), PurchaseCategory.entries, category, { it.label }, "category") { category = it }
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            SectionLabel(stringResource(R.string.purchase_date))
-            OutlinedButton(onClick = { pickingDate = true }) { Text(date.format()) }
-        }
+        DateField(stringResource(R.string.purchase_date), date, "boughtDate") { pickingDate = true }
         val adds = mutableListOf<@Composable () -> Unit>()
         TextDetail(shopLabel, shop, "shop", adds) { editing = "shop" }
         TextDetail(notesLabel, notes, "notes", adds) { editing = "notes" }

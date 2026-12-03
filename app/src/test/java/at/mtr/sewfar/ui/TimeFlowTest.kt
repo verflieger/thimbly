@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui
 
+import androidx.test.espresso.Espresso
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -33,7 +34,7 @@ class TimeFlowTest {
     private fun setDuration(text: String) {
         compose.onNodeWithTag("duration").performTextClearance()
         compose.onNodeWithTag("duration").performTextInput(text)
-        compose.onNodeWithTag("timeSave").performClick()
+        compose.onNodeWithTag("dialogSave").performClick()
     }
 
     @Test
@@ -61,13 +62,20 @@ class TimeFlowTest {
         compose.onNodeWithTag("duration").assertTextContains("1:30")
         setDuration("45")
         waitFor("45 min")
+        // SPEC 3.3: back saves a correction, like every edit dialog (SPEC 2).
+        compose.onNodeWithTag("timeEntry-${entry.id}").performScrollTo().performClick()
+        compose.onNodeWithTag("duration").performTextClearance()
+        compose.onNodeWithTag("duration").performTextInput("40")
+        compose.waitForIdle()
+        Espresso.pressBack()
+        waitFor("40 min")
 
         // A timer stopped after a long run (here: reported directly) asks on whatever screen is open.
         runBlocking { projects.longStops.send(projects.observeTime(projectId).first().single()) }
-        waitFor("Shirt – really 45 min?")
+        waitFor("Shirt – really 40 min?")
         // Rotating the phone (activity recreated) keeps the question.
         compose.activityRule.scenario.recreate()
-        waitFor("Shirt – really 45 min?")
+        waitFor("Shirt – really 40 min?")
         setDuration("0:30")
         waitFor("30 min")
     }
