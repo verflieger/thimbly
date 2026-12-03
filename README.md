@@ -8,6 +8,13 @@ pattern, it is all on one page.
 It is a private, fully offline Android app in English and German, following the phone's language or Android's
 per-app language setting. The full specification is in [SPEC.md](SPEC.md), later plans in [ROADMAP.md](ROADMAP.md).
 
+<p>
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="200" alt="Project list">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="200" alt="Project page">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/3.png" width="200" alt="Machine setting">
+  <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/4.png" width="200" alt="Person with measurements">
+</p>
+
 ## Features
 
 - **One page per project:** status (planned, in progress, done), a timer and added or corrected time, photos,
