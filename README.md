@@ -1,18 +1,12 @@
 # Thimbly
 
-**Thimbly records how you sewed a project.** It keeps the data that you need to sew a project again:
+**Your sewing notebook for the phone.** Thimbly keeps a record of each project: the machine settings that worked,
+the pattern and size, the fabric, the time it took, and the measurements of the person you sewed it for. When you
+sew the pattern again, everything is on one page.
 
-- the machine settings that you used (stitch, tensions, differential feed …)
-- the pattern and the size
-- the fabric
-- the time that the project took
-- the measurements of the person, at the time of the project
-
-When you sew the same pattern again, all of this data is on one page.
-
-Thimbly is a private Android app. It works fully offline. The app is in English and German. It uses the language
-of the phone or the per-app language setting of Android. [SPEC.md](SPEC.md) gives the full specification.
-[ROADMAP.md](ROADMAP.md) gives the plans for later versions.
+Thimbly is a private Android app that works fully offline, in English and German. It follows the phone's language
+or Android's per-app language setting. The full specification is in [SPEC.md](SPEC.md), plans for later versions
+are in [ROADMAP.md](ROADMAP.md).
 
 <p>
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="200" alt="Project list">
@@ -23,35 +17,30 @@ of the phone or the per-app language setting of Android. [SPEC.md](SPEC.md) give
 
 ## Features
 
-- **One page for each project:** The page shows the status (planned, in progress, done), a timer and time that
-  you add or correct. It shows photos, patterns with size and fabric, and the person with their measurements at
-  that time. It also shows machine settings, labels and notes.
-- **Machine settings that you can use again:** Each setting has a name and belongs to one machine. It has the
-  fields of the machine type (sewing machine, overlocker, coverstitch, embroidery). The setting shows all projects
-  that used it.
-- **Fast start:** "New project" opens the new project immediately. To add a pattern, a person, a machine or a
-  setting, type its name on the project page.
-- **Sewing room:** To open it, tap the dress-form icon in the top bar of the project list. It contains:
-  - patterns in groups by type, with their photos and the photos of all projects sewn from them
-  - people with dated measurements
-  - machines with their settings
-  - an expenses log (fabric, notions, tools …) with a total for each year
-
-  Each pattern, person and machine shows the projects that used it.
-- **Search:** Thimbly finds text in names, people, patterns, labels, size, fabric and notes.
-- **Backup:** You can export and import a zip file. Thimbly can also make a backup each week to a folder that you
-  select. Each update keeps your data and can read all older backups.
+- **One page for each project:** status (planned, in progress, done), a timer, time you add or correct later,
+  photos, patterns with size and fabric, who it is for with their measurements at that time, machine settings,
+  labels and notes.
+- **Find your settings again:** found the right tension for that slippery jersey? Save it as a setting and link it
+  to the project. Each setting has the fields of its machine: sewing machine, overlocker, coverstitch or
+  embroidery machine.
+- **Quick to start:** "New project" opens the project at once. Add a pattern, a person or a machine on the project
+  page by typing its name.
+- **Your sewing room** (dress-form icon on the project list): all your patterns, with photos of everything you
+  sewed from them. The people you sew for, with their measurements over time. Your machines and their settings.
+  And an expenses log that shows what the hobby costs each year.
+- **Search** in names, people, patterns, labels, size, fabric and notes.
+- **Backup:** save or share a backup at any time, or let Thimbly make one each week in a folder you choose.
+  Updates keep your data and read all older backups.
 
 ## Privacy
 
-The app has no network access. The manifest does not contain the `INTERNET` permission. A build check fails if
-the permission is in the manifest. The app has no analytics, no crash reports, no account and no Android cloud
-backup. The camera and the gallery work without a permission. All data stays on the device until you export a
-backup.
+Thimbly has no network access. The `INTERNET` permission is not in the manifest, and a build check fails if it
+gets in. There are no analytics, no crash reports, no account and no Android cloud backup. The camera and the
+gallery work without any permission. Your data stays on your phone until you export it yourself.
 
 ## Building
 
-You need the Android SDK (compileSdk 37) and JDK 17 or later, for example the JBR in Android Studio.
+You need the Android SDK (compileSdk 37) and JDK 17 or later, for example the JBR that comes with Android Studio.
 
 ```sh
 ./gradlew assembleDebug        # debug APK
@@ -63,4 +52,4 @@ The store texts and screenshots in English and German are in `fastlane/metadata/
 
 ## Licence
 
-GNU General Public License v3.0. See [LICENSE](LICENSE).
+GNU General Public License v3.0, see [LICENSE](LICENSE).
