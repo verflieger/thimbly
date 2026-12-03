@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui
 
+import at.mtr.sewfar.data.NewFabric
 import androidx.compose.ui.test.getBoundsInRoot
 import kotlinx.coroutines.runBlocking
 import androidx.compose.ui.test.hasTestTag
@@ -45,8 +46,8 @@ class NavigationTest {
         runBlocking {
             c.settings.setCurrency("EUR")
             c.patterns.create("Raglan")
-            c.fabrics.create("Jersey blue", amountCm = 250)
-            c.fabrics.create("Ribbing")
+            c.fabrics.create(NewFabric("Jersey blue", amountCm = 250))
+            c.fabrics.create(NewFabric("Ribbing"))
             val juki = c.machines.create("Juki", MachineType.COVERSTITCH)
             c.machines.create("Bernina", MachineType.SEWING_MACHINE)
             c.machines.createSetup(juki, "Hem")
@@ -75,7 +76,7 @@ class NavigationTest {
         compose.waitFor("No projects yet.")
         val c = (compose.activity.application as SewFarApp).container
         runBlocking {
-            val fabric = c.fabrics.create("Linen", amountCm = 150)
+            val fabric = c.fabrics.create(NewFabric("Linen", amountCm = 150))
             c.fabrics.setBought(fabric, "Linen expense", 990, "", c.time.today())
             c.projects.addFabric(c.projects.create("Shirt"), fabric)
             c.projects.addFabric(c.projects.create("Dress"), fabric)

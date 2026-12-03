@@ -37,25 +37,17 @@ class FabricRepository(private val db: SewFarDatabase, private val deleter: Soft
 
     /** The name is optional (SPEC 4.4): without one, the fabric is shown by type · colour · print. */
     suspend fun create(f: NewFabric): String = db.withTransaction {
-        create(f.name, f.type, f.amountCm, f.widthCm, f.colour, f.print, f.composition, f.weightGsm, f.location, f.notes).also { id ->
-            f.priceCents?.let { setBought(id, f.expenseName, it, f.shop, f.boughtOn ?: time.today()) }
-        }
-    }
-
-    suspend fun create(
-        name: String = "", type: FabricType? = null, amountCm: Int? = null, widthCm: Int? = null, colour: String = "", print: String = "",
-        composition: String = "", weightGsm: Int? = null, location: String = "", notes: String = "",
-    ): String {
         val id = Ids.random()
         val now = time.nowMillis()
         dao.insert(
             FabricEntity(
-                id, name.trim(), type = type, colour = colour, print = print, amountCm = amountCm, widthCm = widthCm,
-                composition = composition.trim(), weightGsm = weightGsm, location = location.trim(), notes = notes.trim(),
+                id, f.name.trim(), type = f.type, colour = f.colour, print = f.print, amountCm = f.amountCm, widthCm = f.widthCm,
+                composition = f.composition.trim(), weightGsm = f.weightGsm, location = f.location.trim(), notes = f.notes.trim(),
                 createdAt = now, updatedAt = now,
             ),
         )
-        return id
+        f.priceCents?.let { setBought(id, f.expenseName, it, f.shop, f.boughtOn ?: time.today()) }
+        id
     }
 
     suspend fun edit(id: String, change: (FabricEntity) -> FabricEntity) = db.withTransaction {

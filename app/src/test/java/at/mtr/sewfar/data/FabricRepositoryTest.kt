@@ -1,5 +1,6 @@
 package at.mtr.sewfar.data
 
+import at.mtr.sewfar.data.NewFabric
 import at.mtr.sewfar.domain.ProjectStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -38,7 +39,7 @@ class FabricRepositoryTest {
 
     @Test
     fun remainingCountsOnlyDoneProjects() = runTest {
-        val jersey = t.fabrics.create("Jersey", amountCm = 300)
+        val jersey = t.fabrics.create(NewFabric("Jersey", amountCm = 300))
         assertEquals(300, fabric(jersey).remainingCm)
         linkUsing(jersey, 120, ProjectStatus.DONE)
         linkUsing(jersey, 100, ProjectStatus.IN_PROGRESS) // not counted yet
@@ -53,11 +54,11 @@ class FabricRepositoryTest {
 
     @Test
     fun usedUpAtZeroAndNeverWithoutAmount() = runTest {
-        val rest = t.fabrics.create("Rest", amountCm = 100)
+        val rest = t.fabrics.create(NewFabric("Rest", amountCm = 100))
         linkUsing(rest, 120, ProjectStatus.DONE)
         assertEquals(-20, fabric(rest).remainingCm)
         assertTrue(fabric(rest).usedUp)
-        val unknown = t.fabrics.create("Unknown")
+        val unknown = t.fabrics.create(NewFabric("Unknown"))
         linkUsing(unknown, 500, ProjectStatus.DONE)
         assertNull(fabric(unknown).remainingCm)
         assertFalse(fabric(unknown).usedUp)
@@ -65,7 +66,7 @@ class FabricRepositoryTest {
 
     @Test
     fun deletingAFabricTakesItsLinksAndUndoBringsThemBack() = runTest {
-        val jersey = t.fabrics.create("Jersey", amountCm = 300)
+        val jersey = t.fabrics.create(NewFabric("Jersey", amountCm = 300))
         val project = linkUsing(jersey, 120, ProjectStatus.DONE)
         val token = t.fabrics.delete(jersey)!!
         assertTrue(t.projects.observeFabrics(project).first().isEmpty())
@@ -75,7 +76,7 @@ class FabricRepositoryTest {
 
     @Test
     fun relinkingWithinTheUndoWindowRevivesTheAmountUsed() = runTest {
-        val jersey = t.fabrics.create("Jersey")
+        val jersey = t.fabrics.create(NewFabric("Jersey"))
         val project = linkUsing(jersey, 80, ProjectStatus.PLANNED)
         t.projects.removeFabric(t.projects.observeFabrics(project).first().single().linkId)
         t.projects.addFabric(project, jersey)
@@ -85,7 +86,7 @@ class FabricRepositoryTest {
     /** SPEC 6: after the Undo window a deleted fabric goes for good with its links and photos, each logged. */
     @Test
     fun purgeRemovesADeletedFabricWithItsLinksAndPhotos() = runTest {
-        val jersey = t.fabrics.create("Jersey")
+        val jersey = t.fabrics.create(NewFabric("Jersey"))
         val project = linkUsing(jersey, 50, ProjectStatus.DONE)
         val photo = t.photos.add(PhotoOwner.FABRIC, jersey) { TestDb.jpeg(20, 20).inputStream() }
         t.fabrics.delete(jersey)
@@ -102,7 +103,7 @@ class FabricRepositoryTest {
     @Test
     fun purgingAnExpenseDetachesItsFabric() = runTest {
         val purchase = t.purchases.create("Jersey 2 m", PurchaseCategory.FABRIC, 1850, LocalDate.of(2026, 12, 2))
-        val jersey = t.fabrics.create("Jersey")
+        val jersey = t.fabrics.create(NewFabric("Jersey"))
         t.fabrics.edit(jersey) { it.copy(purchaseId = purchase) }
         t.purchases.delete(purchase)
         t.time.advance(120_000)
@@ -121,7 +122,7 @@ class FabricRepositoryTest {
     /** SPEC 4.4: the first price creates the fabric's expense, later ones change it; removing it is a deletion with Undo. */
     @Test
     fun aPriceLivesOnTheFabricsExpense() = runTest {
-        val jersey = t.fabrics.create("Jersey")
+        val jersey = t.fabrics.create(NewFabric("Jersey"))
         t.fabrics.setBought(jersey, "Jersey", 1850, " Stoffkiste ", LocalDate.of(2026, 12, 1))
         val id = fabric(jersey).fabric.purchaseId!!
         val first = t.purchases.observe(id).first()!!
@@ -144,7 +145,7 @@ class FabricRepositoryTest {
     /** SPEC 4.4: a new price within the Undo window of "Remove price" revives the expense; Undo then adds no second one. */
     @Test
     fun aNewPriceAfterRemovingRevivesTheExpense() = runTest {
-        val jersey = t.fabrics.create("Jersey")
+        val jersey = t.fabrics.create(NewFabric("Jersey"))
         t.fabrics.setBought(jersey, "Jersey", 1850, "", LocalDate.of(2026, 12, 1))
         val id = fabric(jersey).fabric.purchaseId!!
         val token = t.purchases.delete(id)!!

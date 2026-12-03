@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui
 
+import at.mtr.sewfar.data.NewFabric
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertCountEquals
@@ -84,7 +85,7 @@ class FabricFlowTest {
     /** SPEC 4.3, 4.4: price, where bought and date on the fabric's expense; the expense links back; "Remove price" with Undo. */
     @Test
     fun aPriceIsTheFabricsExpenseAndCanBeRemoved() {
-        runBlocking { c.fabrics.create("Jersey", amountCm = 200) }
+        runBlocking { c.fabrics.create(NewFabric("Jersey", amountCm = 200)) }
         compose.onNodeWithTag("library").performClick()
         compose.openRoomList("FABRICS")
         waitFor("Jersey")
@@ -115,7 +116,7 @@ class FabricFlowTest {
     @Test
     fun aFabricsExpenseOpensTheFabric() {
         runBlocking {
-            val id = c.fabrics.create("Linen", amountCm = 150)
+            val id = c.fabrics.create(NewFabric("Linen", amountCm = 150))
             c.fabrics.setBought(id, "Linen", 990, "Market", c.time.today())
         }
         compose.onNodeWithTag("library").performClick()
@@ -131,13 +132,13 @@ class FabricFlowTest {
     @Test
     fun theStashListsNewestFirstWithUsedUpFabricsFolded() {
         runBlocking {
-            val rest = c.fabrics.create("Old rest", amountCm = 100)
+            val rest = c.fabrics.create(NewFabric("Old rest", amountCm = 100))
             c.fabrics.edit(rest) { it.copy(type = FabricType.JERSEY) }
             val project = c.projects.create("Shirt")
             c.projects.addFabric(project, rest)
             c.projects.setFabricUsed(c.projects.observeFabrics(project).first().single().linkId, 100)
             c.projects.setStatus(project, ProjectStatus.DONE)
-            c.fabrics.edit(c.fabrics.create("Blue linen")) { it.copy(type = FabricType.LINEN) }
+            c.fabrics.edit(c.fabrics.create(NewFabric("Blue linen"))) { it.copy(type = FabricType.LINEN) }
         }
         compose.onNodeWithTag("library").performClick()
         compose.openRoomList("FABRICS")
@@ -172,8 +173,8 @@ class FabricFlowTest {
     @Test
     fun unnamedFabricsShowTheirLabelAndFilterByColour() {
         runBlocking {
-            c.fabrics.edit(c.fabrics.create(type = FabricType.JERSEY)) { it.copy(colour = FabricColour.BLUE.name, print = FabricPattern.STRIPES.name) }
-            c.fabrics.edit(c.fabrics.create(type = FabricType.LINEN)) { it.copy(colour = FabricColour.RED.name, print = FabricPattern.PLAIN.name) }
+            c.fabrics.edit(c.fabrics.create(NewFabric(type = FabricType.JERSEY))) { it.copy(colour = FabricColour.BLUE.name, print = FabricPattern.STRIPES.name) }
+            c.fabrics.edit(c.fabrics.create(NewFabric(type = FabricType.LINEN))) { it.copy(colour = FabricColour.RED.name, print = FabricPattern.PLAIN.name) }
         }
         compose.onNodeWithTag("library").performClick()
         compose.openRoomList("FABRICS")
@@ -190,7 +191,7 @@ class FabricFlowTest {
     /** SPEC 4.4: on the page, type from its menu, colour from the swatches and pattern build the label; colour can be removed. */
     @Test
     fun typeColourAndPatternOnThePageMakeTheLabel() {
-        runBlocking { c.fabrics.create(amountCm = 200) }
+        runBlocking { c.fabrics.create(NewFabric(amountCm = 200)) }
         compose.onNodeWithTag("library").performClick()
         compose.openRoomList("FABRICS")
         waitFor("2 m left")
