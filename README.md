@@ -1,7 +1,6 @@
 # Thimbly
 
-**Thimbly records how you sewed a project.** Other sewing apps list what you own. Thimbly keeps the data that
-you need to sew a project again:
+**Thimbly records how you sewed a project.** It keeps the data that you need to sew a project again:
 
 - the machine settings that you used (stitch, tensions, differential feed …)
 - the pattern and the size
