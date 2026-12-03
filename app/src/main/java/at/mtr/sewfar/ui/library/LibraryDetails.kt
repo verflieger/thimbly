@@ -51,6 +51,9 @@ import at.mtr.sewfar.ui.common.ChipChoice
 import at.mtr.sewfar.ui.common.FormDialog
 import at.mtr.sewfar.ui.common.AddDetails
 import at.mtr.sewfar.ui.common.TextDetail
+import at.mtr.sewfar.ui.common.AddChip
+import at.mtr.sewfar.ui.common.EditableRow
+import at.mtr.sewfar.ui.common.MeasurementInputs
 import at.mtr.sewfar.ui.photos.ImageSource
 import at.mtr.sewfar.ui.photos.StagedPhotoField
 import at.mtr.sewfar.data.NewPattern
@@ -336,6 +339,56 @@ private fun openLink(context: Context, url: String): Boolean =
 
 // ---- Person (SPEC 4.2) ----
 
+/**
+ * "New person" (SPEC 2, 4.2): name (required), then measurements and notes in "Add details" like on the page; their
+ * dialogs take the form's place while open. [onSave] gets the valid measurements in cm by key.
+ */
+@Composable
+fun NewPersonDialog(
+    initialName: String = "", onSave: (name: String, notes: String, measurementsCm: Map<String, Double>) -> Unit, onDismiss: () -> Unit,
+) {
+    var name by rememberSaveable { mutableStateOf(initialName) }
+    var notes by rememberSaveable { mutableStateOf("") }
+    var measured by rememberSaveable { mutableStateOf(mapOf<String, String>()) } // text by key
+    var editing by rememberSaveable { mutableStateOf<String?>(null) } // "measurements" or "notes"
+    // Only once: coming back from a field's dialog must not jump to the name and open the keyboard again.
+    var focusName by rememberSaveable { mutableStateOf(initialName.isBlank()) }
+    val notesLabel = stringResource(R.string.person_notes)
+    when (editing) {
+        "measurements" -> return MeasurementsDialog(measured, onSave = { measured = it; editing = null }, onDismiss = { editing = null })
+        "notes" -> return TextDialog(
+            notesLabel, notesLabel, initial = notes, singleLine = false, required = false,
+            onSave = { notes = it; editing = null }, onDismiss = { editing = null },
+        )
+    }
+    val valuesCm = measured.mapNotNull { (key, text) -> parseCm(text)?.let { key to it } }.toMap()
+    FormDialog(
+        stringResource(R.string.person_new), canSave = name.isNotBlank(),
+        onSave = { onSave(name.trim(), notes, valuesCm) }, onDismiss = onDismiss, fullScreen = true,
+    ) {
+        LabeledTextField(name, { name = it }, stringResource(R.string.person_name), fieldModifier = Modifier.testTag("dialogText"), autoFocus = focusName)
+        LaunchedEffect(Unit) { focusName = false }
+        val adds = mutableListOf<@Composable () -> Unit>()
+        val measurementsLabel = stringResource(R.string.measurements)
+        if (valuesCm.isNotEmpty()) EditableRow(measurementsLabel, "measurements", { editing = "measurements" }) { MeasurementsView(null, valuesCm) }
+        else adds += { AddChip(measurementsLabel, "add-measurements") { editing = "measurements" } }
+        TextDetail(notesLabel, notes, "notes", adds) { editing = "notes" }
+        AddDetails(adds)
+    }
+}
+
+/** The measuring form of "New person" (SPEC 4.2), the same fields as on the page; Save waits for valid numbers. */
+@Composable
+private fun MeasurementsDialog(initial: Map<String, String>, onSave: (Map<String, String>) -> Unit, onDismiss: () -> Unit) {
+    var texts by rememberSaveable { mutableStateOf(initial) }
+    FormDialog(
+        stringResource(R.string.measurements), canSave = texts.values.all { it.isBlank() || parseCm(it) != null },
+        onSave = { onSave(texts) }, onDismiss = onDismiss, backSaves = true, changed = texts != initial, fullScreen = true,
+    ) {
+        MeasurementInputs({ texts[it].orEmpty() }) { key, text -> texts = texts + (key to text) }
+    }
+}
+
 /** A person with their newest measurements (SPEC 4.2). */
 data class PersonDetail(val person: PersonEntity, val measurements: Measurements?)
 
@@ -368,28 +421,14 @@ fun PersonScreen(viewModel: PersonViewModel, onBack: () -> Unit, onOpenProject: 
         valid = { d -> d.values.all { it.isBlank() || parseCm(it) != null } },
         edit = { _, d, set ->
             SectionLabel(stringResource(R.string.measurements))
-            // Two per row like machine settings: all values are short numbers.
-            MeasurementFields.chunked(2).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { key ->
-                        val text = d.getValue("$MeasurePrefix$key")
-                        LabeledTextField(
-                            text, { set("$MeasurePrefix$key", it) }, stringResource(measurementLabel(key)), Modifier.weight(1f),
-                            fieldModifier = Modifier.testTag("measure-$key"), suffix = stringResource(R.string.unit_cm),
-                            isError = text.isNotBlank() && parseCm(text) == null,
-                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                        )
-                    }
-                    if (row.size == 1) Spacer(Modifier.weight(1f))
-                }
-            }
+            MeasurementInputs({ d.getValue("$MeasurePrefix$it") }) { key, text -> set("$MeasurePrefix$key", text) }
         },
     ) { detail, openForm ->
         val m = detail.measurements
         Column {
             EditHeader(stringResource(R.string.measurements), "measurements", openForm)
             if (m != null && m.valuesCm.isNotEmpty()) {
-                MeasurementsView(stringResource(R.string.measured_on, m.measuredOn.format()), m, Modifier.clickable(onClick = openForm))
+                MeasurementsView(stringResource(R.string.measured_on, m.measuredOn.format()), m.valuesCm, Modifier.clickable(onClick = openForm))
             } else {
                 Text(
                     stringResource(R.string.not_measured), style = MaterialTheme.typography.bodyLarge,

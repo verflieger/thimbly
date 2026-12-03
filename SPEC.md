@@ -55,8 +55,9 @@ screens, fields and tabs).
   home. Patterns, machines, settings and people can also be created right from a project, so for them the Sewing room
   is only needed to edit or delete them; expenses live only in the Sewing room.
 - **Creating (one rule since 2026-11-28):** "+" (and "Create “…”" in a picker) opens one "New …" dialog with the
-  record's most important fields (several fields: full screen, §2 Editing); only some of them are required, and Save waits for those. Today: projects and
-  people: the name (required); pattern: photo, name (required), type (optional chips) and designer, then link and notes under "Add details" (2026-12-02); machine: name and type (both
+  record's most important fields (several fields: full screen, §2 Editing); only some of them are required, and Save waits for those. Today: projects: the
+  name (required); people: the name (required), then measurements and notes under "Add details" (2026-12-03; before
+  only the name, so measurements needed a second step on the page); pattern: photo, name (required), type (optional chips) and designer, then link and notes under "Add details" (2026-12-02); machine: name and type (both
   required, the type never changes), notes under "Add details" (not in a machine created inside "New setting", which
   gets its notes on its page); setting: name and machine (required) and the values of the machine's type
   (optional; 2026-11-29, §5.2), notes under "Add details"; purchase: name, price, category and date (all required,
@@ -107,11 +108,11 @@ screens, fields and tabs).
     dialog with the cursor in its first field and the keyboard open (numbers get the number keyboard), Save and
     Cancel; back saves (a "New …" form discards, see below), and the keyboard's Done key on the last field saves too. A dialog for one value (or a pair
     such as amount and width, size and adjustments) is a small dialog; **creating or editing a record's several
-    fields** ("New pattern", "New fabric", "New machine", "New setting", "New expense", "Edit machine", "Edit
+    fields** ("New pattern", "New person" (2026-12-03), "New fabric", "New machine", "New setting", "New expense", "Edit machine", "Edit
     setting") opens **full screen**, like a long text: ✕ (discards) and the title on the left, Save on the right of
     the top bar, so Save is never behind the keyboard; the fields scroll. A form that starts with taps ("New fabric")
     focuses nothing, so the keyboard only opens when a field is tapped. **(2026-12-02)** A "New …" form focuses its
-    first typed field only when that one is required (the name of a pattern, machine, setting or expense; not when it
+    first typed field only when that one is required (the name of a pattern, person, machine, setting or expense; not when it
     was filled in from a picker); a photo tile above it doesn't count. It shows the same field rows and widgets as
     the record's page, a photo tile on top when the record has photos; fields it doesn't show as inputs are in an
     "Add details" row as on the page: a chip opens the field's own dialog in place of the form, and once filled the
@@ -142,7 +143,7 @@ screens, fields and tabs).
     keep their size when focused. A pre-filled field opens with the cursor at the end (2026-12-01). Search fields have only a placeholder.
 - Pickers (pattern, person, machine setting, machine, tag) have a search field and a "Create “…”" row that creates the
   item from the typed name, or opens its "New …" dialog (§2) with the name filled in when it has more fields (pattern,
-  machine, machine setting). A tap picks and closes; the tag picker picks several (checkboxes, Done).
+  person since 2026-12-03, machine, machine setting). A tap picks and closes; the tag picker picks several (checkboxes, Done).
 - Back: the system back gesture or the arrow in the top bar.
   Links between pages keep the way back short (2026-12-02; costs → fabric → project needed five backs to get home):
   opening a project from anywhere leaves only home below it, so one back returns to the project list; opening any
@@ -315,7 +316,9 @@ in cm, numbers only (comma or dot), the field shows "cm". The page shows the fil
 "Measured on <date>", or "Not measured yet". They are edited in a form (✎ next to them, Save is disabled while a value
 is not a number between 1 and 300). Saving changed values stores today's measuring: a measuring from today is
 corrected, otherwise a new one is added and older ones stay hidden, so finished projects keep showing what they were
-sewn with. Unchanged values store nothing.
+sewn with. Unchanged values store nothing. In "New person" (§2, 2026-12-03) "+ Measurements" opens the same form in
+place of it (Save there keeps the values in "New person"); once filled they show as on the page under "Measurements",
+a tap edits them, and Save in "New person" stores them as today's measuring with the person.
 
 ### 4.3 Expenses
 

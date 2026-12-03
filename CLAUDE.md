@@ -79,7 +79,7 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
   `container.appScope` so edits saved while leaving a screen survive.
   Text inputs use `LabeledTextField`/`FormField` (label fixed above the field; tests find fields by tag, not label).
   Snackbars (incl. Undo) go through `LocalMessages`. Pickers are `EntityPicker` (search + "Create …" from the typed
-  name; for a pattern or machine it opens the "New …" dialog with the name filled in); show only one dialog at a time. After a suspend call, navigate inside `withContext(Dispatchers.Main)`.
+  name; for a pattern, person or machine it opens the "New …" dialog with the name filled in); show only one dialog at a time. After a suspend call, navigate inside `withContext(Dispatchers.Main)`.
 - Tests use `TestDb` (in-memory Room + `FakeTime`) under Robolectric. UI flow tests keep Robolectric's default screen
   (a larger `w…dp-h…dp` qualifier made dialogs with text fields never go idle) and reach off-screen controls with
   `performScrollTo()`.

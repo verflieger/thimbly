@@ -92,6 +92,7 @@ import at.mtr.sewfar.ui.common.format
 import at.mtr.sewfar.ui.common.label
 import at.mtr.sewfar.ui.library.NewMachineDialog
 import at.mtr.sewfar.ui.library.NewPatternDialog
+import at.mtr.sewfar.ui.library.NewPersonDialog
 import at.mtr.sewfar.ui.library.SetupDialog
 import at.mtr.sewfar.ui.library.SetupDraft
 import at.mtr.sewfar.ui.photos.CoverThumbnail
@@ -121,6 +122,8 @@ private sealed interface Picking {
     data class SetupNewMachine(val draft: SetupDraft) : Picking
     /** "New pattern" dialog with the typed [name] filled in (SPEC 4.1). */
     data class NewPattern(val name: String) : Picking
+    /** "New person" dialog with the typed [name] filled in (SPEC 4.2). */
+    data class NewPerson(val name: String) : Picking
     /** Size and adjustments of the linked pattern [linkId] (SPEC 3.2). */
     data class PatternDetails(val linkId: String) : Picking
     data object Rename : Picking
@@ -254,7 +257,7 @@ fun ProjectDetailScreen(
                         }
                     }
                     if (measurementsOpen) {
-                        MeasurementsView(null, m, Modifier.fillMaxWidth().clickable { onOpenPerson(person.id) }.testTag("measurements"))
+                        MeasurementsView(null, m.valuesCm, Modifier.fillMaxWidth().clickable { onOpenPerson(person.id) }.testTag("measurements"))
                     }
                 }
             } else addChips += { AddChip(stringResource(R.string.project_add_person), "addPerson") { picking = Picking.Person } }
@@ -353,7 +356,7 @@ fun ProjectDetailScreen(
             title = stringResource(R.string.picker_choose_person),
             items = choices.persons.map { PickerItem(it.id, it.name) },
             onPick = { id -> viewModel.setPerson(id); picking = null },
-            onCreate = { name -> viewModel.createPerson(name); picking = null },
+            onCreate = { name -> picking = Picking.NewPerson(name) },
             onDismiss = { picking = null },
             emptyText = stringResource(R.string.picker_empty_person),
         )
@@ -391,6 +394,11 @@ fun ProjectDetailScreen(
         is Picking.NewPattern -> NewPatternDialog(
             initialName = p.name, stage = viewModel::stagePhoto,
             onSave = { pattern, photo -> viewModel.createPattern(pattern, photo); picking = null },
+            onDismiss = { picking = null },
+        )
+        is Picking.NewPerson -> NewPersonDialog(
+            initialName = p.name,
+            onSave = { name, notes, measurements -> viewModel.createPerson(name, notes, measurements); picking = null },
             onDismiss = { picking = null },
         )
         Picking.Rename -> TextDialog(

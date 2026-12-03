@@ -22,11 +22,13 @@ class PersonRepository(private val db: SewFarDatabase, private val deleter: Soft
     fun observe(id: String): Flow<PersonEntity?> = dao.observeOne(id)
     fun observeProjects(id: String): Flow<List<ProjectRef>> = dao.observeProjects(id)
 
-    suspend fun create(name: String = ""): String {
+    /** "New person" (SPEC 2, 4.2): [measurementsCm] (by key) become today's measuring. */
+    suspend fun create(name: String = "", notes: String = "", measurementsCm: Map<String, Double> = emptyMap()): String = db.withTransaction {
         val id = Ids.random()
         val now = time.nowMillis()
-        dao.insert(PersonEntity(id, name.trim(), createdAt = now, updatedAt = now))
-        return id
+        dao.insert(PersonEntity(id, name.trim(), notes = notes.trim(), createdAt = now, updatedAt = now))
+        if (measurementsCm.isNotEmpty()) saveMeasurements(id, measurementsCm)
+        id
     }
 
     suspend fun edit(id: String, change: (PersonEntity) -> PersonEntity) = db.withTransaction {

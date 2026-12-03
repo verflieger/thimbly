@@ -74,8 +74,9 @@ class ProjectPage(
         }
     }
 
-    suspend fun createPerson(id: String, name: String) = db.withTransaction {
-        val personId = persons.create(name)
+    /** "New person" from the project's picker (SPEC 4.2): creates and links them. */
+    suspend fun createPerson(id: String, name: String, notes: String = "", measurementsCm: Map<String, Double> = emptyMap()) = db.withTransaction {
+        val personId = persons.create(name, notes, measurementsCm)
         projects.edit(id) { it.copy(personId = personId) }
     }
 

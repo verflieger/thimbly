@@ -80,11 +80,15 @@ class ProjectPageTest {
     @Test
     fun createPersonAndPatternLinkWhatTheyCreate() = runTest {
         val project = t.projects.create("Skirt")
-        t.projectPage.createPerson(project, "Lena")
+        t.projectPage.createPerson(project, " Lena ", notes = " Loves purple ", measurementsCm = mapOf("waist" to 55.5))
         t.projectPage.createPattern(project, NewPattern("Circle skirt"))
 
         val s = state(project)
         assertEquals("Lena", s.person!!.name)
+        // SPEC 4.2: "New person" stores notes and today's measuring with the person.
+        assertEquals("Loves purple", s.person!!.notes)
+        assertEquals(mapOf("waist" to 55.5), s.measurements!!.valuesCm)
+        assertEquals(t.time.today(), s.measurements!!.measuredOn)
         assertEquals("Circle skirt", s.patterns.single().name)
     }
 

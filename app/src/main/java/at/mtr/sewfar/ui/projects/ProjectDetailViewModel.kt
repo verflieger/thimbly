@@ -79,7 +79,8 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
     fun setStartedOn(date: LocalDate) = write { projects.edit(id) { it.copy(startedOn = date) } }
     fun setFinishedOn(date: LocalDate) = write { projects.edit(id) { it.copy(finishedOn = date) } }
     fun setPerson(personId: String?) = write { projects.edit(id) { it.copy(personId = personId) } }
-    fun createPerson(personName: String) = write { container.projectPage.createPerson(id, personName) }
+    fun createPerson(personName: String, notes: String, measurementsCm: Map<String, Double>) =
+        write { container.projectPage.createPerson(id, personName, notes, measurementsCm) }
 
     fun addPattern(patternId: String) = write { projects.addPattern(id, patternId) }
     /** "New pattern" from the picker (SPEC 4.1): created with its photo and linked; the project stays open. */

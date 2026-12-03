@@ -132,7 +132,8 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
     /** A machine always gets its type picked (SPEC 5.1), so it has no default here. */
     suspend fun createMachine(name: String, type: MachineType, notes: String): String = container.runInApp { container.machines.create(name, type, notes) }
 
-    suspend fun createPerson(name: String): String = container.runInApp { container.persons.create(name) }
+    suspend fun createPerson(name: String, notes: String, measurementsCm: Map<String, Double>): String =
+        container.runInApp { container.persons.create(name, notes, measurementsCm) }
 }
 
 /** One Sewing room list: patterns, people, machines (with their settings) or expenses (SPEC 2, 4, 5). */
@@ -253,11 +254,10 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
         }
     }
     if (creatingPerson) {
-        TextDialog(
-            stringResource(R.string.person_new), stringResource(R.string.person_name), backSaves = false,
-            onSave = { name ->
+        NewPersonDialog(
+            onSave = { name, notes, measurements ->
                 creatingPerson = false
-                scope.launch { val id = viewModel.createPerson(name); withContext(Dispatchers.Main) { onOpen(LibraryTab.PEOPLE, id) } }
+                scope.launch { val id = viewModel.createPerson(name, notes, measurements); withContext(Dispatchers.Main) { onOpen(LibraryTab.PEOPLE, id) } }
             },
             onDismiss = { creatingPerson = false },
         )

@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui
 
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
@@ -362,24 +363,31 @@ class ProjectFlowTest {
         compose.onNodeWithTag("addPerson").performScrollTo().performClick()
         compose.onNodeWithTag("pickerSearch").performTextInput("Lena")
         compose.onNodeWithText("Create “Lena”").performClick()
+        // SPEC 4.2: "New person" opens with the name filled in and takes the measurements right away.
+        compose.onNodeWithTag("dialogText").assertTextContains("Lena")
+        compose.onNodeWithTag("add-measurements").performScrollTo().performClick()
+        compose.onNodeWithTag("measure-waist").performScrollTo().performTextInput("55,5")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("55.5 cm") // back in "New person"
+        compose.onNodeWithTag("dialogSave").performClick()
         // Linked once the add chip is gone (the title also contains "Lena").
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("addPerson").fetchSemanticsNodes().isEmpty() }
         // A plain tap on a short name opens the person, not the remove × next to it.
         compose.onNodeWithText("Lena", useUnmergedTree = true).performScrollTo().performClick()
-        waitFor("Not measured yet")
-
-        compose.onNodeWithTag("edit-measurements").performClick()
-        compose.onNodeWithTag("measure-waist").performScrollTo().performTextInput("55,5")
-        compose.waitForIdle() // on a phone there is always a frame between typing and back
-        back() // saves the form
         waitFor("Measured on")
         compose.onNodeWithText("55.5 cm").assertExists()
+
+        compose.onNodeWithTag("edit-measurements").performClick()
+        compose.onNodeWithTag("measure-waist").performScrollTo().performTextReplacement("56")
+        compose.waitForIdle() // on a phone there is always a frame between typing and back
+        back() // saves the form
+        waitFor("56 cm")
         back()
         waitFor("Measurements from")
         // Collapsed until the heading is tapped (SPEC 3.2).
-        compose.onNodeWithText("55.5 cm").assertDoesNotExist()
+        compose.onNodeWithText("56 cm").assertDoesNotExist()
         compose.onNodeWithTag("measurementsHeader").performScrollTo().performClick()
-        waitFor("55.5 cm")
+        waitFor("56 cm")
     }
 
     @Test
