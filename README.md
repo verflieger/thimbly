@@ -8,7 +8,7 @@ Thimbly is a private Android app that works fully offline, in English and German
 or Android's per-app language setting. The full specification is in [SPEC.md](SPEC.md), plans for later versions
 are in [ROADMAP.md](ROADMAP.md).
 
-<p>
+<p align="center">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/1.png" width="260" alt="Project list">
   <img src="fastlane/metadata/android/en-US/images/phoneScreenshots/2.png" width="260" alt="Project page">
   <br>
