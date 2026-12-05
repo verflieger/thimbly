@@ -193,10 +193,15 @@ Above the sections, the cover photo (§3.5) fills the width at 4:3 (cropped) onc
    yet pre-fills that pattern's size with it. The project's Size line is shown like notes: "Add size" or ✎ opens a
    text dialog.
    **Fabric** (2026-12-02), below the patterns: the fabrics linked from the stash (§4.4), one row each: "Name ·
-   Type", or the fabric's label without a name (§4.4), with × (removes, with Undo) and below it "Used 1.2 m" ("Add
-   amount used" while empty). A tap on the row opens a dialog titled with the fabric's label: "Used (m)" (numbers with
-   comma or dot, at most two decimals; empty = not known), the fabric's remaining amount as a hint ("3 m left"), and
-   "Open fabric" (saves, then opens the fabric), Cancel and Save; back saves. Linking asks for nothing. "+ Fabric"
+   Type", or the fabric's label without a name (§4.4), with × (removes, with Undo) and below it "1.2 m used · 1.8 m
+   left" (without "left" while the fabric has no amount; "Add amount" while empty; 2026-12-05, before "Used 1.2 m" /
+   "Add amount used", and what was left wasn't shown). A tap on the row opens a dialog titled with the fabric's
+   label: "Used (m)" (numbers with comma or dot, at most two decimals; empty = not known), below it a hint that
+   follows the typing (2026-12-05; before a fixed "3 m left" that for a project not yet Done left out its own
+   amount): "Leaves 1.8 m of 3 m", the fabric's amount minus what all its projects use with this field's value in
+   place of this project's saved one; above the amount "0.4 m more than you have" in the error colour (Save still
+   works, a stash record can be wrong); none while the fabric has no amount. Then "Open fabric" (saves, then opens
+   the fabric), Cancel and Save; back saves. Linking asks for nothing. "+ Fabric"
    below the rows picks or creates one (§2). Fabric that isn't in the stash goes into the notes: the separate free-text
    "Fabric" field was dropped (2026-12-02, redundant with the notes); its text is appended to the notes on start and
    when restoring a backup that still has it, like "What I learned" (§3.4).
@@ -411,9 +416,11 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   swatch), pattern, storage location, notes; empty ones fold into an "Add details" chip row, like the project page (§3.2). Then
   "Used in": the projects linking it, newest activity first, each with its cover thumbnail, status and amount used
   ("Done · 1.2 m").
-- **Remaining** = amount − the amounts used by the Done projects linking it (links without an amount count 0).
+- **Remaining** = amount − the amounts used by all projects linking it, whatever their status (links without an
+  amount count 0; 2026-12-05, before only Done projects counted, so an amount typed on a project in progress seemed
+  to change nothing). Entering an amount means it is cut or set aside; a planned project without one costs nothing.
   It is computed, never stored, so finishing a project opens no dialog (§3.4), Undo needs nothing extra and a later
-  sync has nothing to merge. Projects not yet Done don't count. A fabric is **used up** once its remaining amount is
+  sync has nothing to merge. A fabric is **used up** once its remaining amount is
   0 or less; without an amount it is never used up.
 - **List** (Sewing room → Fabrics): a two-column grid of tiles like the Done gallery (§3.1): the cover (square,
   cropped; without a photo just the fabric's colour, or a fabric icon on a plain background without one), below it the

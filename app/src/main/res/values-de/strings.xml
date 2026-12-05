@@ -308,8 +308,10 @@
     <string name="project_add_fabric">Stoff</string>
     <string name="fabric_untitled">Stoff</string>
     <string name="fabric_name_optional">Name (optional)</string>
-    <string name="fabric_link_used">Verbraucht %1$s</string>
-    <string name="fabric_link_add_used">Verbrauch hinzufügen</string>
+    <string name="fabric_link_used">%1$s verbraucht</string>
+    <string name="fabric_link_add_used">Menge hinzufügen</string>
+    <string name="fabric_link_leaves">Danach übrig: %1$s von %2$s</string>
+    <string name="fabric_link_over">%1$s mehr, als du hast</string>
     <string name="fabric_link_used_field">Verbraucht</string>
     <string name="fabric_link_open">Stoff öffnen</string>
     <string name="fabric_jersey">Jersey</string>

@@ -500,8 +500,8 @@ private fun PatternRows(patterns: List<LinkedPattern>, onEdit: (String) -> Unit,
 }
 
 /**
- * The linked stash fabrics, one row each (SPEC 3.2): name · type, below it "Used 1.2 m" ("Add amount used" while
- * empty); a tap edits the amount, × unlinks, the chip below links another.
+ * The linked stash fabrics, one row each (SPEC 3.2): name · type, below it "1.2 m used · 1.8 m left" ("Add amount"
+ * while empty); a tap edits the amount, × unlinks, the chip below links another.
  */
 @Composable
 private fun FabricRows(fabrics: List<LinkedFabric>, onEdit: (String) -> Unit, onRemove: (String) -> Unit, onAdd: () -> Unit) {
@@ -513,7 +513,12 @@ private fun FabricRows(fabrics: List<LinkedFabric>, onEdit: (String) -> Unit, on
                 // Named: "Name · Type" like a pattern; unnamed, the label already starts with the type.
                 if (link.name.isNotBlank()) typedLabel(link.name, link.type?.let { stringResource(it.label) })
                 else fabricLabel(link.name, link.type, link.colour, link.print),
-                link.usedCm?.let { stringResource(R.string.fabric_link_used, formatMetres(it, locale)) } ?: stringResource(R.string.fabric_link_add_used),
+                link.usedCm?.let { used ->
+                    listOfNotNull(
+                        stringResource(R.string.fabric_link_used, formatMetres(used, locale)),
+                        link.remainingCm?.let { stringResource(R.string.fabric_left, formatMetres(maxOf(it, 0), locale)) },
+                    ).joinToString(" · ")
+                } ?: stringResource(R.string.fabric_link_add_used),
                 "fabric-${link.linkId}", "removeFabric-${link.linkId}",
                 onEdit = { onEdit(link.linkId) }, onRemove = { onRemove(link.linkId) },
             )
@@ -551,10 +556,15 @@ private fun FabricUsedDialog(link: LinkedFabric, onSave: (usedCm: Int?) -> Unit,
     val valid = used.isBlank() || Lengths.parseMetres(used) != null
     FormDialog(fabricLabel(link.name, link.type, link.colour, link.print), canSave = valid, onSave = { onSave(Lengths.parseMetres(used)) }, onDismiss = onDismiss, backSaves = true) {
         MetresField(used, { used = it }, stringResource(R.string.fabric_link_used_field), "field-used", autoFocus = true, onDone = { if (valid) onSave(Lengths.parseMetres(used)) })
-        link.remainingCm?.let {
+        // Follows the typing; an invalid entry counts as this link's saved amount (SPEC 3.2).
+        val amount = link.amountCm
+        val left = link.remainingWith(if (valid) Lengths.parseMetres(used) else link.usedCm)
+        if (amount != null && left != null) {
             Text(
-                stringResource(R.string.fabric_left, formatMetres(maxOf(it, 0), locale)),
-                style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                if (left >= 0) stringResource(R.string.fabric_link_leaves, formatMetres(left, locale), formatMetres(amount, locale))
+                else stringResource(R.string.fabric_link_over, formatMetres(-left, locale)),
+                style = MaterialTheme.typography.bodySmall,
+                color = if (left >= 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
             )
         }
         TextButton(onClick = { if (valid) onOpenFabric(Lengths.parseMetres(used)) }, contentPadding = PaddingValues(0.dp), modifier = Modifier.testTag("openFabric")) {

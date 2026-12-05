@@ -38,18 +38,31 @@ class FabricRepositoryTest {
     }
 
     @Test
-    fun remainingCountsOnlyDoneProjects() = runTest {
-        val jersey = t.fabrics.create(NewFabric("Jersey", amountCm = 300))
-        assertEquals(300, fabric(jersey).remainingCm)
+    fun remainingCountsProjectsOfEveryStatus() = runTest {
+        val jersey = t.fabrics.create(NewFabric("Jersey", amountCm = 400))
+        assertEquals(400, fabric(jersey).remainingCm)
         linkUsing(jersey, 120, ProjectStatus.DONE)
-        linkUsing(jersey, 100, ProjectStatus.IN_PROGRESS) // not counted yet
+        linkUsing(jersey, 60, ProjectStatus.IN_PROGRESS)
+        linkUsing(jersey, 40, ProjectStatus.PLANNED)
         linkUsing(jersey, null, ProjectStatus.DONE) // no amount: counts 0
         assertEquals(180, fabric(jersey).remainingCm)
-        val deleted = linkUsing(jersey, 50, ProjectStatus.DONE)
+        val deleted = linkUsing(jersey, 50, ProjectStatus.IN_PROGRESS)
         assertEquals(130, fabric(jersey).remainingCm)
         t.projects.delete(deleted) // a deleted project no longer counts
         assertEquals(180, fabric(jersey).remainingCm)
         assertFalse(fabric(jersey).usedUp)
+    }
+
+    @Test
+    fun theDialogHintPutsTheTypedAmountInPlaceOfTheSavedOne() = runTest {
+        val jersey = t.fabrics.create(NewFabric("Jersey", amountCm = 300))
+        linkUsing(jersey, 100, ProjectStatus.DONE)
+        val project = linkUsing(jersey, 50, ProjectStatus.IN_PROGRESS)
+        val link = t.projects.observeFabrics(project).first().single()
+        assertEquals(150, link.remainingCm)
+        assertEquals(120, link.remainingWith(80))
+        assertEquals(200, link.remainingWith(null))
+        assertEquals(-50, link.remainingWith(250))
     }
 
     @Test

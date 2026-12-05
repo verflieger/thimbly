@@ -15,6 +15,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.test.espresso.Espresso
 import at.mtr.sewfar.MainActivity
@@ -63,17 +64,20 @@ class FabricFlowTest {
         compose.onNodeWithText("Market", substring = true).performScrollTo().assertExists()
         compose.onNodeWithTag("dialogText").assertTextEquals("Linen") // the form kept what was typed
         compose.onNodeWithTag("dialogSave").performClick()
-        waitFor("Add amount used") // linked, the project stays open; linking asks for nothing
+        waitFor("Add amount") // linked, the project stays open; linking asks for nothing
 
-        compose.onNodeWithText("Add amount used").performScrollTo().performClick()
-        compose.onNodeWithText("3 m left").assertExists() // the hint in the dialog
+        compose.onNodeWithText("Add amount").performScrollTo().performClick()
+        compose.onNodeWithText("Leaves 3 m of 3 m").assertExists() // the hint follows the typing
+        compose.onNodeWithTag("field-used").performTextInput("4")
+        compose.onNodeWithText("1 m more than you have").assertExists()
+        compose.onNodeWithTag("field-used").performTextClearance()
         compose.onNodeWithTag("field-used").performTextInput("1,2")
+        compose.onNodeWithText("Leaves 1.8 m of 3 m").assertExists()
         compose.onNodeWithTag("dialogSave").performClick()
-        waitFor("Used 1.2 m")
+        waitFor("1.2 m used · 1.8 m left") // every status counts
 
         compose.onNodeWithTag("status-DONE").performScrollTo().performClick()
-        compose.onNodeWithText("Used 1.2 m").performScrollTo().performClick()
-        waitFor("1.8 m left") // only Done projects count
+        compose.onNodeWithText("1.2 m used · 1.8 m left").performScrollTo().performClick()
         compose.onNodeWithTag("openFabric").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("amount")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("of 3 m · 140 cm wide").assertExists()

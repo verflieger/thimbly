@@ -15,25 +15,28 @@ import kotlinx.coroutines.flow.Flow
 data class ProjectRef(val id: String, val name: String, val status: ProjectStatus, val coverPhotoId: String?, val usedCm: Int?)
 
 /**
- * Column `usedDoneCm` of fabric `f` (SPEC 4.4): the amounts used by its live Done projects; links without an amount
- * count 0. The remaining amount is computed from it, never stored.
+ * Column `usedTotalCm` of fabric `f` (SPEC 4.4): the amounts used by its live projects, whatever their status; links
+ * without an amount count 0. The remaining amount is computed from it, never stored.
  */
-private const val UsedDoneCm = "(SELECT COALESCE(SUM(pf.usedCm), 0) FROM project_fabric pf JOIN project p ON p.id = pf.projectId " +
-    "WHERE pf.fabricId = f.id AND pf.deletedAt IS NULL AND p.deletedAt IS NULL AND p.status = 'DONE') AS usedDoneCm"
+private const val UsedTotalCm = "(SELECT COALESCE(SUM(pf.usedCm), 0) FROM project_fabric pf JOIN project p ON p.id = pf.projectId " +
+    "WHERE pf.fabricId = f.id AND pf.deletedAt IS NULL AND p.deletedAt IS NULL) AS usedTotalCm"
 
-/** A fabric with what its Done projects used (SPEC 4.4). */
-data class FabricWithUse(@androidx.room.Embedded val fabric: FabricEntity, val usedDoneCm: Int) {
+/** A fabric with what its projects used (SPEC 4.4). */
+data class FabricWithUse(@androidx.room.Embedded val fabric: FabricEntity, val usedTotalCm: Int) {
     /** Null while the amount is not known. */
-    val remainingCm: Int? get() = fabric.amountCm?.minus(usedDoneCm)
+    val remainingCm: Int? get() = fabric.amountCm?.minus(usedTotalCm)
     val usedUp: Boolean get() = remainingCm?.let { it <= 0 } ?: false
 }
 
-/** A fabric linked to a project (SPEC 3.2), with its remaining amount for the "Used" dialog's hint. */
+/** A fabric linked to a project (SPEC 3.2), with its remaining amount for the row and the "Used" dialog's hint. */
 data class LinkedFabric(
     val linkId: String, val fabricId: String, val name: String, val type: at.mtr.sewfar.domain.FabricType?, val colour: String,
-    val print: String, val usedCm: Int?, val amountCm: Int?, val usedDoneCm: Int,
+    val print: String, val usedCm: Int?, val amountCm: Int?, val usedTotalCm: Int,
 ) {
-    val remainingCm: Int? get() = amountCm?.minus(usedDoneCm)
+    val remainingCm: Int? get() = remainingWith(usedCm)
+
+    /** What would be left with [used] in place of this link's saved amount (the dialog's live hint). */
+    fun remainingWith(used: Int?): Int? = amountCm?.minus(usedTotalCm - (usedCm ?: 0) + (used ?: 0))
 }
 
 /** What the list's search finds of a linked fabric (SPEC 3.1): its name, type, colour and print. */
@@ -232,7 +235,7 @@ interface ProjectDao {
     suspend fun nextFabricOrder(projectId: String): Int
 
     @Query(
-        "SELECT l.id AS linkId, f.id AS fabricId, f.name, f.type, f.colour, f.print, l.usedCm, f.amountCm, $UsedDoneCm FROM project_fabric l " +
+        "SELECT l.id AS linkId, f.id AS fabricId, f.name, f.type, f.colour, f.print, l.usedCm, f.amountCm, $UsedTotalCm FROM project_fabric l " +
             "JOIN fabric f ON f.id = l.fabricId " +
             "WHERE l.projectId = :projectId AND l.deletedAt IS NULL AND f.deletedAt IS NULL ORDER BY l.sortOrder",
     )
@@ -421,15 +424,15 @@ interface FabricDao {
     @Query("SELECT * FROM fabric WHERE id = :id AND deletedAt IS NULL")
     suspend fun get(id: String): FabricEntity?
 
-    @Query("SELECT f.*, $UsedDoneCm FROM fabric f WHERE f.id = :id AND f.deletedAt IS NULL")
+    @Query("SELECT f.*, $UsedTotalCm FROM fabric f WHERE f.id = :id AND f.deletedAt IS NULL")
     fun observeOne(id: String): Flow<FabricWithUse?>
 
     /** The fabric whose price is expense [purchaseId] (SPEC 4.3). */
-    @Query("SELECT f.*, $UsedDoneCm FROM fabric f WHERE f.purchaseId = :purchaseId AND f.deletedAt IS NULL LIMIT 1")
+    @Query("SELECT f.*, $UsedTotalCm FROM fabric f WHERE f.purchaseId = :purchaseId AND f.deletedAt IS NULL LIMIT 1")
     fun observeByPurchase(purchaseId: String): Flow<FabricWithUse?>
 
     /** Newest first (SPEC 4.4). */
-    @Query("SELECT f.*, $UsedDoneCm FROM fabric f WHERE f.deletedAt IS NULL ORDER BY f.createdAt DESC")
+    @Query("SELECT f.*, $UsedTotalCm FROM fabric f WHERE f.deletedAt IS NULL ORDER BY f.createdAt DESC")
     fun observeAll(): Flow<List<FabricWithUse>>
 
     /** "Used in" (SPEC 4.4): the projects linking it, with the amount each used. */
