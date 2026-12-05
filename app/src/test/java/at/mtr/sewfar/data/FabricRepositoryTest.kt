@@ -18,7 +18,7 @@ import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.PurchaseCategory
 import java.time.LocalDate
 
-/** SPEC 4.4: the remaining amount, computed from the Done projects; deleting a fabric with its links. */
+/** SPEC 4.4: the remaining amount, computed from all its projects' links; deleting a fabric with its links. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 class FabricRepositoryTest {

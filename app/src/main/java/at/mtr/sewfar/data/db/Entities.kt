@@ -132,7 +132,7 @@ data class ProjectPatternEntity(
 
 /**
  * A fabric in the stash (SPEC 4.4, schema 7). Lengths in whole cm, shown in metres; the remaining amount is computed
- * from the Done projects' links, never stored. [purchaseId] is the fabric's expense: its price and where bought (SPEC 4.4).
+ * from all its projects' links, never stored. [purchaseId] is the fabric's expense: its price and where bought (SPEC 4.4).
  */
 @Entity(
     tableName = "fabric",
