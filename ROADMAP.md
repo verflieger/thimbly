@@ -67,4 +67,5 @@ guiding rule).
 
 ## Distribution
 
-- GitHub Releases first; F-Droid later (fastlane metadata en-US/de-DE prepared).
+- Google Play: closed test with 0.9.x (fixes only), then the first public release as 1.0.0. GitHub Releases
+  (APKs signed with the same key) stay alongside.
