@@ -38,6 +38,7 @@ are in [ROADMAP.md](ROADMAP.md).
 Thimbly has no network access. The `INTERNET` permission is not in the manifest, and a build check fails if it
 gets in. There are no analytics, no crash reports, no account and no Android cloud backup. The camera and the
 gallery work without any permission. Your data stays on your phone until you export it yourself.
+Full privacy policy: [PRIVACY.md](PRIVACY.md).
 
 ## Building
 

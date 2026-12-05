@@ -66,6 +66,11 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
   outside the repository (`~/.config/sewfar/keystore.properties`). Versions follow semver (from 0.1.3 on): before 1.0,
   new features or a schema/backup format change raise the minor (0.2.0), fixes only the patch (0.2.1); from 1.0, the
   major only rises when an update loses or breaks something for users (a data-keeping migration is a minor).
+  Google Play: `./gradlew bundleRelease` → upload `app/build/outputs/bundle/release/app-release.aab` in the Play
+  Console with the changelog as release notes (≤ 500 characters). Play App Signing uses this same release key, so
+  Play builds and the GitHub APKs update each other; never let Play generate its own key. A behaviour change that
+  touches data handling (network, permissions, what leaves the device) must update `PRIVACY.md` (it is the Play
+  privacy policy) and the Play Console's Data safety form.
 - Raw SQL writes (`openHelper.writableDatabase.execSQL`) only inside `db.withTransaction`, so they run off the main
   thread and Room observers are notified.
 - **Photos** (SPEC 3.5): `PhotoRepository` stores the processed file first (`PhotoFiles`, `ImageProcessor`: EXIF
