@@ -334,6 +334,13 @@ class BackupTest {
         assertEquals("", t.patterns.observeAll().first().single().url)
     }
 
+    /** Format 11 adds the fabric types silk and boiled wool / loden (SPEC 8.1). */
+    @Test
+    fun formatElevenFixtureKeepsTheNewFabricType() = runTest {
+        backup.import(backup.prepareImport(javaClass.classLoader!!.getResourceAsStream("backup/format11.zip")!!))
+        assertEquals(at.mtr.sewfar.domain.FabricType.SILK, t.fabrics.observeAll().first().single().fabric.type)
+    }
+
     /** SPEC 8.1: a backup older than format 7 restores like the schema 6 migration: the project's size on its patterns. */
     @Test
     fun olderBackupsCopyTheProjectSizeOntoItsPatterns() = runTest {

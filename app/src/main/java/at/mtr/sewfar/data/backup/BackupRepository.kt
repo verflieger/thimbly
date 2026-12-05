@@ -410,9 +410,10 @@ class BackupRepository(
          * without notes, from the column default). 6: `settings` (older backups keep the current settings). 7: `photo.caption`,
          * `project_pattern.size` and `.adjustments` (older backups restore with empty ones, each project's size copied onto its pattern links). 8: `fabric`,
          * `project_fabric` and fabric photos (older backups restore without fabrics). 9: `purchase.shop` (older expenses
-         * restore without where bought, from the column default). 10: `pattern.url` (older patterns restore without a link).
+         * restore without where bought, from the column default). 10: `pattern.url` (older patterns restore without a link). 11: fabric types
+         * `SILK` and `BOILED_WOOL` (older apps would crash on them; nothing else changed).
          */
-        const val FORMAT = 10
+        const val FORMAT = 11
         private const val LogTable = "deletion_log"
 
         /** Tables in a backup, in restore order. */

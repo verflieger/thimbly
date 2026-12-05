@@ -96,6 +96,8 @@ val FabricType.label: Int
         FabricType.MUSLIN -> R.string.fabric_muslin
         FabricType.FLEECE -> R.string.fabric_fleece
         FabricType.WOOL -> R.string.fabric_wool
+        FabricType.SILK -> R.string.fabric_silk
+        FabricType.BOILED_WOOL -> R.string.fabric_boiled_wool
         FabricType.SOFTSHELL -> R.string.fabric_softshell
         FabricType.OTHER -> R.string.fabric_other
     }

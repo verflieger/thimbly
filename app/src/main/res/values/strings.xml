@@ -327,6 +327,8 @@
     <string name="fabric_muslin">Muslin / double gauze</string>
     <string name="fabric_fleece">Fleece</string>
     <string name="fabric_wool">Wool</string>
+    <string name="fabric_silk">Silk</string>
+    <string name="fabric_boiled_wool">Boiled wool / Loden</string>
     <string name="fabric_softshell">Softshell</string>
     <string name="fabric_other">Other</string>
     <plurals name="fabric_count">

@@ -1,0 +1,1 @@
+New fabric types: Silk and Boiled wool / Loden, in the "Wovens" group of the type menu. Backups made with this version can only be restored with 0.9.0 or newer. No database change; your data is kept.

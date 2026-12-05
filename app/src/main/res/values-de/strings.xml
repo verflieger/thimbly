@@ -325,6 +325,8 @@
     <string name="fabric_muslin">Musselin</string>
     <string name="fabric_fleece">Fleece</string>
     <string name="fabric_wool">Wolle</string>
+    <string name="fabric_silk">Seide</string>
+    <string name="fabric_boiled_wool">Walk / Loden</string>
     <string name="fabric_softshell">Softshell</string>
     <string name="fabric_other">Sonstiges</string>
     <plurals name="fabric_count">

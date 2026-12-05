@@ -392,13 +392,14 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   pattern from what is set ("Jersey · Blue · Stripes", "Jersey"; "Plain" and "Other" are left out), or "Fabric" /
   "Stoff" with none of them. ✎ on its page sets or clears the name.
 - **Type**, one of: jersey, sweat, ribbing, French terry, velour, fleece, woven cotton, linen, denim, corduroy, canvas,
-  jacquard, viscose, muslin / double gauze, wool, softshell, other ("Jersey", "Sweat", "Bündchen", "French Terry",
-  "Nicki", "Fleece", "Baumwollwebware", "Leinen", "Denim", "Cord", "Canvas", "Jacquard", "Viskose", "Musselin",
-  "Wolle", "Softshell", "Sonstiges"; velour, corduroy, canvas and jacquard added 2026-12-02 before release). Picked
+  jacquard, viscose, silk, muslin / double gauze, wool, boiled wool / loden, softshell, other ("Jersey", "Sweat", "Bündchen", "French Terry",
+  "Nicki", "Fleece", "Baumwollwebware", "Leinen", "Denim", "Cord", "Canvas", "Jacquard", "Viskose", "Seide",
+  "Musselin", "Wolle", "Walk / Loden", "Softshell", "Sonstiges"; velour, corduroy, canvas and jacquard added
+  2026-12-02 before release; silk and boiled wool / loden added 2026-12-05). Picked
   from one menu (2026-12-02; 17 chips were overwhelming): an exposed dropdown field in the "New fabric" dialog, and
   the same menu anchored to the type on the page. The menu groups the types: **Knits** / "Maschenware" (jersey, sweat,
   ribbing, French terry, velour, fleece), **Wovens** / "Webware" (woven cotton, linen, denim, corduroy, canvas,
-  jacquard, viscose, muslin, wool), then softshell and other, split by dividers; the chosen one has a check. It can be
+  jacquard, viscose, silk, muslin, wool, boiled wool / loden), then softshell and other, split by dividers; the chosen one has a check. It can be
   changed but not cleared.
 - **Colour and pattern (2026-12-02)** are fixed choices, not text, so they label and filter the stash (the exact shade
   is in the photo; anything else goes into the notes). Colour, one, picked from round swatches with their names
@@ -552,7 +553,8 @@ keep the previous settings. Format 1 is frozen since v0.1, format 2 adds `patter
 backups restore without types and tags), format 4 `purchase` (older backups restore without purchases), format 5 `purchase.notes` (older
 backups restore purchases without notes), format 6 `settings` (older backups keep the current settings), format 7 `photo.caption`, `project_pattern.size` and
 `.adjustments` (older backups restore with empty captions and adjustments and each project's size on its pattern links, like the migration), format 8 `fabric`, `project_fabric` and fabric photos (older backups restore without fabrics), format 9 `purchase.shop`
-(older backups restore expenses without where bought), format 10 `pattern.url` (older backups restore patterns without a link);
+(older backups restore expenses without where bought), format 10 `pattern.url` (older backups restore patterns without a link), format 11 the fabric types silk and
+boiled wool / loden (only so an older app rejects the backup instead of crashing on them);
 every app version reads every older format; each format has a fixture in
 `src/test/resources/backup/format<n>.zip`. Backups of the discarded 1.0 prototype (also "format 1", but other tables)
 are rejected with their own message.

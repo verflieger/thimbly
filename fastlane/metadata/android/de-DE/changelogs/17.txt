@@ -1,0 +1,1 @@
+Neue Stoffarten: Seide und Walk / Loden, in der Gruppe „Webware“ des Stoffart-Menüs. Sicherungen aus dieser Version lassen sich nur mit 0.9.0 oder neuer wiederherstellen. Keine Änderung an der Datenbank; deine Daten bleiben erhalten.

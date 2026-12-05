@@ -17,8 +17,8 @@ enum class GarmentType { DRESS, SKIRT, T_SHIRT, HOODIE, TOP, TROUSERS, JACKET, B
 
 /** SPEC 4.4: what a fabric is. Declaration order = menu order within each [FabricGroup]; stored by name, so inserting is safe. */
 enum class FabricType {
-    JERSEY, SWEAT, RIBBING, FRENCH_TERRY, VELOUR, FLEECE, WOVEN_COTTON, LINEN, DENIM, CORDUROY, CANVAS, JACQUARD, VISCOSE, MUSLIN, WOOL,
-    SOFTSHELL, OTHER,
+    JERSEY, SWEAT, RIBBING, FRENCH_TERRY, VELOUR, FLEECE, WOVEN_COTTON, LINEN, DENIM, CORDUROY, CANVAS, JACQUARD, VISCOSE, SILK, MUSLIN,
+    WOOL, BOILED_WOOL, SOFTSHELL, OTHER,
 }
 
 /** SPEC 4.4: the groups of the type menu, in menu order; null = the ungrouped rest (Softshell, Other). */
@@ -28,7 +28,7 @@ val FabricType.group: FabricGroup?
     get() = when (this) {
         FabricType.JERSEY, FabricType.SWEAT, FabricType.RIBBING, FabricType.FRENCH_TERRY, FabricType.VELOUR, FabricType.FLEECE -> FabricGroup.KNIT
         FabricType.WOVEN_COTTON, FabricType.LINEN, FabricType.DENIM, FabricType.CORDUROY, FabricType.CANVAS, FabricType.JACQUARD,
-        FabricType.VISCOSE, FabricType.MUSLIN, FabricType.WOOL -> FabricGroup.WOVEN
+        FabricType.VISCOSE, FabricType.SILK, FabricType.MUSLIN, FabricType.WOOL, FabricType.BOILED_WOOL -> FabricGroup.WOVEN
         FabricType.SOFTSHELL, FabricType.OTHER -> null
     }
 
