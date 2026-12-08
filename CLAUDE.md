@@ -69,8 +69,10 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
   Google Play: `./gradlew bundleRelease` → upload `app/build/outputs/bundle/release/app-release.aab` in the Play
   Console with the changelog as release notes (≤ 500 characters). Play App Signing uses this same release key, so
   Play builds and the GitHub APKs update each other; never let Play generate its own key.
-  F-Droid (metadata `at.mtr.sewfar.yml` in fdroiddata) builds each new `v*` tag itself and signs it with its own
-  key: F-Droid and Play/GitHub installs can't update each other (switching = backup, reinstall, restore). A behaviour change that
+  F-Droid (metadata `at.mtr.sewfar.yml` in fdroiddata) rebuilds each new `v*` tag and publishes it with our
+  signature only if it matches the GitHub APK byte for byte: attach `thimbly-<versionName>.apk`, built by
+  `assembleRelease` from the clean tagged commit, unchanged; keep the build reproducible (no timestamps, no
+  build-machine paths in the APK). A behaviour change that
   touches data handling (network, permissions, what leaves the device) must update `PRIVACY.md` (it is the Play
   privacy policy) and the Play Console's Data safety form.
 - Raw SQL writes (`openHelper.writableDatabase.execSQL`) only inside `db.withTransaction`, so they run off the main

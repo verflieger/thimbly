@@ -43,9 +43,7 @@ Full privacy policy: [PRIVACY.md](PRIVACY.md).
 ## Install
 
 Get Thimbly from Google Play, from [GitHub Releases](https://github.com/verflieger/thimbly/releases) or from
-F-Droid. Play and GitHub share one signing key and update each other; F-Droid signs its builds with its own key.
-To switch between F-Droid and the others, save a backup, uninstall, install the other version and restore the
-backup.
+F-Droid. All three carry the same signature, so each can update the others.
 
 ## Building
 
