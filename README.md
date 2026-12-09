@@ -42,8 +42,8 @@ Full privacy policy: [PRIVACY.md](PRIVACY.md).
 
 ## Install
 
-Get Thimbly from Google Play, from [GitHub Releases](https://github.com/verflieger/thimbly/releases) or from
-F-Droid. All three carry the same signature, so each can update the others.
+Get Thimbly from [GitHub Releases](https://github.com/verflieger/thimbly/releases) or from F-Droid. Both carry the
+same signature, so each can update the other.
 
 ## Building
 
