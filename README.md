@@ -40,11 +40,6 @@ gets in. There are no analytics, no crash reports, no account and no Android clo
 gallery work without any permission. Your data stays on your phone until you export it yourself.
 Full privacy policy: [PRIVACY.md](PRIVACY.md).
 
-## Install
-
-Get Thimbly from [GitHub Releases](https://github.com/verflieger/thimbly/releases) or from F-Droid. Both carry the
-same signature, so each can update the other.
-
 ## Building
 
 You need the Android SDK (compileSdk 37) and JDK 17 or later, for example the JBR that comes with Android Studio.
