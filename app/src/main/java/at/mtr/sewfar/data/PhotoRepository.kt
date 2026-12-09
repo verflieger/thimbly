@@ -8,6 +8,7 @@ import at.mtr.sewfar.data.db.PhotoEntity
 import at.mtr.sewfar.data.db.SewFarDatabase
 import at.mtr.sewfar.data.db.SoftDeleter
 import at.mtr.sewfar.data.photos.ImageProcessor
+import at.mtr.sewfar.data.photos.PhotoEdit
 import at.mtr.sewfar.data.photos.PhotoFiles
 import at.mtr.sewfar.domain.Ids
 import at.mtr.sewfar.domain.PhotoOwner
@@ -57,6 +58,31 @@ class PhotoRepository(
         }
     }
 
+    /**
+     * Rotates and crops a photo (SPEC 3.5): the edited file becomes a new photo that takes the original's place
+     * (caption, day, position, cover pin) and the original is deleted. Null if the photo is gone.
+     */
+    suspend fun edit(photoId: String, edit: PhotoEdit): PhotoEdited? {
+        val original = dao.get(photoId)?.takeIf { it.deletedAt == null } ?: return null
+        val editedId = Ids.random()
+        withContext(Dispatchers.IO) { files.writeEdited(editedId, photoId, edit) }
+        return db.withTransaction {
+            val now = time.nowMillis()
+            dao.insert(original.copy(id = editedId, updatedAt = now))
+            val pinned = pinnedOf(original.ownerType, original.ownerId) == photoId
+            if (pinned) setCover(original.ownerType, original.ownerId, editedId)
+            val token = checkNotNull(deleter.delete("photo", photoId)) // throws, so the insert rolls back
+            if (original.ownerType == PhotoOwner.PROJECT) db.projectDao().touch(original.ownerId, now)
+            PhotoEdited(original, editedId, token, pinned)
+        }
+    }
+
+    private suspend fun pinnedOf(ownerType: PhotoOwner, ownerId: String): String? = when (ownerType) {
+        PhotoOwner.PROJECT -> db.projectDao().get(ownerId)?.coverPhotoId
+        PhotoOwner.PATTERN -> db.patternDao().get(ownerId)?.coverPhotoId
+        PhotoOwner.FABRIC -> db.fabricDao().get(ownerId)?.coverPhotoId
+    }
+
     /** A photo's caption (SPEC 3.5); empty removes it. */
     suspend fun setCaption(photoId: String, caption: String) = db.withTransaction {
         val photo = dao.get(photoId) ?: return@withTransaction
@@ -91,6 +117,9 @@ class PhotoRepository(
         return withContext(Dispatchers.IO) { Ids.random().also { id -> files.write(id, edge, open) } }
     }
 }
+
+/** What [PhotoRepository.edit] did, for its Undo (AppContainer.undo). */
+data class PhotoEdited(val original: PhotoEntity, val editedId: String, val token: DeletionToken, val wasPinned: Boolean)
 
 /** The cover of a project (SPEC 3.5): the pinned photo if it still exists, else the newest one. */
 fun coverOf(photos: List<PhotoEntity>, pinnedId: String?): String? =

@@ -69,6 +69,7 @@ import at.mtr.sewfar.ui.library.PurchaseScreen
 import at.mtr.sewfar.ui.library.PurchaseViewModel
 import at.mtr.sewfar.ui.library.SetupScreen
 import at.mtr.sewfar.ui.library.SetupViewModel
+import at.mtr.sewfar.ui.photos.PhotoEditDialog
 import at.mtr.sewfar.ui.photos.PhotoViewerScreen
 import at.mtr.sewfar.ui.photos.photoDay
 import at.mtr.sewfar.ui.projects.ProjectDetailScreen
@@ -363,6 +364,9 @@ fun SewFarRoot(container: AppContainer) {
                     val deletedText = stringResource(R.string.photo_deleted)
                     val scope = rememberCoroutineScope()
                     var editingCaption by rememberSaveable { mutableStateOf<String?>(null) }
+                    var editingPhoto by rememberSaveable { mutableStateOf<String?>(null) }
+                    val editedText = stringResource(R.string.photo_edited)
+                    val editFailedText = stringResource(R.string.photo_edit_failed)
                     photos?.let { list ->
                         val byId = list.associateBy { it.id }
                         val days = list.associate { it.id to photoDay(it.createdAt) }
@@ -378,7 +382,23 @@ fun SewFarRoot(container: AppContainer) {
                             pinnedId = pinnedId,
                             onSetCover = { id -> container.appScope.launch { container.photos.setCover(owner, route.ownerId, id) } },
                             onShare = sharePhoto,
+                            onEdit = { id -> editingPhoto = id },
                         )
+                        editingPhoto?.let { id ->
+                            PhotoEditDialog(
+                                id,
+                                onDone = { edit ->
+                                    editingPhoto = null
+                                    // appScope: closing the viewer mid-save must not turn a saved edit into "could not be edited".
+                                    container.appScope.launch {
+                                        val edited = runCatching { container.photos.edit(id, edit) }
+                                            .onFailure { android.util.Log.w("SewFar", "Photo edit failed", it) }.getOrNull()
+                                        if (edited != null) messages.showUndo(editedText) { container.undo(edited) } else messages.show(editFailedText)
+                                    }
+                                },
+                                onDismiss = { editingPhoto = null },
+                            )
+                        }
                         editingCaption?.let { id ->
                             TextDialog(
                                 stringResource(R.string.photo_caption), stringResource(R.string.photo_caption),

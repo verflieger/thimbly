@@ -1,6 +1,8 @@
 package at.mtr.sewfar.ui.photos
 
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -97,5 +99,27 @@ class PhotoViewerTest {
         compose.onNodeWithText("3 / 3").assertIsDisplayed()
         compose.onNodeWithContentDescription("Close").performClick()
         assertTrue(closed)
+    }
+
+    /** SPEC 3.5: "Edit photo" opens the editor; Rotate then Done reports a quarter turn, Done alone nothing. */
+    @Test
+    fun editorRotatesAndReportsTheEdit() {
+        var edit: at.mtr.sewfar.data.photos.PhotoEdit? = null
+        var dismissed = 0
+        compose.setContent {
+            CompositionLocalProvider(LocalPhotoLoader provides PhotoLoader(files)) {
+                var open by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+                PhotoViewerScreen(ids, "p2", onClose = {}, onEdit = { open = it })
+                open?.let { PhotoEditDialog(it, onDone = { e -> edit = e; open = null }, onDismiss = { dismissed++; open = null }) }
+            }
+        }
+        compose.onNodeWithContentDescription("Edit photo").performClick()
+        compose.onNodeWithTag("photoEditDone").performClick()
+        assertEquals(1 to null, dismissed to edit)
+
+        compose.onNodeWithTag("photoEdit").performClick()
+        compose.onNodeWithContentDescription("Rotate").performClick()
+        compose.onNodeWithText("Done").performClick()
+        assertEquals(at.mtr.sewfar.data.photos.PhotoEdit.None.turned(), edit)
     }
 }

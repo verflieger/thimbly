@@ -21,6 +21,7 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Crop
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Share
@@ -57,7 +58,7 @@ private const val DoubleTapZoom = 2.5f
 /**
  * Full-screen viewer (SPEC 3.5): swipe between [photoIds], pinch or double-tap to zoom.
  * Panning is only active while zoomed, so swipes at normal size go to the pager.
- * Top right: share (with [onShare]), "Use as cover" (with [onSetCover]; filled while the shown photo is [pinnedId]) and delete (with [onDelete]).
+ * Top right: share (with [onShare]), rotate and crop (with [onEdit]), "Use as cover" (with [onSetCover]; filled while the shown photo is [pinnedId]) and delete (with [onDelete]).
  * With [captionOf], the shown photo's caption sits at the bottom with its day ([dayOf]); a tap calls [onCaption]
  * (photos of a project or pattern: edits it, [captionHint] while empty; gallery: opens the project). Hidden while zoomed.
  */
@@ -75,6 +76,7 @@ fun PhotoViewerScreen(
     captionHint: String? = null,
     onCaption: (String) -> Unit = {},
     onShare: ((String) -> Unit)? = null,
+    onEdit: ((String) -> Unit)? = null,
 ) {
     if (photoIds.isEmpty()) {
         LaunchedEffect(Unit) { onClose() }
@@ -130,6 +132,11 @@ fun PhotoViewerScreen(
                             if (pinned) Icons.Filled.Star else Icons.Outlined.StarOutline,
                             stringResource(if (pinned) R.string.photo_unpin_cover else R.string.photo_set_cover), tint = Color.White,
                         )
+                    }
+                }
+                if (onEdit != null) {
+                    IconButton(onClick = { onEdit(current) }, modifier = Modifier.testTag("photoEdit")) {
+                        Icon(Icons.Outlined.Crop, stringResource(R.string.photo_edit), tint = Color.White)
                     }
                 }
                 if (onDelete != null) {

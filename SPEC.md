@@ -280,6 +280,16 @@ from an imported older backup) is appended to the notes.
   error instead. Tap opens the full-screen viewer (swipe, pinch zoom), whose top bar has "Use as cover"
   (projects and patterns; the star is filled while the shown photo is the pinned cover, tap again to choose automatically) and
   delete (with Undo); long-press in the row offers the same as a shortcut.
+- **Rotate and crop (2026-12-09):** the viewer's top bar has "Edit photo" wherever it has delete. It opens a
+  full-screen editor showing the whole photo with a crop frame around it: drag a corner to resize the frame (any
+  shape, at least a tenth of each side), drag inside it to move it; outside the frame the photo is dimmed. "Rotate"
+  turns the photo and the frame 90° clockwise (a camera held flat over the table often guesses the orientation
+  wrong). "Done" saves, ✕ or back discards; "Done" without a change just closes. Adding a photo still asks for
+  nothing.
+  Saving cuts and turns the stored JPEG and re-encodes it as JPEG 85 (no downscale; files stay immutable): the edited
+  photo is a new photo that takes the original's place, with its caption, day, position and cover pin, and the
+  original is deleted. The snackbar says "Photo edited" with Undo (60 s), which brings the original back, pin
+  included, and deletes the edited one. A failed edit says "Photo could not be edited" and keeps the original.
 - Share (2026-11-26): the viewer's top bar also has share (every viewer, also "From projects", §4.1). A copy of the
   stored JPEG (`thimbly-<id prefix>.jpg`, at most 2048/4096 px, no EXIF) goes to the Android share sheet via the cache's
   share folder, like a shared backup (§8.2); no permission needed.

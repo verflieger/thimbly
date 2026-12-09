@@ -5,7 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
-import android.media.ExifInterface
+import androidx.exifinterface.media.ExifInterface
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -13,6 +13,29 @@ import kotlin.math.max
 import kotlin.math.min
 
 class PhotoImportException(message: String, cause: Throwable? = null) : IOException(message, cause)
+
+/**
+ * A rotate-and-crop edit (SPEC 3.5): [quarterTurns] clockwise, then keep [left]..[right] × [top]..[bottom], as
+ * fractions (0–1) of the turned photo.
+ */
+data class PhotoEdit(val quarterTurns: Int, val left: Float, val top: Float, val right: Float, val bottom: Float) {
+    val isNoChange get() = quarterTurns == 0 && left == 0f && top == 0f && right == 1f && bottom == 1f
+
+    /** The crop as fractions of the photo before turning: (left, top, right, bottom). */
+    internal fun sourceCrop(): List<Float> {
+        var r = listOf(left, top, right, bottom)
+        // Undoes one clockwise quarter turn: (l, t, r, b) → (t, 1 − r, b, 1 − l).
+        repeat(quarterTurns.mod(4)) { r = listOf(r[1], 1 - r[2], r[3], 1 - r[0]) }
+        return r
+    }
+
+    /** The same crop after the photo turns once more clockwise ("Rotate" in the editor). */
+    fun turned() = PhotoEdit((quarterTurns + 1) % 4, 1 - bottom, left, 1 - top, right)
+
+    companion object {
+        val None = PhotoEdit(0, 0f, 0f, 1f, 1f)
+    }
+}
 
 /**
  * Photo pipeline (SPEC 3.5): decode, apply EXIF orientation, downscale so the long edge is at most [MaxEdge] px
@@ -56,6 +79,25 @@ object ImageProcessor {
             }
         } finally {
             if (opaque !== result) opaque.recycle()
+            if (result !== decoded) result.recycle()
+            decoded.recycle()
+        }
+    }
+
+    /** Turns and crops the stored JPEG [source] by [edit] into [target] (SPEC 3.5); no downscale. */
+    fun edit(source: File, target: File, edit: PhotoEdit) {
+        val decoded = BitmapFactory.decodeFile(source.path) ?: throw PhotoImportException("Decoding failed")
+        val (l, t, r, b) = edit.sourceCrop()
+        val x = (l * decoded.width).toInt().coerceIn(0, decoded.width - 1)
+        val y = (t * decoded.height).toInt().coerceIn(0, decoded.height - 1)
+        val w = ((r * decoded.width).toInt() - x).coerceIn(1, decoded.width - x)
+        val h = ((b * decoded.height).toInt() - y).coerceIn(1, decoded.height - y)
+        val result = Bitmap.createBitmap(decoded, x, y, w, h, Matrix().apply { postRotate(90f * edit.quarterTurns.mod(4)) }, true)
+        try {
+            target.outputStream().use { out ->
+                if (!result.compress(Bitmap.CompressFormat.JPEG, Quality, out)) throw PhotoImportException("Encoding failed")
+            }
+        } finally {
             if (result !== decoded) result.recycle()
             decoded.recycle()
         }

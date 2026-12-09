@@ -35,6 +35,10 @@
     <string name="photo_caption">Beschriftung</string>
     <string name="photo_add_caption">Beschriftung hinzufügen</string>
     <string name="photo_deleted">Foto gelöscht</string>
+    <string name="photo_edit">Foto bearbeiten</string>
+    <string name="photo_rotate">Drehen</string>
+    <string name="photo_edited">Foto bearbeitet</string>
+    <string name="photo_edit_failed">Foto konnte nicht bearbeitet werden</string>
     <string name="photo_added">Foto hinzugefügt</string>
     <string name="photo_another">Noch ein Foto</string>
     <string name="picker_create_new">„%1$s“ anlegen</string>

@@ -1,6 +1,7 @@
 package at.mtr.sewfar.data
 
 import at.mtr.sewfar.data.db.SoftDeleter
+import at.mtr.sewfar.undoPhotoEdit
 import at.mtr.sewfar.domain.PhotoOwner
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -190,5 +191,53 @@ class PhotoRepositoryTest {
         assertTrue(result.isFailure)
         assertEquals(0, photosOf(PhotoOwner.PROJECT, projectId).size)
         assertEquals(emptyMap<String, Long>(), t.photoFiles.stored())
+    }
+
+    /** SPEC 3.5: an edit turns and crops into a new photo in the original's place; Undo brings the original back. */
+    @Test
+    fun editReplacesThePhotoAndUndoRestoresIt() = runTest {
+        val projectId = t.projects.create("Blouse")
+        // Left half red, right half blue.
+        val bitmap = android.graphics.Bitmap.createBitmap(120, 80, android.graphics.Bitmap.Config.ARGB_8888).apply {
+            android.graphics.Canvas(this).apply {
+                drawColor(android.graphics.Color.BLUE)
+                drawRect(0f, 0f, 60f, 80f, android.graphics.Paint().apply { color = android.graphics.Color.RED })
+            }
+        }
+        val bytes = java.io.ByteArrayOutputStream().also { bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 95, it) }.toByteArray()
+        val older = addPhoto(projectId)
+        val photo = t.photos.add(PhotoOwner.PROJECT, projectId) { bytes.inputStream() }
+        val newer = addPhoto(projectId)
+        t.photos.setCaption(photo, "Cut out")
+        t.photos.setCover(PhotoOwner.PROJECT, projectId, photo)
+        val original = photosOf(PhotoOwner.PROJECT, projectId).single { it.id == photo }
+
+        // A quarter turn clockwise puts the red left half on top; keep the top half.
+        val edited = t.photos.edit(photo, at.mtr.sewfar.data.photos.PhotoEdit(1, 0f, 0f, 1f, 0.5f))!!
+
+        val photos = photosOf(PhotoOwner.PROJECT, projectId)
+        assertEquals("same position", listOf(newer, edited.editedId, older), photos.map { it.id })
+        val copy = photos[1]
+        assertEquals(original.copy(id = copy.id, updatedAt = copy.updatedAt), copy)
+        assertEquals("pin follows", edited.editedId, t.projects.get(projectId)!!.coverPhotoId)
+        val stored = android.graphics.BitmapFactory.decodeFile(t.photoFiles.file(edited.editedId).path)
+        assertEquals(80 to 60, stored.width to stored.height)
+        val pixel = stored.getPixel(40, 30)
+        assertTrue("red", android.graphics.Color.red(pixel) > 200 && android.graphics.Color.blue(pixel) < 60)
+
+        undoPhotoEdit(t.db, t.deleter, t.photos, edited)
+        assertEquals(listOf(newer, photo, older), photosOf(PhotoOwner.PROJECT, projectId).map { it.id })
+        assertEquals("pin back", photo, t.projects.get(projectId)!!.coverPhotoId)
+    }
+
+    /** SPEC 3.5: a failed edit (here: an unreadable file) keeps the original and stores nothing new. */
+    @Test
+    fun failedEditKeepsTheOriginal() = runTest {
+        val projectId = t.projects.create("Vest")
+        val photo = addPhoto(projectId)
+        t.photoFiles.file(photo).writeText("not a JPEG")
+        assertTrue(runCatching { t.photos.edit(photo, at.mtr.sewfar.data.photos.PhotoEdit.None.turned()) }.isFailure)
+        assertEquals(listOf(photo), photosOf(PhotoOwner.PROJECT, projectId).map { it.id })
+        assertEquals(setOf(photo), t.photoFiles.stored().keys)
     }
 }

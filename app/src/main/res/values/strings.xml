@@ -36,6 +36,10 @@
     <string name="photo_caption">Caption</string>
     <string name="photo_add_caption">Add caption</string>
     <string name="photo_deleted">Photo deleted</string>
+    <string name="photo_edit">Edit photo</string>
+    <string name="photo_rotate">Rotate</string>
+    <string name="photo_edited">Photo edited</string>
+    <string name="photo_edit_failed">Photo could not be edited</string>
     <string name="photo_added">Photo added</string>
     <string name="photo_another">Another photo</string>
     <string name="picker_create_new">Create “%1$s”</string>

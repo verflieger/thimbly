@@ -5,10 +5,12 @@ import at.mtr.sewfar.data.NewPattern
 import android.content.Context
 import android.net.Uri
 import android.util.Log
+import androidx.room.withTransaction
 import at.mtr.sewfar.data.FabricRepository
 import at.mtr.sewfar.data.MachineRepository
 import at.mtr.sewfar.data.PatternRepository
 import at.mtr.sewfar.data.PersonRepository
+import at.mtr.sewfar.data.PhotoEdited
 import at.mtr.sewfar.data.PhotoRepository
 import at.mtr.sewfar.data.ProjectPage
 import at.mtr.sewfar.data.ProjectRepository
@@ -83,6 +85,9 @@ class AppContainer(private val context: Context) {
 
     /** Restores everything one deletion removed (SPEC 6); runs in [appScope]. The only way to undo a deletion. */
     suspend fun undo(token: DeletionToken) = runInApp { deleter.undo(token) }
+
+    /** Undoes a photo edit (SPEC 3.5): the original comes back, pin included, and the edited photo is deleted. */
+    suspend fun undo(edit: PhotoEdited) = runInApp { undoPhotoEdit(database, deleter, photos, edit) }
 
     /**
      * Runs [block] in [appScope] and waits for it: the write finishes even if the calling screen goes away
@@ -183,3 +188,11 @@ class AppContainer(private val context: Context) {
         runCatching { deleter.purge(); photos.purgeFiles() }.onFailure { android.util.Log.e("SewFar", "Purge failed", it) }
     }
 }
+
+/** [AppContainer.undo] of a photo edit; separate so tests can run it against a [SewFarDatabase] of their own. */
+internal suspend fun undoPhotoEdit(db: SewFarDatabase, deleter: SoftDeleter, photos: PhotoRepository, edit: PhotoEdited) =
+    db.withTransaction {
+        deleter.undo(edit.token)
+        photos.delete(edit.editedId)
+        if (edit.wasPinned) photos.setCover(edit.original.ownerType, edit.original.ownerId, edit.original.id)
+    }
