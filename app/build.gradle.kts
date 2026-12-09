@@ -47,6 +47,8 @@ android {
 
     buildTypes {
         debug {
+            // Installs beside the release app ("Thimbly dbg", orange icon) with its own data.
+            applicationIdSuffix = ".dbg"
             versionNameSuffix = gitVersionSuffix
         }
         release {

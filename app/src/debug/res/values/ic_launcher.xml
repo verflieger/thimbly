@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds: another icon background, to tell them from the release app. -->
+<resources>
+    <color name="ic_launcher_background">#C8641E</color>
+</resources>

@@ -15,7 +15,7 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * Debug only: `adb shell am broadcast -n at.mtr.sewfar/.DemoDataReceiver --es lang de` adds sample projects,
+ * Debug only: `adb shell am broadcast -n at.mtr.sewfar.dbg/at.mtr.sewfar.DemoDataReceiver --es lang de` adds sample projects,
  * patterns, people with measurements and machines (in English or German) for store screenshots. Does nothing if
  * projects exist.
  */
