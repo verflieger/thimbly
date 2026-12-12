@@ -26,9 +26,23 @@ guiding rule).
 
 ## Ideas, unordered
 
+- **Many similar projects** (brainstormed 2026-12-12: several shirts from one pattern, and people who sew a lot or for
+  a living). Suggested order; each part works alone, and none should need a schema change:
+  1. Optional project names: "New project" asks for pattern, fabric and person, the name is optional. Without one the
+     title is built from pattern and fabric ("T-shirt Basic · Striped jersey") and follows later changes. Existing
+     names stay. Open: the title of a project with neither name, pattern nor fabric.
+  2. Fabric on the project card: its photo stands in until the project has its own, its name joins pattern and person.
+  3. Richer "Used in" on the pattern page, to compare projects: size, fabric, time and finish month, adjustments below.
+  4. Pattern summary on the pattern page: "Sewn 12 times · usually 2:40 h · 1.2 m fabric".
+  5. Stacks by pattern on home: planned projects of one pattern become one card ("T-shirt Basic · 4 planned") that
+     opens in place; Done projects become one tile with the newest photo ("T-shirt Basic · 12 sewn") that opens the
+     pattern page. In progress stays unstacked (timers); projects without a pattern keep their own card or tile.
+     Chosen over year headings. No "2 of 5 done": the app can't tell a batch from an older project of the same pattern.
+- Split a time entry across projects (cutting several at once). Until then: correct the entry to its share and add the
+  rest to the others by hand.
 - "Add to stash" on an expense: pre-fills a "New fabric" from it and links them (left out of stash step 2 on
   2026-12-02: fabric is entered fabric-first, and a price on the fabric creates its expense).
-- Costs per project.
+- Costs per project (wanted 2026-12-12, also as a basis for a price when sewing for others).
 - Status Abandoned and maybe On hold (both left out of the captions release on 2026-12-01; On hold
   is probably not needed, since In progress is sorted by last activity). UI expert's design:
   the three status buttons stay; "Abandon project" in a ⋮ menu of the project's top bar (Undo snackbar, no dialog);
@@ -36,7 +50,7 @@ guiding rule).
   without a start date); home gets a collapsed "Abandoned" section after Done (cards, not the gallery); stops the
   timer and hides Start like Done; the date is stored as the finish date.
 - Deadlines, checklists or step lists on projects; risk: they crowd the project page.
-- Statistics: time and projects per month/year, most-sewn patterns.
+- Statistics: time and projects per month/year, most-sewn patterns (wanted 2026-12-12, to follow the work over years).
 - "Sew again" mark on patterns (replaces the project rating dropped on 2026-11-25); the pattern list can filter by it.
 - Share a project as a PDF ("project sheet", from the project page): name, status and dates, photos (cover large),
   patterns, size, fabric, machine settings and notes on one or two A4 pages, via the Android share sheet or printed.
