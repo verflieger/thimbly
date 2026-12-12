@@ -76,9 +76,9 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         }
     }
 
-    // ---- Long timer stops from the notification (SPEC 3.3); not a setting, so not in backups ----
+    // ---- Long timer stops (SPEC 3.3); not a setting, so not in backups ----
 
-    /** IDs of time entries stopped from the notification after a long run, not asked about yet. */
+    /** IDs of time entries stopped after a long run whose question is not answered yet. */
     val pendingLongStops: Flow<Set<String>> = store.data.map { it[PendingLongStops].orEmpty() }
 
     suspend fun addPendingLongStops(ids: Collection<String>) {

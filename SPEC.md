@@ -258,9 +258,9 @@ was moved after it in the meantime (then today).
   new day.
 - **Forgotten timer:** a timer that stopped after running 4 h or more, however it stopped (Stop, starting another
   timer, Done), opens that dialog on the current screen, titled "<project> – really <duration>?"
-  and pre-filled with the measured time. Save corrects it, Cancel keeps it. Stopped from the notification, it is
-  remembered (also if Android closes Thimbly meanwhile) and asked the next time the app is open; several are asked
-  one after another.
+  and pre-filled with the measured time. Save corrects it, Cancel keeps it. The question is
+  remembered until it is answered (2026-12-12; before, it was lost if Android closed Thimbly while it showed) and
+  asked the next time the app is open, also after a Stop from the notification; several are asked one after another.
 - **Notification (2026-11-30):** while a timer runs, also with Thimbly in the background, an ongoing silent
   notification shows the project's name and the time counting up, with a **Stop** button; a tap opens Thimbly. On
   Android 16 it also shows as a chip in the status bar. Swiped away, it comes back when Thimbly is opened or another

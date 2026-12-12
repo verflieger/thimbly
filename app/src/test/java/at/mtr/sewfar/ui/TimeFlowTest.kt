@@ -17,7 +17,7 @@ import at.mtr.sewfar.MainActivity
 import at.mtr.sewfar.SewFarApp
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
-import org.junit.Assert.assertTrue
+import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -80,6 +80,8 @@ class TimeFlowTest {
         waitFor("Shirt – really 40 min?")
         setDuration("0:30")
         waitFor("30 min")
+        val settings = (compose.activity.application as SewFarApp).container.settings
+        compose.waitUntil(5_000) { runBlocking { settings.pendingLongStops.first().isEmpty() } } // answered: not asked again
     }
 
     /** SPEC 3.3: a long stop from the notification is stored, then asked about once the app is open. */
@@ -89,9 +91,16 @@ class TimeFlowTest {
         runBlocking {
             val id = container.projects.create("Coat")
             container.projects.addTime(id, java.time.LocalDate.now(), 300)
+            // An entry that is running again (restored from a backup) is skipped, not asked about.
+            val running = container.projects.create("Running").also { container.projects.startTimer(it) }
+            container.settings.addPendingLongStops(listOf(container.projects.observeTime(running).first().single().id))
             container.settings.addPendingLongStops(listOf(container.projects.observeTime(id).first().single().id))
         }
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Coat – really 5 h", substring = true)).fetchSemanticsNodes().isNotEmpty() }
-        runBlocking { assertTrue(container.settings.pendingLongStops.first().isEmpty()) }
+        // Stored until answered, so it is asked again if Android closes Thimbly while the question shows.
+        runBlocking { assertEquals(2, container.settings.pendingLongStops.first().size) }
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitUntil(5_000) { runBlocking { container.settings.pendingLongStops.first().size == 1 } }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Coat – really 5 h", substring = true)).fetchSemanticsNodes().isEmpty() }
     }
 }

@@ -274,12 +274,11 @@ class ProjectRepository(private val db: SewFarDatabase, private val deleter: Sof
         },
     )
 
-    /** Stops the timer; returns the long stops. [ask] false: the caller asks about them later (notification Stop). */
+    /** Stops the timer; returns the long stops. [ask] false: the caller stores them to be asked about (notification Stop). */
     suspend fun stopTimer(projectId: String, ask: Boolean = true): List<TimeEntryEntity> =
         db.withTransaction { stopRunning(projectId, time.nowMillis()) }.also { if (ask) report(it) }
 
-    /** Asks about the stopped entries [ids] now (SPEC 3.3, a Stop from the notification); unknown ids are skipped. */
-    suspend fun askAboutLongStops(ids: Collection<String>) = report(ids.mapNotNull { dao.getTime(it) })
+    suspend fun getTime(entryId: String): TimeEntryEntity? = dao.getTime(entryId)
 
     /** Stops the running timer of [projectId], if any; returns it if it ran long (see [stop]). */
     private suspend fun stopRunning(projectId: String, now: Long): List<TimeEntryEntity> =

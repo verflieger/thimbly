@@ -79,10 +79,12 @@ import at.mtr.sewfar.ui.projects.ProjectsScreen
 import at.mtr.sewfar.ui.projects.TimeDialog
 import at.mtr.sewfar.ui.settings.SettingsScreen
 import at.mtr.sewfar.ui.tools.ToolsScreen
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.receiveAsFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 import java.io.IOException
@@ -136,24 +138,21 @@ private class ShellViewModel(container: AppContainer) : ViewModel() {
 
     /**
      * SPEC 3.3: a timer that ran 4 h or more may have been forgotten; the question (entry, project name) is asked on
-     * whatever screen it was stopped. Held here, so rotating the phone doesn't drop it.
+     * whatever screen it was stopped. Always the first stored one, and it stays stored until answered, so
+     * closing Thimbly doesn't drop it. Entries deleted meanwhile, or
+     * running again after a restore, are skipped.
      */
-    val longStop = MutableStateFlow<Pair<TimeEntryEntity, String>?>(null)
+    val longStop: StateFlow<Pair<TimeEntryEntity, String>?> = container.settings.pendingLongStops.distinctUntilChanged()
+        .map { ids ->
+            ids.firstNotNullOfOrNull { id -> container.projects.getTime(id)?.takeIf { it.endedAt != null } }
+                ?.let { entry -> entry to container.projects.get(entry.projectId)?.name.orEmpty() }
+        }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
     init {
         viewModelScope.launch {
             container.projects.longStops.receiveAsFlow().collect { entry ->
-                longStop.first { it == null } // one question at a time: a second waits for the first to be answered
-                longStop.value = entry to container.projects.get(entry.projectId)?.name.orEmpty()
-            }
-        }
-        // Stops from the notification are stored first, as the process may die before Thimbly is opened.
-        viewModelScope.launch {
-            container.settings.pendingLongStops.collect { ids ->
-                if (ids.isNotEmpty()) {
-                    container.settings.removePendingLongStops(ids)
-                    container.projects.askAboutLongStops(ids)
-                }
+                container.appScope.launch { container.settings.addPendingLongStops(listOf(entry.id)) }
             }
         }
     }
@@ -201,8 +200,13 @@ fun SewFarRoot(container: AppContainer) {
                 stringResource(R.string.time_check_title, name.ifBlank { stringResource(R.string.project_untitled) }, formatDuration(minutes * 60_000L)),
                 initialMinutes = minutes, focusDuration = false,
                 initialDate = Instant.ofEpochMilli(entry.startedAt).atZone(ZoneId.systemDefault()).toLocalDate(),
-                onSave = { date, m -> container.appScope.launch { container.projects.editTime(entry.id, date, m) }; shell.longStop.value = null },
-                onDismiss = { shell.longStop.value = null },
+                onSave = { date, m ->
+                    container.appScope.launch {
+                        container.projects.editTime(entry.id, date, m)
+                        container.settings.removePendingLongStops(listOf(entry.id))
+                    }
+                },
+                onDismiss = { container.appScope.launch { container.settings.removePendingLongStops(listOf(entry.id)) } },
             )
         } }
         // SPEC 8.2: nothing can be edited while a restore replaces the data; no buttons, back does nothing.
