@@ -67,5 +67,5 @@ guiding rule).
 
 ## Distribution
 
-- Google Play: closed test with 0.9.x (fixes only), then the first public release as 1.0.0. GitHub Releases
+- Google Play: closed test with 0.10.x (fixes only), then the first public release as 1.0.0. GitHub Releases
   (APKs signed with the same key) and F-Droid (reproducible, same signature) stay alongside.

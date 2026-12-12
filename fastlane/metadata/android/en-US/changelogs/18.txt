@@ -1,0 +1,1 @@
+New: rotate and crop a photo in the viewer ("Edit photo"), with Undo. Forms keep their place when you enter a link, notes or a date. A project's fabric and pattern pickers also search the type, so "jersey" finds all your jerseys. The question about a forgotten timer stays until you answer it. No database or backup format change; your data is kept.
