@@ -1,5 +1,8 @@
 package at.mtr.sewfar.ui
 
+import androidx.compose.ui.test.performTextReplacement
+import at.mtr.sewfar.domain.GarmentType
+import at.mtr.sewfar.data.NewPattern
 import at.mtr.sewfar.data.NewFabric
 import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.performImeAction
@@ -122,6 +125,30 @@ class FabricFlowTest {
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("add-price")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Undo").performClick()
         waitFor("18.50 · Stoffkiste")
+    }
+
+    /** SPEC 2: a picker finds a record by the same words as its list, also those its row doesn't show. */
+    @Test
+    fun pickersFindAFabricAndAPatternByTheirType() {
+        runBlocking {
+            c.fabrics.create(NewFabric("Dino", FabricType.JERSEY, composition = "95 % cotton"))
+            c.fabrics.create(NewFabric("Stars", FabricType.LINEN))
+            c.patterns.create(NewPattern("Raglan", GarmentType.T_SHIRT))
+            c.projects.create("Shirt")
+        }
+        waitFor("Shirt")
+        compose.onNodeWithText("Shirt").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("addFabric").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("addFabric").performScrollTo().performClick()
+        compose.onNodeWithTag("pickerSearch").performTextInput("jersey")
+        compose.onNodeWithText("Dino").assertExists()
+        compose.onNodeWithText("Stars").assertDoesNotExist()
+        compose.onNodeWithTag("pickerSearch").performTextReplacement("cotton")
+        compose.onNodeWithText("Dino").assertExists()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithTag("addPattern").performScrollTo().performClick()
+        compose.onNodeWithTag("pickerSearch").performTextInput("t-shirt")
+        compose.onNodeWithText("Raglan").assertExists()
     }
 
     @Test

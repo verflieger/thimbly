@@ -154,6 +154,7 @@ screens, fields and tabs).
 - Pickers (pattern, person, machine setting, machine, tag) have a search field and a "Create “…”" row that creates the
   item from the typed name, or opens its "New …" dialog (§2) with the name filled in when it has more fields (pattern,
   person since 2026-12-03, machine, machine setting). A tap picks and closes; the tag picker picks several (checkboxes, Done).
+  Typing finds a pattern or fabric by the same words as its list in the Sewing room, e.g. its type (2026-12-12; before, only by what its row shows).
 - Back: the system back gesture or the arrow in the top bar.
   Links between pages keep the way back short (2026-12-02; costs → fabric → project needed five backs to get home):
   opening a project from anywhere leaves only home below it, so one back returns to the project list; opening any

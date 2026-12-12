@@ -63,6 +63,9 @@ import at.mtr.sewfar.R
 import at.mtr.sewfar.data.db.DeletionToken
 import at.mtr.sewfar.data.db.LinkedPattern
 import at.mtr.sewfar.data.db.doneOn
+import at.mtr.sewfar.domain.enumOrNull
+import at.mtr.sewfar.domain.FabricPattern
+import at.mtr.sewfar.domain.FabricColour
 import at.mtr.sewfar.domain.ProjectStatus
 import at.mtr.sewfar.domain.SearchText
 import at.mtr.sewfar.ui.common.AddChip
@@ -310,7 +313,7 @@ fun ProjectDetailScreen(
             EntityPicker(
                 title = stringResource(R.string.picker_choose_pattern),
                 items = choices.patterns.filter { it.id !in linked }.map { p ->
-                    PickerItem(p.id, p.name, p.designer) { CoverThumbnail(choices.patternCovers[p.id], Icons.Outlined.ContentCut, 40.dp) }
+                    PickerItem(p.id, p.name, p.designer, listOfNotNull(p.garmentType?.let { stringResource(it.label) })) { CoverThumbnail(choices.patternCovers[p.id], Icons.Outlined.ContentCut, 40.dp) }
                 },
                 // Typing a linked pattern's name must not offer a duplicate.
                 existingNames = choices.patterns.map { it.name },
@@ -428,7 +431,15 @@ fun ProjectDetailScreen(
             EntityPicker(
                 title = stringResource(R.string.picker_choose_fabric),
                 items = choices.fabrics.filter { it.fabric.id !in linked }.map { f ->
-                    PickerItem(f.fabric.id, fabricLabel(f.fabric), f.remainingCm?.let { stringResource(R.string.fabric_left, formatMetres(maxOf(it, 0), currentLocale)) }) {
+                    PickerItem(
+                        f.fabric.id, fabricLabel(f.fabric), f.remainingCm?.let { stringResource(R.string.fabric_left, formatMetres(maxOf(it, 0), currentLocale)) },
+                        keywords = listOfNotNull(
+                            f.fabric.type?.let { stringResource(it.label) },
+                            enumOrNull<FabricColour>(f.fabric.colour)?.let { stringResource(it.label) },
+                            enumOrNull<FabricPattern>(f.fabric.print)?.let { stringResource(it.label) },
+                            f.fabric.composition, f.fabric.location,
+                        ),
+                    ) {
                         CoverThumbnail(choices.fabricCovers[f.fabric.id], Icons.Outlined.Texture, 40.dp)
                     }
                 },
