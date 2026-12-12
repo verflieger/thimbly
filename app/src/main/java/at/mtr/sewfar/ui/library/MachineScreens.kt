@@ -17,16 +17,12 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -45,11 +41,8 @@ import at.mtr.sewfar.ui.common.EditHeader
 import at.mtr.sewfar.ui.common.ChipChoice
 import at.mtr.sewfar.ui.common.FormDialog
 import at.mtr.sewfar.ui.common.LabeledTextField
-import at.mtr.sewfar.ui.common.EditableValue
 import at.mtr.sewfar.ui.common.EditableText
 import at.mtr.sewfar.ui.common.AddDetails
-import at.mtr.sewfar.ui.common.TextDetail
-import at.mtr.sewfar.ui.common.TextDialog
 import at.mtr.sewfar.ui.common.FormField
 import at.mtr.sewfar.ui.common.ReadOnlyField
 import at.mtr.sewfar.ui.common.SectionLabel
@@ -261,17 +254,6 @@ fun SetupDialog(
         ?: draft.newMachine?.second?.takeIf { draft.machineId == null }
         ?: machines.firstOrNull { it.id == draft.machineId }?.type
     val keys = type?.let(MachineTemplates::of).orEmpty()
-    val focus = remember { FocusRequester() }
-    var editingNotes by rememberSaveable { mutableStateOf(false) }
-    // Before the early return, so coming back from the notes doesn't focus the name again.
-    LaunchedEffect(Unit) { if (draft.title.isBlank()) runCatching { focus.requestFocus() } }
-    val notesLabel = stringResource(R.string.setup_notes)
-    if (editingNotes) {
-        return TextDialog(
-            notesLabel, notesLabel, initial = draft.notes, singleLine = false, required = false,
-            onSave = { onChange(draft.copy(notes = it)); editingNotes = false }, onDismiss = { editingNotes = false },
-        )
-    }
     FormDialog(
         stringResource(R.string.setup_new),
         canSave = draft.title.isNotBlank() && type != null,
@@ -281,7 +263,7 @@ fun SetupDialog(
     ) {
         LabeledTextField(
             draft.title, { onChange(draft.copy(title = it)) }, stringResource(R.string.setup_title),
-            fieldModifier = Modifier.focusRequester(focus).testTag("dialogText"),
+            fieldModifier = Modifier.testTag("dialogText"), autoFocus = draft.title.isBlank(),
         )
         if (fixed != null) {
             ReadOnlyField(stringResource(R.string.setup_machine), machineLabel(fixed.name, fixed.type))
@@ -310,7 +292,7 @@ fun SetupDialog(
         }
         SetupFields(keys, { draft.values[it].orEmpty() }) { key, value -> onChange(draft.copy(values = draft.values + (key to value))) }
         val adds = mutableListOf<@Composable () -> Unit>()
-        TextDetail(notesLabel, draft.notes, "notes", adds) { editingNotes = true }
+        EditableText(stringResource(R.string.setup_notes), draft.notes, "notes", adds) { onChange(draft.copy(notes = it)) }
         AddDetails(adds)
     }
 }
@@ -328,16 +310,6 @@ fun NewMachineDialog(initialName: String = "", withNotes: Boolean = true, onSave
     // None preselected: a machine never changes kind (SPEC 5.1).
     var type by rememberSaveable { mutableStateOf<MachineType?>(null) }
     var notes by rememberSaveable { mutableStateOf("") }
-    var editingNotes by rememberSaveable { mutableStateOf(false) }
-    // Only once: coming back from the notes must not jump to the name and open the keyboard again.
-    var focusName by rememberSaveable { mutableStateOf(initialName.isBlank()) }
-    val notesLabel = stringResource(R.string.machine_notes)
-    if (editingNotes) {
-        return TextDialog(
-            notesLabel, notesLabel, initial = notes, singleLine = false, required = false,
-            onSave = { notes = it; editingNotes = false }, onDismiss = { editingNotes = false },
-        )
-    }
     FormDialog(
         stringResource(R.string.machine_new),
         canSave = name.isNotBlank() && type != null,
@@ -345,12 +317,11 @@ fun NewMachineDialog(initialName: String = "", withNotes: Boolean = true, onSave
         onDismiss = onDismiss,
         fullScreen = true,
     ) {
-        LabeledTextField(name, { name = it }, stringResource(R.string.machine_name), fieldModifier = Modifier.testTag("dialogText"), autoFocus = focusName)
-        LaunchedEffect(Unit) { focusName = false }
+        LabeledTextField(name, { name = it }, stringResource(R.string.machine_name), fieldModifier = Modifier.testTag("dialogText"), autoFocus = initialName.isBlank())
         ChipChoice(stringResource(R.string.machine_type_question), MachineType.entries, type, { it.label }, "type") { type = it }
         if (withNotes) {
             val adds = mutableListOf<@Composable () -> Unit>()
-            TextDetail(notesLabel, notes, "notes", adds) { editingNotes = true }
+            EditableText(stringResource(R.string.machine_notes), notes, "notes", adds) { notes = it }
             AddDetails(adds)
         }
     }

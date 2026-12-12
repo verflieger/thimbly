@@ -11,13 +11,10 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Checkroom
@@ -34,8 +31,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -50,7 +45,6 @@ import at.mtr.sewfar.ui.common.EditableChoice
 import at.mtr.sewfar.ui.common.ChipChoice
 import at.mtr.sewfar.ui.common.FormDialog
 import at.mtr.sewfar.ui.common.AddDetails
-import at.mtr.sewfar.ui.common.TextDetail
 import at.mtr.sewfar.ui.common.AddChip
 import at.mtr.sewfar.ui.common.EditableRow
 import at.mtr.sewfar.ui.common.MeasurementInputs
@@ -66,12 +60,10 @@ import at.mtr.sewfar.data.db.PhotoEntity
 import at.mtr.sewfar.data.db.ProjectPhoto
 import at.mtr.sewfar.data.patternCovers
 import at.mtr.sewfar.data.db.ProjectRef
-import at.mtr.sewfar.domain.MeasurementFields
 import at.mtr.sewfar.domain.Measurements
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.parseCm
 import at.mtr.sewfar.ui.common.DetailScaffold
-import at.mtr.sewfar.ui.common.EditHeader
 import at.mtr.sewfar.ui.common.EditableText
 import at.mtr.sewfar.ui.common.LabeledTextField
 import at.mtr.sewfar.ui.common.LocalMessages
@@ -83,7 +75,6 @@ import at.mtr.sewfar.ui.common.formatMetres
 import at.mtr.sewfar.ui.common.currentLocale
 import at.mtr.sewfar.ui.common.formatCm
 import at.mtr.sewfar.ui.common.label
-import at.mtr.sewfar.ui.common.measurementLabel
 import at.mtr.sewfar.ui.photos.CoverThumbnail
 import at.mtr.sewfar.ui.photos.PhotoStrip
 import at.mtr.sewfar.ui.photos.ReadOnlyPhotoRow
@@ -191,7 +182,7 @@ fun <T : Any> RecordScreen(
 
 /**
  * "New pattern" (SPEC 2, 4.1): photo, name (required), type chips (none preselected, a second tap deselects) and
- * designer, then link and notes in "Add details" like on the page; their dialogs take the form's place while open.
+ * designer, then link and notes in "Add details" like on the page.
  * [stage] processes a chosen photo into the cache; [onSave] gets its path (null without photo).
  */
 @Composable
@@ -206,21 +197,6 @@ fun NewPatternDialog(
     var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
     // Not saveable: a recreated dialog has no staging coroutine left to clear it.
     var staging by remember { mutableStateOf(false) }
-    var editing by rememberSaveable { mutableStateOf<String?>(null) } // "link" or "notes"
-    // Only once: coming back from a field's dialog must not jump to the name and open the keyboard again.
-    var focusName by rememberSaveable { mutableStateOf(initialName.isBlank()) }
-    val linkLabel = stringResource(R.string.pattern_link)
-    val notesLabel = stringResource(R.string.pattern_notes)
-    when (editing) {
-        "link" -> return TextDialog(
-            linkLabel, linkLabel, initial = url, required = false, keyboardType = KeyboardType.Uri,
-            onSave = { url = it; editing = null }, onDismiss = { editing = null },
-        )
-        "notes" -> return TextDialog(
-            notesLabel, notesLabel, initial = notes, singleLine = false, required = false,
-            onSave = { notes = it; editing = null }, onDismiss = { editing = null },
-        )
-    }
     FormDialog(
         stringResource(R.string.pattern_new), canSave = name.isNotBlank() && !staging,
         onSave = { onSave(NewPattern(name.trim(), type, designer.trim(), url, notes), photoPath) },
@@ -228,13 +204,12 @@ fun NewPatternDialog(
         fullScreen = true,
     ) {
         StagedPhotoField(photoPath, staging, stage, onStaging = { staging = it }) { photoPath = it }
-        LabeledTextField(name, { name = it }, stringResource(R.string.pattern_name), fieldModifier = Modifier.testTag("dialogText"), autoFocus = focusName)
-        LaunchedEffect(Unit) { focusName = false }
+        LabeledTextField(name, { name = it }, stringResource(R.string.pattern_name), fieldModifier = Modifier.testTag("dialogText"), autoFocus = initialName.isBlank())
         ChipChoice(stringResource(R.string.pattern_type_question), GarmentType.entries, type, { it.label }, "type") { type = if (type == it) null else it }
         LabeledTextField(designer, { designer = it }, stringResource(R.string.pattern_designer), fieldModifier = Modifier.testTag("field-designer"))
         val adds = mutableListOf<@Composable () -> Unit>()
-        TextDetail(linkLabel, url, "link", adds) { editing = "link" }
-        TextDetail(notesLabel, notes, "notes", adds) { editing = "notes" }
+        EditableText(stringResource(R.string.pattern_link), url, "link", adds, singleLine = true, keyboardType = KeyboardType.Uri) { url = it }
+        EditableText(stringResource(R.string.pattern_notes), notes, "notes", adds) { notes = it }
         AddDetails(adds)
     }
 }
@@ -318,8 +293,8 @@ private fun openLink(context: Context, url: String): Boolean =
 // ---- Person (SPEC 4.2) ----
 
 /**
- * "New person" (SPEC 2, 4.2): name (required), then measurements and notes in "Add details" like on the page; their
- * dialogs take the form's place while open. [onSave] gets the valid measurements in cm by key.
+ * "New person" (SPEC 2, 4.2): name (required), then measurements and notes in "Add details" like on the page.
+ * [onSave] gets the valid measurements in cm by key.
  */
 @Composable
 fun NewPersonDialog(
@@ -328,30 +303,22 @@ fun NewPersonDialog(
     var name by rememberSaveable { mutableStateOf(initialName) }
     var notes by rememberSaveable { mutableStateOf("") }
     var measured by rememberSaveable { mutableStateOf(mapOf<String, String>()) } // text by key
-    var editing by rememberSaveable { mutableStateOf<String?>(null) } // "measurements" or "notes"
-    // Only once: coming back from a field's dialog must not jump to the name and open the keyboard again.
-    var focusName by rememberSaveable { mutableStateOf(initialName.isBlank()) }
-    val notesLabel = stringResource(R.string.person_notes)
-    when (editing) {
-        "measurements" -> return MeasurementsDialog(measured, onSave = { measured = it; editing = null }, onDismiss = { editing = null })
-        "notes" -> return TextDialog(
-            notesLabel, notesLabel, initial = notes, singleLine = false, required = false,
-            onSave = { notes = it; editing = null }, onDismiss = { editing = null },
-        )
-    }
+    var editingMeasurements by rememberSaveable { mutableStateOf(false) }
     val valuesCm = measured.mapNotNull { (key, text) -> parseCm(text)?.let { key to it } }.toMap()
     FormDialog(
         stringResource(R.string.person_new), canSave = name.isNotBlank(),
         onSave = { onSave(name.trim(), notes, valuesCm) }, onDismiss = onDismiss, fullScreen = true,
     ) {
-        LabeledTextField(name, { name = it }, stringResource(R.string.person_name), fieldModifier = Modifier.testTag("dialogText"), autoFocus = focusName)
-        LaunchedEffect(Unit) { focusName = false }
+        LabeledTextField(name, { name = it }, stringResource(R.string.person_name), fieldModifier = Modifier.testTag("dialogText"), autoFocus = initialName.isBlank())
         val adds = mutableListOf<@Composable () -> Unit>()
         val measurementsLabel = stringResource(R.string.measurements)
-        if (valuesCm.isNotEmpty()) EditableRow(measurementsLabel, "measurements", { editing = "measurements" }) { MeasurementsView(null, valuesCm) }
-        else adds += { AddChip(measurementsLabel, "add-measurements") { editing = "measurements" } }
-        TextDetail(notesLabel, notes, "notes", adds) { editing = "notes" }
+        if (valuesCm.isNotEmpty()) EditableRow(measurementsLabel, "measurements", { editingMeasurements = true }) { MeasurementsView(null, valuesCm) }
+        else adds += { AddChip(measurementsLabel, "add-measurements") { editingMeasurements = true } }
+        EditableText(stringResource(R.string.person_notes), notes, "notes", adds) { notes = it }
         AddDetails(adds)
+    }
+    if (editingMeasurements) {
+        MeasurementsDialog(measured, onSave = { measured = it; editingMeasurements = false }, onDismiss = { editingMeasurements = false })
     }
 }
 

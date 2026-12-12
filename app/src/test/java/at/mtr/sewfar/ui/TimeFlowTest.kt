@@ -1,6 +1,8 @@
 package at.mtr.sewfar.ui
 
 import androidx.test.espresso.Espresso
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -49,7 +51,7 @@ class TimeFlowTest {
         compose.onNodeWithTag("timeDate").performClick()
         compose.activityRule.scenario.recreate()
         waitFor("Select date")
-        compose.onNodeWithText("Cancel").performClick()
+        compose.onAllNodesWithText("Cancel").onLast().performClick()
         setDuration("1:30")
         waitFor("1 h 30 min")
 

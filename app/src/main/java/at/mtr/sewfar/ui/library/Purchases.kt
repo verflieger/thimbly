@@ -51,8 +51,6 @@ import at.mtr.sewfar.ui.common.DateField
 import at.mtr.sewfar.ui.common.EditableChoice
 import at.mtr.sewfar.ui.common.EditableText
 import at.mtr.sewfar.ui.common.AddDetails
-import at.mtr.sewfar.ui.common.TextDetail
-import at.mtr.sewfar.ui.common.TextDialog
 import at.mtr.sewfar.ui.common.EditableValue
 import at.mtr.sewfar.ui.common.currencyOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -160,26 +158,9 @@ fun NewPurchaseDialog(
     var price by rememberSaveable { mutableStateOf("") }
     var category by rememberSaveable { mutableStateOf(PurchaseCategory.FABRIC) }
     var date by rememberSaveable { mutableStateOf(today) }
-    var pickingDate by rememberSaveable { mutableStateOf(false) }
     var shop by rememberSaveable { mutableStateOf("") }
     var notes by rememberSaveable { mutableStateOf("") }
-    var editing by rememberSaveable { mutableStateOf<String?>(null) } // "shop" or "notes", in place of the form
-    val focus = remember { FocusRequester() }
     val cents = Money.parseCents(price)
-    // Before the early return, so coming back from the date picker doesn't run it again.
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
-    if (pickingDate) {
-        DatePickDialog(date, onPick = { date = it; pickingDate = false }, onDismiss = { pickingDate = false })
-        return
-    }
-    val shopLabel = stringResource(R.string.purchase_shop)
-    val notesLabel = stringResource(R.string.purchase_notes)
-    when (editing) {
-        "shop" -> return TextDialog(shopLabel, shopLabel, initial = shop, required = false, onSave = { shop = it; editing = null }, onDismiss = { editing = null })
-        "notes" -> return TextDialog(
-            notesLabel, notesLabel, initial = notes, singleLine = false, required = false, onSave = { notes = it; editing = null }, onDismiss = { editing = null },
-        )
-    }
     FormDialog(
         title = stringResource(R.string.purchase_new),
         canSave = name.isNotBlank() && cents != null,
@@ -189,15 +170,15 @@ fun NewPurchaseDialog(
     ) {
         LabeledTextField(
             name, { name = it }, stringResource(R.string.purchase_name),
-            fieldModifier = Modifier.focusRequester(focus).testTag("purchaseName"),
+            fieldModifier = Modifier.testTag("purchaseName"), autoFocus = true,
             placeholder = stringResource(R.string.purchase_name_hint),
         )
         PriceField(price, { price = it }, currency)
         ChipChoice(stringResource(R.string.purchase_category), PurchaseCategory.entries, category, { it.label }, "category") { category = it }
-        DateField(stringResource(R.string.purchase_date), date, "boughtDate") { pickingDate = true }
+        DateField(stringResource(R.string.purchase_date), date, "boughtDate") { date = it }
         val adds = mutableListOf<@Composable () -> Unit>()
-        TextDetail(shopLabel, shop, "shop", adds) { editing = "shop" }
-        TextDetail(notesLabel, notes, "notes", adds) { editing = "notes" }
+        EditableText(stringResource(R.string.purchase_shop), shop, "shop", adds, singleLine = true) { shop = it }
+        EditableText(stringResource(R.string.purchase_notes), notes, "notes", adds) { notes = it }
         AddDetails(adds)
     }
 }

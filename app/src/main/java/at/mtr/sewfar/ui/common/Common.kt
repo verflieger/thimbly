@@ -4,7 +4,6 @@ import androidx.core.view.WindowCompat
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -83,6 +82,7 @@ import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import at.mtr.sewfar.ui.photos.PhotoImage
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -146,18 +146,26 @@ fun EditableValue(label: String, tag: String, shown: String, trailing: (@Composa
     }
 }
 
+/** [action] after leaving the form's text field, so the keyboard stays closed once the opened dialog closes (SPEC 2). */
+@Composable
+private fun endTypingThen(action: () -> Unit): () -> Unit {
+    val focus = LocalFocusManager.current
+    return { focus.clearFocus(); action() }
+}
+
 /** Label with ✎ and [content] below; the whole row is one tap target that edits it (SPEC 2). */
 @Composable
 fun EditableRow(label: String, tag: String, onEdit: () -> Unit, content: @Composable () -> Unit) {
-    Column(Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.action_edit), onClick = onEdit)) {
-        EditHeader(label, tag, onEdit)
+    val edit = endTypingThen(onEdit)
+    Column(Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.action_edit), onClick = edit)) {
+        EditHeader(label, tag, edit)
         content()
     }
 }
 
 /**
- * A text of a record's page, shown read-only; a tap or ✎ edits it in a [TextDialog] (SPEC 2). While empty it is an
- * add chip in [adds], which [AddDetails] shows ([TextDetail] is the same for a form, whose dialogs replace it).
+ * A text of a record on its page or in a "New …" form (SPEC 2): once filled, its row (a tap or ✎ edits); while empty,
+ * an add chip in [adds], which [AddDetails] shows. Its [TextDialog] opens on top of the page or form.
  */
 @Composable
 fun EditableText(
@@ -165,25 +173,14 @@ fun EditableText(
     keyboardType: KeyboardType = KeyboardType.Text, trailing: (@Composable () -> Unit)? = null, onSave: (String) -> Unit,
 ) {
     var editing by rememberSaveable { mutableStateOf(false) }
-    TextDetail(label, value, tag, adds, trailing) { editing = true }
+    if (value.isNotBlank()) EditableValue(label, tag, value, trailing) { editing = true }
+    else adds += { AddChip(label, "add-$tag") { editing = true } }
     if (editing) {
         TextDialog(
             label, label, initial = value, singleLine = singleLine, required = false, keyboardType = keyboardType,
             onSave = { onSave(it); editing = false }, onDismiss = { editing = false },
         )
     }
-}
-
-/**
- * A text of a record in a "New …" form or on a page (SPEC 2): once filled, its row (a tap edits); while empty, an
- * add chip that [AddDetails] shows. [onEdit] opens its dialog, kept by the caller so only one dialog shows at a time.
- */
-@Composable
-fun TextDetail(
-    label: String, value: String, tag: String, adds: MutableList<@Composable () -> Unit>,
-    trailing: (@Composable () -> Unit)? = null, onEdit: () -> Unit,
-) {
-    if (value.isNotBlank()) EditableValue(label, tag, value, trailing, onEdit) else adds += { AddChip(label, "add-$tag", onEdit) }
 }
 
 /** "Add details": one row of add chips for the record's empty fields, below its filled ones (SPEC 2). */
@@ -467,13 +464,14 @@ fun LabeledTextField(
     isError: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
     showLabel: Boolean = true,
-    /** Focus it when shown, so the keyboard opens (a dialog whose first field is typed, SPEC 2). */
+    /** Focus it when first shown, so the keyboard opens (a dialog whose first field is typed, SPEC 2); not again after rotating. */
     autoFocus: Boolean = false,
     /** The keyboard's Done key calls it (SPEC 2: Done saves a dialog's last field). */
     onDone: (() -> Unit)? = null,
 ) {
     val focus = remember { FocusRequester() }
-    if (autoFocus) LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
+    var focusPending by rememberSaveable { mutableStateOf(autoFocus) }
+    LaunchedEffect(Unit) { if (focusPending) { focusPending = false; runCatching { focus.requestFocus() } } }
     // Keeps the cursor; a pre-filled or outside-changed text puts it at the end, so typing adds to it.
     var state by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     val shown = if (state.text == value) state else TextFieldValue(value, TextRange(value.length))
@@ -574,16 +572,17 @@ fun FormDialog(
 
 /**
  * A date in a form (SPEC 2): [label] above, the date in an outlined box like a text field with a calendar icon; a tap
- * calls [onClick], which opens the date picker. The box is tagged [tag].
+ * opens the date picker on top of the form. The box is tagged [tag].
  */
 @Composable
-fun DateField(label: String, date: LocalDate, tag: String, onClick: () -> Unit) {
+fun DateField(label: String, date: LocalDate, tag: String, onPick: (LocalDate) -> Unit) {
+    var picking by rememberSaveable { mutableStateOf(false) }
     val shape = OutlinedTextFieldDefaults.shape
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionLabel(label, Modifier.clearAndSetSemantics {})
         Row(
             Modifier.fillMaxWidth().clip(shape).border(1.dp, MaterialTheme.colorScheme.outline, shape)
-                .clickable(onClickLabel = label, onClick = onClick).semantics { contentDescription = label }
+                .clickable(onClickLabel = label, onClick = endTypingThen { picking = true }).semantics { contentDescription = label }
                 .padding(16.dp).testTag(tag),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -591,6 +590,7 @@ fun DateField(label: String, date: LocalDate, tag: String, onClick: () -> Unit) 
             Icon(Icons.Outlined.CalendarMonth, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
+    if (picking) DatePickDialog(date, onPick = { onPick(it); picking = false }, onDismiss = { picking = false })
 }
 
 /** A fixed choice inside a [FormDialog]: [label] above one chip per option; chips are tagged `<tagPrefix>-<NAME>`. */
@@ -626,7 +626,7 @@ fun SectionHeader(text: String) {
 @Composable
 fun AddChip(label: String, tag: String, onClick: () -> Unit) {
     AssistChip(
-        onClick = onClick,
+        onClick = endTypingThen(onClick),
         label = { Text(label) },
         leadingIcon = { Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)) },
         modifier = Modifier.testTag(tag),

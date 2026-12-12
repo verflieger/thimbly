@@ -59,7 +59,7 @@ class PurchaseFlowTest {
         // Where bought is in the form's "Add details", as on the page (SPEC 2); its dialog keeps what was typed.
         compose.onNodeWithTag("add-shop").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Market hall")
-        compose.onNodeWithTag("dialogSave").performClick()
+        compose.onTopDialog("dialogSave").performClick()
         waitFor("Market hall")
         compose.onNodeWithTag("purchaseName").assertTextContains("Thread")
         compose.onNodeWithTag("dialogCancel").performClick()

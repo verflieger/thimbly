@@ -1,6 +1,7 @@
 package at.mtr.sewfar.ui
 
 import at.mtr.sewfar.data.NewFabric
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertCountEquals
@@ -56,11 +57,17 @@ class FabricFlowTest {
         compose.onNodeWithTag("dialogText").assertTextEquals("Linen") // New fabric dialog with the name filled in
         compose.onNodeWithTag("field-amount").performTextInput("3")
         compose.onNodeWithTag("field-width").performTextInput("140")
-        // "+ Price" opens the "Bought" form in place of this one; its Save returns here (SPEC 4.4).
+        // "+ Price" opens the "Bought" form on top of this one; its Save returns here (SPEC 4.4).
         compose.onNodeWithTag("add-price").performScrollTo().performClick()
         compose.onNodeWithTag("purchasePrice").performTextInput("12,5")
         compose.onNodeWithTag("field-shop").performTextInput("Market")
-        compose.onNodeWithTag("dialogSave").performClick()
+        compose.activityRule.scenario.recreate() // rotating keeps "Bought" on top of the form, with what was typed
+        waitFor("Market")
+        // Back from the date the cursor must not jump to the price (SPEC 2).
+        compose.onNodeWithTag("boughtDate").performScrollTo().performClick()
+        compose.onNodeWithText("OK").performClick()
+        compose.onNodeWithTag("purchasePrice").assertIsNotFocused()
+        compose.onTopDialog("dialogSave").performClick()
         compose.onNodeWithText("Market", substring = true).performScrollTo().assertExists()
         compose.onNodeWithTag("dialogText").assertTextEquals("Linen") // the form kept what was typed
         compose.onNodeWithTag("dialogSave").performClick()

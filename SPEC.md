@@ -115,8 +115,10 @@ screens, fields and tabs).
     first typed field only when that one is required (the name of a pattern, person, machine, setting or expense; not when it
     was filled in from a picker); a photo tile above it doesn't count. It shows the same field rows and widgets as
     the record's page, a photo tile on top when the record has photos; fields it doesn't show as inputs are in an
-    "Add details" row as on the page: a chip opens the field's own dialog in place of the form, and once filled the
-    value is a row in the form that a tap edits. Cancel also drops a chosen photo.
+    "Add details" row as on the page: a chip opens the field's own dialog on top of the form (2026-12-12;
+    before, in place of it, and the form lost its scroll position), and once filled the value is a row in the form
+    that a tap edits. Back in the form, the keyboard stays closed until a field is tapped. Cancel also drops a chosen
+    photo.
   - Texts (names, notes, size, fabric, a pattern's designer) are shown read-only. Tapping one or its ✎ opens a text
     dialog; ✎ in the top bar renames. **Two ways to edit (2026-12-03; before, machines and settings edited name and
     notes in one big form, and a person's page turned itself into a form):** a single field (name, notes, a type) is
@@ -383,7 +385,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   tap offers "Take photo" or "From gallery", the chosen photo then shows in the tile with ×), the type field ("Fabric
   type" / "Stoffart", empty until chosen), the colour swatches and the pattern chips (none chosen; a second tap
   clears), amount (m, numbers with comma or dot, at most two decimals) and width (cm, whole numbers) side by side,
-  a "+ Price" chip (step 2, in "Add details") that opens the same "Bought" form as the page (below) in place of this one, and once
+  a "+ Price" chip (step 2, in "Add details") that opens the same "Bought" form as the page (below) on top of this one, and once
   filled shows "€24.90 · Stoffkiste · 3 Mar 2026" (a tap edits it, "Remove price" clears it), then the name ("Name (optional)"), showing the label of what is chosen as its placeholder, and last
   "Add details" with composition, weight, location and notes (2026-12-02; before, they were added on the page). All are optional, but Save waits
   for a photo, a type or a name, so no empty tile lands in the stash; then the fabric's page opens (from a project:

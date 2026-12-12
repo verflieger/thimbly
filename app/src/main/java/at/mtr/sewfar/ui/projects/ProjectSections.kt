@@ -20,7 +20,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -36,7 +35,6 @@ import at.mtr.sewfar.data.ProjectDetailState
 import at.mtr.sewfar.R
 import at.mtr.sewfar.domain.Durations
 import at.mtr.sewfar.domain.ProjectStatus
-import at.mtr.sewfar.ui.common.DatePickDialog
 import at.mtr.sewfar.ui.common.DateField
 import at.mtr.sewfar.ui.common.FormDialog
 import at.mtr.sewfar.ui.common.LabeledTextField
@@ -138,17 +136,10 @@ internal fun TimeDialog(
     /** False for the forgotten-timer question, which appears uninvited: the keyboard waits for a tap. */
     focusDuration: Boolean = true,
 ) {
-    // Only once: coming back from the date picker must not open the keyboard again.
-    var focus by rememberSaveable { mutableStateOf(focusDuration) }
     val initialText = initialMinutes?.let { "%d:%02d".format(it / 60, it % 60) }.orEmpty()
     var text by rememberSaveable { mutableStateOf(initialText) }
     var date by rememberSaveable { mutableStateOf(initialDate) }
-    var pickingDate by rememberSaveable { mutableStateOf(false) }
     val minutes = Durations.parseMinutes(text)
-    if (pickingDate) {
-        DatePickDialog(date, onPick = { date = it; pickingDate = false }, onDismiss = { pickingDate = false })
-        return
-    }
     val save = { minutes?.let { onSave(date, it) }; Unit }
     // The shared dialog rules (SPEC 2, 3.3): back saves a correction, "Add time" (nothing pre-filled) is new and discards.
     FormDialog(
@@ -162,9 +153,8 @@ internal fun TimeDialog(
             supportingText = stringResource(R.string.time_duration_hint),
             isError = text.isNotBlank() && minutes == null,
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-            autoFocus = focus, onDone = save,
+            autoFocus = focusDuration, onDone = save,
         )
-        LaunchedEffect(Unit) { focus = false }
-        DateField(stringResource(R.string.purchase_date), date, "timeDate") { pickingDate = true }
+        DateField(stringResource(R.string.purchase_date), date, "timeDate") { date = it }
     }
 }

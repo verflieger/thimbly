@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui
 
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
@@ -202,12 +203,16 @@ class ProjectFlowTest {
         compose.onNodeWithTag("dialogText").performTextInput("Lotte")
         compose.onNodeWithTag("field-designer").performScrollTo().performTextInput("Fadenkäfer")
         compose.onNodeWithTag("add-link").performScrollTo().performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("fadenkaefer.de/lotte")
-        compose.onNodeWithTag("dialogSave").performClick()
+        compose.onTopDialog("dialogText").performTextInput("fadenkaefer.de/lotte")
+        // Rotating keeps the form, the link dialog on top of it and what was typed in both.
+        compose.activityRule.scenario.recreate()
+        waitFor("fadenkaefer.de/lotte")
+        compose.onTopDialog("dialogSave").performClick()
+        compose.onNodeWithTag("dialogText").assertIsNotFocused().assertTextContains("Lotte")
         waitFor("fadenkaefer.de/lotte") // now a row of the form; the name typed before stays
         compose.onNodeWithTag("add-notes").performScrollTo().performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Size 38 fits")
-        compose.onNodeWithTag("dialogSave").performClick()
+        compose.onTopDialog("dialogText").performTextInput("Size 38 fits")
+        compose.onTopDialog("dialogSave").performClick()
         waitFor("Size 38 fits")
         compose.onNodeWithTag("dialogSave").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("add-garmentType").fetchSemanticsNodes().isNotEmpty() }
@@ -406,7 +411,7 @@ class ProjectFlowTest {
         compose.onNodeWithTag("dialogText").assertTextContains("Lena")
         compose.onNodeWithTag("add-measurements").performScrollTo().performClick()
         compose.onNodeWithTag("measure-waist").performScrollTo().performTextInput("55,5")
-        compose.onNodeWithTag("dialogSave").performClick()
+        compose.onTopDialog("dialogSave").performClick()
         waitFor("55.5 cm") // back in "New person"
         compose.onNodeWithTag("dialogSave").performClick()
         // Linked once the add chip is gone (the title also contains "Lena").

@@ -1,10 +1,6 @@
 package at.mtr.sewfar.ui.library
 
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.FocusRequester
 import at.mtr.sewfar.ui.common.DateField
-import at.mtr.sewfar.ui.common.DatePickDialog
 import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.format
 import at.mtr.sewfar.ui.common.formatMoney
@@ -116,14 +112,12 @@ import at.mtr.sewfar.ui.common.GroupHeader
 import at.mtr.sewfar.ui.common.LabeledTextField
 import at.mtr.sewfar.ui.common.PhotoTile
 import at.mtr.sewfar.ui.common.SectionLabel
-import at.mtr.sewfar.ui.common.TextDialog
 import at.mtr.sewfar.ui.common.currentLocale
 import at.mtr.sewfar.ui.common.formatMetres
 import at.mtr.sewfar.ui.common.label
 import at.mtr.sewfar.ui.common.metresInput
 import at.mtr.sewfar.ui.photos.StagedPhotoField
 import at.mtr.sewfar.ui.common.AddDetails
-import at.mtr.sewfar.ui.common.TextDetail
 import at.mtr.sewfar.ui.photos.ImageSource
 import at.mtr.sewfar.ui.photos.PhotoStrip
 import java.io.File
@@ -303,8 +297,7 @@ private fun validOrBlank(text: String, parse: (String) -> Any?) = text.isBlank()
 
 /**
  * "New fabric" (SPEC 4.4), full screen: photo, type, colour and pattern by tap, then amount and width, the name last,
- * then price, composition, weight, location and notes under "Add details" as on the page (their dialogs take the
- * form's place); all optional, Save waits for a photo, a type or a name. Nothing is focused, so the keyboard waits for a tap. [stage] processes a chosen photo into the cache and returns its path, which [onSave]
+ * then price, composition, weight, location and notes under "Add details" as on the page; all optional, Save waits for a photo, a type or a name. Nothing is focused, so the keyboard waits for a tap. [stage] processes a chosen photo into the cache and returns its path, which [onSave]
  * gets (null without photo).
  */
 @Composable
@@ -327,8 +320,8 @@ fun NewFabricDialog(
     var boughtOn by rememberSaveable { mutableStateOf<LocalDate?>(null) }
     var editingBought by rememberSaveable { mutableStateOf(false) }
     var weight by rememberSaveable { mutableStateOf<Int?>(null) }
+    var editingWeight by rememberSaveable { mutableStateOf(false) }
     var texts by rememberSaveable { mutableStateOf(mapOf<String, String>()) } // by FabricText key
-    var editing by rememberSaveable { mutableStateOf<String?>(null) } // "weight" or a FabricText key
     var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
     // Not saveable: a recreated dialog has no staging coroutine left to clear it.
     var staging by remember { mutableStateOf(false) }
@@ -336,25 +329,6 @@ fun NewFabricDialog(
     val canSave = (name.isNotBlank() || photoPath != null || type != null) &&
         validOrBlank(amount, Lengths::parseMetres) && validOrBlank(width, Lengths::parseWhole)
     val label = fabricLabel(name.trim(), type, colour?.name.orEmpty(), pattern?.name.orEmpty())
-    // One dialog at a time: "Bought" takes the place of the form while open, the form's state stays.
-    if (editingBought) {
-        BoughtDialog(
-            priceCents, shop, boughtOn ?: today, currency,
-            onSave = { c, s, d -> priceCents = c; shop = s; boughtOn = d; editingBought = false },
-            onRemove = { priceCents = null; shop = ""; boughtOn = null; editingBought = false }.takeIf { priceCents != null },
-            onDismiss = { editingBought = false },
-        )
-        return
-    }
-    val editingText = FabricTexts.firstOrNull { it.key == editing }
-    if (editing == "weight") return WeightDialog(weight, onSave = { weight = it; editing = null }, onDismiss = { editing = null })
-    if (editingText != null) {
-        val textLabel = stringResource(editingText.label)
-        return TextDialog(
-            textLabel, textLabel, initial = texts[editingText.key].orEmpty(), singleLine = editingText.singleLine, required = false,
-            onSave = { texts = texts + (editingText.key to it); editing = null }, onDismiss = { editing = null },
-        )
-    }
     FormDialog(
         stringResource(R.string.fabric_new), canSave = canSave && !staging,
         onSave = {
@@ -382,7 +356,6 @@ fun NewFabricDialog(
             MetresField(amount, { amount = it }, stringResource(R.string.fabric_amount), "field-amount", modifier = Modifier.weight(1f))
             WholeField(width, { width = it }, stringResource(R.string.fabric_width), stringResource(R.string.unit_cm), "field-width", modifier = Modifier.weight(1f))
         }
-        // The same "Bought" form as on the page; it creates the fabric's expense (SPEC 4.4).
         val adds = mutableListOf<@Composable () -> Unit>()
         val cents = priceCents
         if (cents == null) adds += { AddChip(stringResource(R.string.fabric_price), "add-price") { editingBought = true } }
@@ -393,13 +366,23 @@ fun NewFabricDialog(
             placeholder = fabricLabel("", type, colour?.name.orEmpty(), pattern?.name.orEmpty()).takeIf { type != null || colour != null || pattern != null },
         )
         val composition = FabricTexts.first()
-        TextDetail(stringResource(composition.label), texts[composition.key].orEmpty(), composition.key, adds) { editing = composition.key }
+        EditableText(stringResource(composition.label), texts[composition.key].orEmpty(), composition.key, adds, composition.singleLine) { texts = texts + (composition.key to it) }
         val w = weight
-        if (w != null) EditableValue(stringResource(R.string.fabric_weight), "weight", "$w ${stringResource(R.string.unit_gsm)}") { editing = "weight" }
-        else adds += { AddChip(stringResource(R.string.fabric_weight), "add-weight") { editing = "weight" } }
-        FabricTexts.drop(1).forEach { t -> TextDetail(stringResource(t.label), texts[t.key].orEmpty(), t.key, adds) { editing = t.key } }
+        if (w != null) EditableValue(stringResource(R.string.fabric_weight), "weight", "$w ${stringResource(R.string.unit_gsm)}") { editingWeight = true }
+        else adds += { AddChip(stringResource(R.string.fabric_weight), "add-weight") { editingWeight = true } }
+        FabricTexts.drop(1).forEach { t -> EditableText(stringResource(t.label), texts[t.key].orEmpty(), t.key, adds, t.singleLine) { texts = texts + (t.key to it) } }
         AddDetails(adds)
     }
+    if (editingBought) {
+        // The same "Bought" form as on the page; it creates the fabric's expense (SPEC 4.4).
+        BoughtDialog(
+            priceCents, shop, boughtOn ?: today, currency,
+            onSave = { c, s, d -> priceCents = c; shop = s; boughtOn = d; editingBought = false },
+            onRemove = { priceCents = null; shop = ""; boughtOn = null; editingBought = false }.takeIf { priceCents != null },
+            onDismiss = { editingBought = false },
+        )
+    }
+    if (editingWeight) WeightDialog(weight, onSave = { weight = it; editingWeight = false }, onDismiss = { editingWeight = false })
 }
 
 /**
@@ -709,12 +692,7 @@ private fun BoughtDialog(
     var price by rememberSaveable { mutableStateOf(priceCents?.let { Money.toInput(it, separator) }.orEmpty()) }
     var shop by rememberSaveable { mutableStateOf(initialShop) }
     var date by rememberSaveable { mutableStateOf(boughtOn) }
-    var pickingDate by rememberSaveable { mutableStateOf(false) }
     val cents = Money.parseCents(price)
-    if (pickingDate) {
-        DatePickDialog(date, onPick = { date = it; pickingDate = false }, onDismiss = { pickingDate = false })
-        return
-    }
     val save = { cents?.let { onSave(it, shop.trim(), date) }; Unit }
     FormDialog(stringResource(R.string.fabric_bought), canSave = cents != null, onSave = save, onDismiss = onDismiss, backSaves = true,
         changed = cents != priceCents || shop != initialShop || date != boughtOn, fullScreen = true,
@@ -724,7 +702,7 @@ private fun BoughtDialog(
             shop, { shop = it }, stringResource(R.string.purchase_shop), fieldModifier = Modifier.testTag("field-shop"),
             onDone = { if (cents != null) save() },
         )
-        DateField(stringResource(R.string.purchase_date), date, "boughtDate") { pickingDate = true }
+        DateField(stringResource(R.string.purchase_date), date, "boughtDate") { date = it }
         onRemove?.let { TextButton(onClick = it, modifier = Modifier.testTag("removePrice")) { Text(stringResource(R.string.fabric_remove_price)) } }
     }
 }
