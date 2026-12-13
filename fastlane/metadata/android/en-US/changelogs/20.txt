@@ -1,0 +1,1 @@
+New: share a project as a PDF. The share icon on the project page makes a one- or few-page A4 project sheet with photos, patterns (designer and link), fabrics, machine settings and notes, to send by message or email or to print. The person's measurements are not included. No database or backup format change; your data is kept.
