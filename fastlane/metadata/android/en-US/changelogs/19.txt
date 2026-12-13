@@ -1,0 +1,1 @@
+New: Thimbly now runs on older phones, from Android 8.0 (it needed Android 14 before). On Android 11 and older there is no "Wallpaper colours" setting. No database or backup format change; your data is kept.

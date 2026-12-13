@@ -1,0 +1,1 @@
+Neu: Thimbly läuft jetzt auch auf älteren Handys, ab Android 8.0 (bisher war Android 14 nötig). Unter Android 11 und älter gibt es die Einstellung „Hintergrundbild-Farben“ nicht. Keine Änderung an Datenbank oder Sicherungsformat; deine Daten bleiben erhalten.
