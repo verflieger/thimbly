@@ -61,6 +61,11 @@ guiding rule).
 - Size suggestion from measurements: patterns get a size chart (size → body measurements), the project page suggests
   a size from the person's newest measurements. Needs a new table and rules for between-size cases; the Size field
   stays free text.
+- Tablets (checked 2026-12-13, from the code only): the app runs and rotates, but it is the phone layout
+  stretched. The two square photo columns (Done gallery, fabrics) make huge tiles; the project page's 4:3 cover is
+  taller than a landscape screen; rows, status buttons and fields span the full width. Smallest fix: adaptive grid
+  columns (`GridCells.Adaptive(160.dp)`) and a centred maximum content width (~640 dp) for pages and forms. No
+  list-and-page side by side (a second layout). Tablet screenshots for the Play listing.
 - Shopping list (could become planned purchases).
 - Phone transfer: `allowBackup=false` also blocks Android's device-to-device transfer. Allow it while keeping cloud
   backup off (`dataExtractionRules`). Not needed for now (2026-11-28); the backup reminder (SPEC 8.2) covers the
