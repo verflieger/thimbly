@@ -373,4 +373,9 @@
     <string name="fabric_colour_question">Which colour?</string>
     <string name="fabric_pattern_question">Which pattern?</string>
     <string name="fabric_filter_all">All</string>
+    <string name="action_share_pdf">Share as PDF</string>
+    <string name="pdf_failed">Couldn\'t create the PDF</string>
+    <string name="pdf_sewn_for">Sewn for %1$s</string>
+    <string name="pdf_footer">Thimbly · %1$s</string>
+    <string name="pdf_by">by %1$s</string>
 </resources>

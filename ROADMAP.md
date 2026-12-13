@@ -52,9 +52,19 @@ guiding rule).
 - Deadlines, checklists or step lists on projects; risk: they crowd the project page.
 - Statistics: time and projects per month/year, most-sewn patterns (wanted 2026-12-12, to follow the work over years).
 - "Sew again" mark on patterns (replaces the project rating dropped on 2026-11-25); the pattern list can filter by it.
-- Share a project as a PDF ("project sheet", from the project page): name, status and dates, photos (cover large),
-  patterns, size, fabric, machine settings and notes on one or two A4 pages, via the Android share sheet or printed.
-  Android's `PdfDocument`, no new dependency or permission, nothing stored. Leaves out the person's measurements.
+- Share as text (idea, 2026-12-13; a tester asked to share projects): a share icon on a page sends a short plain
+  text via the Android share sheet, readable without Thimbly. No file format, no import, nothing stored; one helper
+  (`shareFile` plus an optional `EXTRA_TEXT`). Parts, each alone:
+  1. Measurements (person page), e.g. for someone who sews for you: "Anna – measured 1 Dec 2026: height 168 cm,
+     bust 92 cm, …". The receiver types them in. Only if that turns out to be annoying: a Thimbly file the receiver
+     imports as a new dated measurement set for a person they pick (needs a frozen file format).
+  2. Project (project page): name, patterns and size, fabric, finish date, with the cover photo attached (messengers
+     show the text as its caption, email as the body; some apps drop the text). Not the measurements or notes.
+     The quick message; the PDF project sheet (SPEC 3.6) stays the full record to keep or print.
+  3. Machine setting (setting page): its values ("Jersey hem: stretch stitch, length 3.0, …").
+  4. Pattern (pattern page): name, designer, link.
+  5. Fabric (fabric page): name, type, composition, weight, width, where bought.
+  Sharing between Thimbly users (importing a project) is not planned: it needs a merge import, like Sync.
 - Pattern PDFs stored in the app (separate, optional backup part because of size).
 - Measurement hints: each measurement shows a short hint and a simple drawing of where and how to measure (ⓘ next
   to the field). Static texts and vector drawings (EN/DE), no new data.

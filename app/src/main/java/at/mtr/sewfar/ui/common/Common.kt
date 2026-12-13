@@ -1,5 +1,7 @@
 package at.mtr.sewfar.ui.common
 
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalResources
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.platform.LocalView
@@ -272,6 +274,8 @@ fun DetailScaffold(
     onBack: () -> Unit,
     onDelete: () -> Unit,
     onEdit: (() -> Unit)? = null,
+    /** More icons between ✎ and delete (the project's share, SPEC 3.6). */
+    actions: @Composable () -> Unit = {},
     content: @Composable (PaddingValues) -> Unit,
 ) {
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
@@ -300,6 +304,7 @@ fun DetailScaffold(
                             Icon(Icons.Outlined.Edit, stringResource(R.string.action_edit))
                         }
                     }
+                    actions()
                     IconButton(onClick = { confirmingDelete = true }, modifier = Modifier.testTag("delete")) {
                         Icon(Icons.Outlined.Delete, stringResource(R.string.action_delete))
                     }
@@ -495,9 +500,14 @@ fun LabeledTextField(
 /** "3 h 20 min", "45 min" (SPEC 3.3). */
 @Composable
 fun formatDuration(millis: Long): String {
+    return formatDuration(LocalResources.current, millis)
+}
+
+/** [formatDuration] outside composition (the project sheet, SPEC 3.6). */
+fun formatDuration(res: Resources, millis: Long): String {
     val minutes = millis / 60_000
-    return if (minutes >= 60) stringResource(R.string.duration_h_min, minutes / 60, minutes % 60)
-    else stringResource(R.string.duration_min, minutes)
+    return if (minutes >= 60) res.getString(R.string.duration_h_min, minutes / 60, minutes % 60)
+    else res.getString(R.string.duration_min, minutes)
 }
 
 private const val DayMillis = 86_400_000L

@@ -1,5 +1,7 @@
 package at.mtr.sewfar.ui.library
 
+import android.content.res.Resources
+import androidx.compose.ui.platform.LocalResources
 import at.mtr.sewfar.ui.common.DateField
 import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.format
@@ -139,13 +141,18 @@ data class FabricItem(val fabric: FabricWithUse, val coverPhotoId: String?)
  * (plain and other leave the pattern out), else "Fabric". [colour] and [print] hold the stored names.
  */
 @Composable
-fun fabricLabel(name: String, type: FabricType?, colour: String, print: String): String = name.ifBlank {
+fun fabricLabel(name: String, type: FabricType?, colour: String, print: String): String {
+    return fabricLabel(LocalResources.current, name, type, colour, print)
+}
+
+/** [fabricLabel] outside composition (the project sheet, SPEC 3.6). */
+fun fabricLabel(res: Resources, name: String, type: FabricType?, colour: String, print: String): String = name.ifBlank {
     listOfNotNull(
-        type?.let { stringResource(it.label) },
-        enumOrNull<FabricColour>(colour)?.let { stringResource(it.label) },
+        type?.let { res.getString(it.label) },
+        enumOrNull<FabricColour>(colour)?.let { res.getString(it.label) },
         // "Plain" and "Other" say nothing a reader would miss.
-        enumOrNull<FabricPattern>(print)?.takeIf { it != FabricPattern.PLAIN && it != FabricPattern.OTHER }?.let { stringResource(it.label) },
-    ).joinToString(" · ").ifBlank { stringResource(R.string.fabric_untitled) }
+        enumOrNull<FabricPattern>(print)?.takeIf { it != FabricPattern.PLAIN && it != FabricPattern.OTHER }?.let { res.getString(it.label) },
+    ).joinToString(" · ").ifBlank { res.getString(R.string.fabric_untitled) }
 }
 
 /** The swatch of a colour (SPEC 4.4); multicolour is a rainbow. */

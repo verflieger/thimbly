@@ -19,7 +19,12 @@ import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.MachineType
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.ProjectStatus
+import android.content.res.Resources
 import java.io.InputStream
+import java.io.OutputStream
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import java.time.LocalDate
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -124,4 +129,20 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
     fun setCover(photoId: String?) = write { container.photos.setCover(PhotoOwner.PROJECT, id, photoId) }
 
     suspend fun delete(): DeletionToken? = run { projects.delete(id) }
+
+    /** Writes the project sheet (SPEC 3.6) with the page's current state into [out]. */
+    suspend fun writePdf(res: Resources, out: OutputStream) {
+        val page = state.first { it.loaded }
+        val types = container.machines.observeSetups().first().associate { it.id to it.machineType }
+        val setups = page.setups.mapNotNull { link ->
+            types[link.setupId]?.let { type ->
+                val values = container.machines.observeValues(link.setupId).first().associate { it.key to it.value }
+                SheetSetup(link.setupId, type, values, container.machines.observeSetup(link.setupId).first()?.notes.orEmpty())
+            }
+        }
+        val trackTime = container.settings.trackTime.first()
+        withContext(Dispatchers.Default) {
+            ProjectPdf.write(res, page, setups, trackTime, container.time.nowMillis(), container.photoFiles::file, out)
+        }
+    }
 }

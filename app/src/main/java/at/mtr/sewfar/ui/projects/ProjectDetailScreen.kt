@@ -26,6 +26,12 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
+import at.mtr.sewfar.ui.common.shareFile
+import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -157,6 +163,11 @@ fun ProjectDetailScreen(
     val deletedText = stringResource(R.string.project_deleted)
     val removedText = stringResource(R.string.removed)
     var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
+    var sharing by remember { mutableStateOf(false) }
+    val context = LocalContext.current
+    val resources = LocalResources.current
+    val untitled = stringResource(R.string.project_untitled)
+    val pdfFailed = stringResource(R.string.pdf_failed)
     // The camera may recreate the activity while "New fabric" is open (SPEC 4.4).
     var newFabricName by rememberSaveable { mutableStateOf<String?>(null) }
 
@@ -172,6 +183,24 @@ fun ProjectDetailScreen(
         title = project.name.ifBlank { stringResource(R.string.project_untitled) },
         onBack = onBack,
         onEdit = { picking = Picking.Rename },
+        actions = {
+            if (sharing) {
+                IconButton(onClick = {}, enabled = false) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }
+            } else IconButton(onClick = {
+                sharing = true
+                scope.launch {
+                    try {
+                        shareFile(context, ProjectPdf.fileName(project.name, untitled), "application/pdf") { viewModel.writePdf(resources, it) }
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) { // e.g. an unreadable photo or a full cache
+                        messages.show(pdfFailed)
+                    } finally {
+                        sharing = false
+                    }
+                }
+            }, modifier = Modifier.testTag("sharePdf")) { Icon(Icons.Outlined.Share, stringResource(R.string.action_share_pdf)) }
+        },
         onDelete = {
             scope.launch {
                 val token = viewModel.delete()

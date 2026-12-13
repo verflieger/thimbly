@@ -32,6 +32,8 @@ data class FabricWithUse(@androidx.room.Embedded val fabric: FabricEntity, val u
 data class LinkedFabric(
     val linkId: String, val fabricId: String, val name: String, val type: at.mtr.sewfar.domain.FabricType?, val colour: String,
     val print: String, val usedCm: Int?, val amountCm: Int?, val usedTotalCm: Int,
+    /** For the project sheet (SPEC 3.6). */
+    val composition: String = "", val weightGsm: Int? = null, val widthCm: Int? = null,
 ) {
     val remainingCm: Int? get() = remainingWith(usedCm)
 
@@ -64,6 +66,8 @@ data class LinkedPattern(
     val linkId: String, val patternId: String, val name: String, val designer: String, val garmentType: at.mtr.sewfar.domain.GarmentType?,
     /** This project's size and adjustments for the pattern (SPEC 3.2). */
     val size: String = "", val adjustments: String = "",
+    /** The pattern's link, for the project sheet (SPEC 3.6). */
+    val url: String = "",
 )
 
 data class ProjectPatternName(val projectId: String, val name: String, val size: String = "", val adjustments: String = "")
@@ -207,7 +211,7 @@ interface ProjectDao {
     suspend fun countPatterns(projectId: String): Int
 
     @Query(
-        "SELECT pp.id AS linkId, p.id AS patternId, p.name, p.designer, p.garmentType, pp.size, pp.adjustments FROM project_pattern pp " +
+        "SELECT pp.id AS linkId, p.id AS patternId, p.name, p.designer, p.url, p.garmentType, pp.size, pp.adjustments FROM project_pattern pp " +
             "JOIN pattern p ON p.id = pp.patternId " +
             "WHERE pp.projectId = :projectId AND pp.deletedAt IS NULL AND p.deletedAt IS NULL ORDER BY pp.sortOrder",
     )
@@ -235,7 +239,8 @@ interface ProjectDao {
     suspend fun nextFabricOrder(projectId: String): Int
 
     @Query(
-        "SELECT l.id AS linkId, f.id AS fabricId, f.name, f.type, f.colour, f.print, l.usedCm, f.amountCm, $UsedTotalCm FROM project_fabric l " +
+        "SELECT l.id AS linkId, f.id AS fabricId, f.name, f.type, f.colour, f.print, l.usedCm, f.amountCm, $UsedTotalCm, " +
+            "f.composition, f.weightGsm, f.widthCm FROM project_fabric l " +
             "JOIN fabric f ON f.id = l.fabricId " +
             "WHERE l.projectId = :projectId AND l.deletedAt IS NULL AND f.deletedAt IS NULL ORDER BY l.sortOrder",
     )

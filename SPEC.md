@@ -17,7 +17,7 @@ screens, fields and tabs).
 - Languages: English (`values`) and standard German (`values-de`), following the system or (Android 13 and later)
   Android's per-app language setting. Dates follow the locale.
 - **Offline:** no `INTERNET` permission, no analytics, no crash reporting, `allowBackup=false`. Data leaves the
-  device only through a backup the user exports (§8).
+  device only when the user exports or shares it: a backup (§8), a photo (§3.5) or a project sheet (§3.6).
 - **One runtime permission, optional:** notifications, asked for when a timer is started (§3.3; Android 13 and later,
   older Android allows them without asking); everything works without it. Camera via `TakePicture` (works without
   `CAMERA` only while the merged manifest does not declare it), gallery via the Photo Picker (on older phones without
@@ -179,7 +179,7 @@ screens, fields and tabs).
 
 ### 3.2 Project page
 
-One scrolling page. The top bar shows the name with ✎ (rename dialog) and delete (with Undo).
+One scrolling page. The top bar shows the name with ✎ (rename dialog), share as PDF (§3.6) and delete (with Undo).
 
 Above the sections, the cover photo (§3.5) fills the width at 4:3 (cropped) once the project has a photo
 (2026-11-28); a tap opens it in the viewer. A project without photos starts with the status.
@@ -310,6 +310,41 @@ from an imported older backup) is appended to the notes.
   written and forced to storage (fsync of the file and its folder, 2026-11-26: without it a crash or power loss
   seconds later left the row with an empty or missing file). A deleted photo's file is removed with its row after the 60 s Undo window (§6); files without a row
   (e.g. after a crash) are removed once older than that window.
+
+### 3.6 Share as PDF (2026-12-13)
+
+A project can be shared as a one- or few-page A4 PDF, a "project sheet" to send to someone or print (a tester asked
+to share projects). Nothing is stored; there is no import.
+
+- **Entry:** the share icon in the project page's top bar, left of delete ("Share as PDF" / "Als PDF teilen"). One
+  tap, no dialog (simplicity over options): the sheet shows what the project page shows except the person's
+  measurements, which stay on the phone (sharing them is a separate idea, ROADMAP).
+- **While it is built** the icon shows a spinner and does nothing more; then the Android share sheet opens with the
+  PDF (via the cache's share folder, like a shared backup, §8.2); messengers, email and PDF viewers (which also
+  print) take it. A failure says "Couldn't create the PDF" / "PDF konnte nicht erstellt werden".
+- **File name:** "<project name>.pdf"; `/ \ : * ? " < > |` and control characters become "_", whitespace is
+  collapsed, at most 80 characters before ".pdf".
+- **Layout** (A4, 18 mm margins, system sans-serif, black text, the only colour is in the photos; texts in the app's
+  language, dates as in the app):
+  - Header: on the left the name (20 pt bold), below it (10 pt) the status with started – finished and the total time
+    ("Done · 3 Mar 2026 – 14 Mar 2026 · 6 h 40 min"; one date when both are the same day; dates and time only when set,
+    time only while time tracking is on, §3.3), "Sewn for <person>", and the labels ("Gift · Costume", 8.5 pt grey). On
+    the right, the cover photo (§3.5) 70 × 52.5 mm, a third of the width of A4 (4:3, cropped like the page's cover);
+    without photos the text uses the full width.
+  - Then the filled sections, each with an 11 pt bold heading above a thin grey line, body 10 pt, secondary text 8.5 pt
+    grey: **Patterns** ("**Twirl dress Frieda** by Keine Naht · Dress" / "… von Keine Naht · Kleid", only the name bold;
+    below it "Size 122 · <adjustments>", then the link (grey, without "https://" and "www.", never cut off, so it can be
+    typed from paper); a project without patterns shows its "Size" line instead), **Fabric** ("**Name** · Type",
+    right-aligned "1.2 m used"; below it what is set of "95% cotton, 5% elastane · 220 g/m² · 150 cm wide" / "… · 150 cm
+    breit"; not the price, where bought, location or the fabric's notes), **Machine
+    settings** ("Setting · Machine" bold, below it the values "Stitch length: 2.5 · Needle tension: 4 · …", then the
+    setting's notes), **Notes** and, last, **Photos**: the other photos in their page order, 3 per row, about 55 × 41 mm
+    (4:3, cropped), below each its caption (8 pt, at most 2 lines) and day (grey).
+  - A photo tile or a pattern, fabric or setting never splits across pages (a pattern's details, a fabric's details and
+    a setting's values and notes show at most 6 lines each, ending in "…"); long notes continue on the next page.
+  - Footer on every page, 7.5 pt grey: "Thimbly · <today>" on the left, "<page> / <pages>" on the right.
+  - Photos are scaled down for print (about 150 dpi), so a sheet with many photos stays a few MB. A photo whose file is
+    missing is left out.
 
 ## 4. Sewing room: patterns, people, expenses, fabrics
 

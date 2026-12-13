@@ -1,0 +1,96 @@
+package at.mtr.sewfar.ui
+
+import androidx.test.core.app.ApplicationProvider
+import at.mtr.sewfar.data.NewFabric
+import at.mtr.sewfar.data.TestDb
+import at.mtr.sewfar.domain.GarmentType
+import at.mtr.sewfar.domain.MachineType
+import at.mtr.sewfar.domain.PhotoOwner
+import at.mtr.sewfar.domain.ProjectStatus
+import at.mtr.sewfar.ui.projects.ProjectPdf
+import at.mtr.sewfar.ui.projects.SheetSetup
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import java.io.File
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.test.runTest
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.GraphicsMode
+
+/** SPEC 3.6: the project sheet. */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+class ProjectPdfTest {
+    private lateinit var t: TestDb
+
+    @Before fun setUp() { t = TestDb() }
+    @After fun tearDown() = t.close()
+
+    @Test
+    fun fullProjectBecomesAPdf() = runTest {
+        val id = t.projects.create("Summer dress")
+        t.projects.setStatus(id, ProjectStatus.DONE)
+        t.projects.edit(id) { it.copy(notes = List(40) { "Line $it of the notes, long enough to wrap around on the page at least once." }.joinToString("\n")) }
+        val pattern = t.patterns.create("Mila", GarmentType.DRESS)
+        t.patterns.edit(pattern) { it.copy(designer = "Studio X", url = "https://www.example.com/mila") }
+        t.projects.addPattern(id, pattern)
+        t.projects.addFabric(id, t.fabrics.create(NewFabric(
+            name = "Striped jersey", amountCm = 300, composition = "95% cotton, 5% elastane", weightGsm = 220, widthCm = 150,
+        )))
+        val machine = t.machines.create("Brother", MachineType.SEWING_MACHINE)
+        val setup = t.machines.createSetup(machine, "Jersey hem", mapOf("stitch_length" to "3.0", "needle" to "80 jersey"))
+        t.projects.addSetup(id, setup)
+        t.projects.addTag(id, "Gift")
+        t.persons.create("Anna").also { p -> t.projects.edit(id) { it.copy(personId = p) } }
+        repeat(8) { t.photos.add(PhotoOwner.PROJECT, id) { TestDb.jpeg(400, 300).inputStream() } }
+
+        val state = t.projectPage.state(id).first()
+        val values = t.machines.observeValues(setup).first().associate { it.key to it.value }
+        val sheet = ProjectPdf.layOut(
+            ApplicationProvider.getApplicationContext<android.content.Context>().resources, state,
+            listOf(SheetSetup(setup, MachineType.SEWING_MACHINE, values, "Walking foot on")), trackTime = true, now = t.time.now, t.photoFiles::file,
+        )
+        assertTrue("long notes continue on another page", sheet.pageCount >= 2)
+        // PdfDocument has no Robolectric backend: draw the pages on bitmaps instead (build/sheet-<n>.png, to look at).
+        repeat(sheet.pageCount) { n ->
+            val bitmap = Bitmap.createBitmap(595 * 2, 842 * 2, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.WHITE) }
+            sheet.draw(n, Canvas(bitmap).apply { scale(2f, 2f) })
+            File("build/sheet-$n.png").outputStream().use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        }
+    }
+
+    @Test
+    fun missingPhotoFilesAreLeftOut() = runTest {
+        val id = t.projects.create("Shirt")
+        val photos = List(2) { t.photos.add(PhotoOwner.PROJECT, id) { TestDb.jpeg(400, 300).inputStream() } }
+        t.photoFiles.file(photos.last()).delete() // the newest, so the cover
+        val sheet = ProjectPdf.layOut(
+            ApplicationProvider.getApplicationContext<android.content.Context>().resources, t.projectPage.state(id).first(),
+            emptyList(), trackTime = true, now = t.time.now, t.photoFiles::file,
+        )
+        val bitmap = Bitmap.createBitmap(595, 842, Bitmap.Config.ARGB_8888)
+        sheet.draw(0, Canvas(bitmap))
+        assertEquals(1, sheet.pageCount)
+    }
+
+    @Test
+    fun headingMovesWithTheNextBlockAndBigBlocksStartANewPage() {
+        val pages = ProjectPdf.paginate(listOf(50f to false, 10f to true, 30f to false, 90f to false, 5f to false), top = 0f, bottom = 70f)
+        // The 90 high block can't fit anywhere: it gets a page of its own rather than an endless loop of new pages.
+        assertEquals(listOf(listOf(0 to 0f), listOf(1 to 0f, 2 to 10f), listOf(3 to 0f), listOf(4 to 0f)), pages)
+    }
+
+    @Test
+    fun fileNameIsSafe() {
+        assertEquals("Hose_Rock_ Teil 2.pdf", ProjectPdf.fileName("  Hose/Rock:\n Teil   2 ", "Untitled"))
+        assertEquals("Untitled.pdf", ProjectPdf.fileName("   ", "Untitled"))
+        assertEquals(84, ProjectPdf.fileName("x".repeat(200), "Untitled").length)
+    }
+}

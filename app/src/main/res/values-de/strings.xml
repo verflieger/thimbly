@@ -371,4 +371,9 @@
     <string name="fabric_colour_question">Welche Farbe?</string>
     <string name="fabric_pattern_question">Welches Muster?</string>
     <string name="fabric_filter_all">Alle</string>
+    <string name="action_share_pdf">Als PDF teilen</string>
+    <string name="pdf_failed">PDF konnte nicht erstellt werden</string>
+    <string name="pdf_sewn_for">Genäht für %1$s</string>
+    <string name="pdf_footer">Thimbly · %1$s</string>
+    <string name="pdf_by">von %1$s</string>
 </resources>

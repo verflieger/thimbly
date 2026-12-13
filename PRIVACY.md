@@ -1,6 +1,6 @@
 # Privacy Policy – Thimbly
 
-Last updated: 5 December 2026
+Last updated: 13 December 2026
 
 Thimbly is an offline sewing project tracker for Android, published on Google Play by the developer "Thimbly".
 
@@ -13,8 +13,8 @@ Thimbly is an offline sewing project tracker for Android, published on Google Pl
   Thimbly. Uninstalling the app deletes this data.
 - **Photos.** Photos you take open your camera app; photos you pick come from Android's photo picker. Thimbly stores
   a copy without location or other EXIF data. It needs no camera or storage permission.
-- **Backups and sharing happen only when you do them.** A backup or a photo leaves the app only when you save or
-  share it yourself, or when you turn on the weekly automatic backup to a folder you choose. If that folder or the
+- **Backups and sharing happen only when you do them.** A backup, a photo or a project sheet (PDF) leaves the app only
+  when you save or share it yourself, or when you turn on the weekly automatic backup to a folder you choose. If that folder or the
   app you share with belongs to a cloud service, that service's privacy policy applies to the copy.
 - **Notifications** (optional) show a running timer. If you don't allow them, everything else still works.
 - **Children.** Thimbly is not aimed at children and collects no data from anyone.
@@ -27,7 +27,7 @@ Questions: open an issue at [github.com/verflieger/thimbly/issues](https://githu
 
 # Datenschutzerklärung – Thimbly
 
-Stand: 5. Dezember 2026
+Stand: 13. Dezember 2026
 
 Thimbly ist eine Offline-App für Android, um Nähprojekte zu verwalten, auf Google Play veröffentlicht vom Entwickler „Thimbly“.
 
@@ -41,8 +41,8 @@ Thimbly ist eine Offline-App für Android, um Nähprojekte zu verwalten, auf Goo
 - **Fotos.** Zum Fotografieren öffnet sich deine Kamera-App, ausgewählte Fotos kommen aus der Fotoauswahl von Android.
   Thimbly speichert eine Kopie ohne Standort- und andere EXIF-Daten. Dafür ist keine Kamera- oder
   Speicherberechtigung nötig.
-- **Sicherungen und Teilen nur, wenn du es tust.** Eine Sicherung oder ein Foto verlässt die App nur, wenn du sie
-  selbst speicherst oder teilst oder die wöchentliche automatische Sicherung in einen von dir gewählten Ordner
+- **Sicherungen und Teilen nur, wenn du es tust.** Eine Sicherung, ein Foto oder ein Projektblatt (PDF) verlässt die App
+  nur, wenn du es selbst speicherst oder teilst oder die wöchentliche automatische Sicherung in einen von dir gewählten Ordner
   einschaltest. Gehört dieser Ordner oder die App, mit der du teilst, zu einem Cloud-Dienst, gilt für die Kopie
   dessen Datenschutzerklärung.
 - **Benachrichtigungen** (optional) zeigen einen laufenden Timer. Ohne sie funktioniert alles andere genauso.
