@@ -25,7 +25,7 @@ android {
 
     defaultConfig {
         applicationId = "at.mtr.sewfar"
-        minSdk = 34
+        minSdk = 26
         targetSdk = 37
         // Raise versionCode for every APK given to others: Android only installs higher versions as updates.
         versionCode = 18

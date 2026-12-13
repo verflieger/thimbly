@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui.theme
 
+import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -72,9 +73,10 @@ private val DarkColors = darkColorScheme(
 @Composable
 fun SewFarTheme(dynamicColor: Boolean = false, content: @Composable () -> Unit) {
     val dark = isSystemInDarkTheme()
+    val dynamic = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S // Material You needs Android 12
     val colors = when {
-        dynamicColor && dark -> dynamicDarkColorScheme(LocalContext.current)
-        dynamicColor -> dynamicLightColorScheme(LocalContext.current)
+        dynamic && dark -> dynamicDarkColorScheme(LocalContext.current)
+        dynamic -> dynamicLightColorScheme(LocalContext.current)
         dark -> DarkColors
         else -> LightColors
     }

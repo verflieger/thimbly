@@ -1,6 +1,7 @@
 package at.mtr.sewfar.ui.common
 
 import android.Manifest
+import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -18,5 +19,6 @@ fun rememberAskForTimerNotification(): () -> Unit {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         if (granted) (context.applicationContext as SewFarApp).container.timerNotification.refresh()
     }
-    return { if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
+    // Below Android 13 the permission doesn't exist: the request would return "denied" without asking.
+    return { if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && !NotificationManagerCompat.from(context).areNotificationsEnabled()) launcher.launch(Manifest.permission.POST_NOTIFICATIONS) }
 }

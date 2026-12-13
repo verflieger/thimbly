@@ -13,20 +13,20 @@ screens, fields and tabs).
 ## 1. Platform & constraints
 
 - Kotlin, Jetpack Compose + Material 3, Room, DataStore, WorkManager (auto-backup), kotlinx.serialization.
-- `applicationId = "at.mtr.sewfar"`, minSdk 34, targetSdk/compileSdk 37. Licence GPLv3.
-- Languages: English (`values`) and standard German (`values-de`), following the system or Android's per-app
-  language setting. Dates follow the locale.
+- `applicationId = "at.mtr.sewfar"`, minSdk 26 (Android 8.0), targetSdk/compileSdk 37. Licence GPLv3.
+- Languages: English (`values`) and standard German (`values-de`), following the system or (Android 13 and later)
+  Android's per-app language setting. Dates follow the locale.
 - **Offline:** no `INTERNET` permission, no analytics, no crash reporting, `allowBackup=false`. Data leaves the
   device only through a backup the user exports (§8).
-- **One runtime permission, optional:** notifications, asked for when a timer is started (§3.3); everything works
-  without it. Camera via `TakePicture` (works without `CAMERA` only while the merged manifest does
-  not declare it), gallery via the Photo Picker. A build check fails if the merged manifest contains `INTERNET` or
-  `CAMERA`.
+- **One runtime permission, optional:** notifications, asked for when a timer is started (§3.3; Android 13 and later,
+  older Android allows them without asking); everything works without it. Camera via `TakePicture` (works without
+  `CAMERA` only while the merged manifest does not declare it), gallery via the Photo Picker (on older phones without
+  it, the system file chooser). A build check fails if the merged manifest contains `INTERNET` or `CAMERA`.
 - **Sync-ready data:** UUID string keys; `createdAt`, `updatedAt`, `deletedAt` on every row. Deleted data is really
   removed after the Undo window; `deletion_log` remembers which rows were removed, so a future sync can pass
   deletions on (§6). Photo files are immutable.
 - Theme: Material 3 with an own calm, textile-inspired colour scheme, light/dark following the system; a setting
-  switches to dynamic colour.
+  switches to dynamic colour (Android 12 and later; older phones do not show the setting).
 - Screen changes use short (250 ms) slide transitions, also for the predictive back gesture; the default 700 ms fades
   feel sluggish.
 

@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui.settings
 
+import android.os.Build
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
@@ -67,18 +68,20 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
         },
     ) { padding ->
         Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
-            SectionHeader(stringResource(R.string.settings_appearance))
-            ListItem(
-                headlineContent = { Text(stringResource(R.string.settings_dynamic_color)) },
-                supportingContent = { Text(stringResource(R.string.settings_dynamic_color_summary)) },
-                trailingContent = {
-                    Switch(
-                        checked = dynamicColor,
-                        onCheckedChange = { enabled -> scope.launch { settings.setDynamicColor(enabled) } },
-                    )
-                },
-            )
-            HorizontalDivider()
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { // dynamic colour, the only Appearance setting, needs Android 12
+                SectionHeader(stringResource(R.string.settings_appearance))
+                ListItem(
+                    headlineContent = { Text(stringResource(R.string.settings_dynamic_color)) },
+                    supportingContent = { Text(stringResource(R.string.settings_dynamic_color_summary)) },
+                    trailingContent = {
+                        Switch(
+                            checked = dynamicColor,
+                            onCheckedChange = { enabled -> scope.launch { settings.setDynamicColor(enabled) } },
+                        )
+                    },
+                )
+                HorizontalDivider()
+            }
             SectionHeader(stringResource(R.string.library_purchases))
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_currency)) },
