@@ -75,6 +75,11 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
   build-machine paths in the APK). A behaviour change that
   touches data handling (network, permissions, what leaves the device) must update `PRIVACY.md` (it is the Play
   privacy policy) and the Play Console's Data safety form.
+- **Old Android** (minSdk 26 = Android 8.0): old phones are supported while it is cheap, but Android versions
+  older than about 6 years never block a new feature or architecture. A feature needing a newer API gets a
+  version check and is left out on older phones (like dynamic colour, SPEC 1), or minSdk is raised, at most to the
+  version from about 6 years ago (mention it in the changelog). Lint's `NewApi` catches missing checks; changes to
+  photos, notifications, files or keyboard input also get a check on the Android 9 emulator (`Thimbly_API28`).
 - Raw SQL writes (`openHelper.writableDatabase.execSQL`) only inside `db.withTransaction`, so they run off the main
   thread and Room observers are notified.
 - **Photos** (SPEC 3.5): `PhotoRepository` stores the processed file first (`PhotoFiles`, `ImageProcessor`: EXIF
