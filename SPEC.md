@@ -502,16 +502,27 @@ stays open). Deleting a machine deletes its settings and their project links (wi
 - A reusable, named setting of one machine, linked to any number of projects. Editing it changes it everywhere (no
   per-project copies).
 - Fields come from the machine type (keys in `MachineTemplates`, stored in `setup_value.key`):
-  - sewing machine: stitch, stitch length, stitch width, needle tension, foot, presser foot pressure, needle
+  - sewing machine: stitch, stitch length, stitch width, needle tension, foot, presser foot pressure, needle, upper thread,
+    bobbin thread
   - overlocker: threads, tension left/right needle, tension upper/lower looper, differential feed, stitch length,
-    cutting width, presser foot pressure
-  - coverstitch: needles used, needle tension, looper tension, looper tension lever, differential feed, stitch length,
-    presser foot pressure
+    cutting width, presser foot pressure, needle, thread left/right needle, thread upper/lower looper
+  - coverstitch: needle, needle tension, looper tension, looper tension lever, differential feed, stitch length,
+    presser foot pressure, needle thread, looper thread
     (the lever since 2026-11-29: "Looper tension lever" / "Greiferspannungshebel", free text like all values, for
     two-position levers such as Janome CoverPro's SOFT/TIGHT or FINE/STD.)
   Presser foot pressure since 2026-11-30: "Presser foot pressure" / "Nähfußdruck" (key `presser_foot_pressure`).
-  - embroidery: hoop, needle, stabilizer
+  - embroidery: hoop, needle, upper thread, bobbin thread, stabilizer
   - other: none (notes only)
+  Needle and thread fields since 2026-12-15 (a tester: tension values are useless without the thread's make and
+  product). "Needle" is new for overlocker and coverstitch; one Needle field per setting is enough, since all needles
+  of a machine are the same kind. One thread field per thread position, like the tensions: "Upper thread" /
+  "Oberfaden" (`upper_thread`), "Bobbin thread" / "Unterfaden" (`bobbin_thread`), "Thread left/right needle" /
+  "Faden linke/rechte Nadel" (`thread_left_needle`, `thread_right_needle`), "Thread upper/lower looper" / "Faden
+  oberer/unterer Greifer" (`thread_upper_looper`, `thread_lower_looper`), "Needle thread" / "Nadelfaden"
+  (`needle_thread`, all coverstitch needles), "Looper thread" / "Greiferfaden" (`looper_thread`). Free text for make,
+  system, size and product ("Schmetz 130/705 H-S 80", "Gütermann Mara 120").
+  The coverstitch's "Needles used" is renamed "Needle" (key `needles_used` kept): the needle tension already shows
+  which needles are in ("4/-/4" for the two outer ones).
   Values are free text; a blank value is removed. Values of fields the current type doesn't list are kept, not shown.
 - The setting page shows its machine as "Name · Type" (tap opens the machine). The type belongs to the machine and is
   changed only on the machine page.
@@ -620,13 +631,15 @@ are rejected with their own message.
   a spinner, no buttons, back does nothing) blocks all editing, since changes made meanwhile would be lost, also from
   the safety export (2026-12-02).
 - **Automatic backup:** optional, weekly, into a folder the user picks once (`thimbly-auto-*.zip`, newest 5 kept,
-  nothing else touched). Errors (e.g. folder gone) are shown in Settings with "Choose folder again".
+  nothing else touched). While it is off, Settings suggests a Google Drive folder or one that a sync app copies to the cloud or a
+  computer, so the backups survive losing the phone (2026-12-15). Errors (e.g. folder gone) are shown in Settings with "Choose folder again".
 - **One backup job at a time (2026-11-29):** export, share, restore and the automatic backup never run at once (they
   share temp files and the photo folders). Settings shows a progress bar and disables its buttons while one runs, also
   after leaving and reopening Settings; the job finishes after leaving the screen and its result appears as a message.
   A manual job started meanwhile waits for the running one; an automatic backup that meets one tries again shortly.
 - **Reminder (2026-11-28):** while the automatic backup is off and there are at least 3 projects, the home list
-  starts with a card "Back up automatically? Your projects and photos are only on this phone." with three buttons:
+  starts with a card "Back up automatically? Your projects and photos are only on this phone.", below it the
+  folder tip of the automatic backup (2026-12-15), with three buttons:
   "Don't ask again", "Not now" (hides it for 30 days) and "Set up", which opens the folder picker directly; once a
   folder is chosen the backup is on, the card goes and a message says "Automatic backup on (weekly)". Not shown while
   searching. The reminder's state stays on the phone (not in the backup), so a restored phone, whose automatic backup

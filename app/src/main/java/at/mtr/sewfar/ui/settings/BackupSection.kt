@@ -134,6 +134,7 @@ fun BackupSection(container: AppContainer) {
             headlineContent = { Text(stringResource(R.string.auto_backup)) },
             supportingContent = {
                 Column {
+                    if (folder == null) Text(stringResource(R.string.auto_backup_hint))
                     folder?.let { Text(stringResource(R.string.auto_backup_folder, Uri.parse(it).lastPathSegment?.substringAfter(':').orEmpty())) }
                     if (folder != null) {
                         Text(lastAt?.let { stringResource(R.string.auto_backup_last, Instant.ofEpochMilli(it).atZone(ZoneId.systemDefault()).format(formatter)) }

@@ -282,6 +282,10 @@ private fun BackupReminder(onNever: () -> Unit, onLater: () -> Unit, onSetUp: ()
                 stringResource(R.string.backup_reminder_text), style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, end = 8.dp),
             )
+            Text(
+                stringResource(R.string.auto_backup_hint), style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(top = 4.dp, end = 8.dp),
+            )
             FlowRow(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.End) {
                 TextButton(onClick = onNever, modifier = Modifier.testTag("backupReminderNever")) { Text(stringResource(R.string.backup_reminder_never)) }
                 TextButton(onClick = onLater, modifier = Modifier.testTag("backupReminderLater")) { Text(stringResource(R.string.backup_reminder_later)) }

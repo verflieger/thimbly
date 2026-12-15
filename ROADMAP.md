@@ -76,6 +76,12 @@ guiding rule).
   taller than a landscape screen; rows, status buttons and fields span the full width. Smallest fix: adaptive grid
   columns (`GridCells.Adaptive(160.dp)`) and a centred maximum content width (~640 dp) for pages and forms. No
   list-and-page side by side (a second layout). Tablet screenshots for the Play listing.
+- Notions in the stash (buttons, zippers, elastic, …; rejected on 2026-12-01, reopened 2026-12-15): needs a
+  table and a backup format change. Open: one generic stash item type or a kind per notion, amounts, photos.
+- More measurements (2026-12-15): the seven are too few for serious projects. Options: an "expert mode" that
+  reveals more fields, the user's own measurements, or all common ones grouped by level (see
+  freesewing.eu/docs/measurements). New keys need no schema change (`measurement_value.key`); ask the tester first
+  which ones they use.
 - Shopping list (could become planned purchases).
 - Phone transfer: `allowBackup=false` also blocks Android's device-to-device transfer. Allow it while keeping cloud
   backup off (`dataExtractionRules`). Not needed for now (2026-11-28); the backup reminder (SPEC 8.2) covers the
@@ -89,7 +95,6 @@ guiding rule).
 ## Decided against
 
 - Keeping camera originals or "Fine photos" by default; 2048 px is enough for garment photos (2026-11-28).
-- Notions as stash items (2026-12-01).
 - "Which setting worked for this fabric?" (2026-12-02): with several fabrics and settings per project it can't be
   derived cleanly, a clean link costs a choice per setting, and setting names already say the fabric ("Jersey hem").
 - Subtracting the used fabric amount when a project is finished (2026-12-01; computed instead).

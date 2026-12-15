@@ -63,7 +63,15 @@ fun fieldLabel(key: String): Int = when (key) {
     "needle_tension" -> R.string.field_needle_tension
     "foot" -> R.string.field_foot
     "presser_foot_pressure" -> R.string.field_presser_foot_pressure
-    "needle" -> R.string.field_needle
+    "needle", "needles_used" -> R.string.field_needle // needles_used: the coverstitch's old "Needles used", renamed (SPEC 5.2)
+    "upper_thread" -> R.string.field_upper_thread
+    "bobbin_thread" -> R.string.field_bobbin_thread
+    "thread_left_needle" -> R.string.field_thread_left_needle
+    "thread_right_needle" -> R.string.field_thread_right_needle
+    "thread_upper_looper" -> R.string.field_thread_upper_looper
+    "thread_lower_looper" -> R.string.field_thread_lower_looper
+    "needle_thread" -> R.string.field_needle_thread
+    "looper_thread" -> R.string.field_looper_thread
     "threads" -> R.string.field_threads
     "tension_left_needle" -> R.string.field_tension_left_needle
     "tension_right_needle" -> R.string.field_tension_right_needle
@@ -71,7 +79,6 @@ fun fieldLabel(key: String): Int = when (key) {
     "tension_lower_looper" -> R.string.field_tension_lower_looper
     "differential_feed" -> R.string.field_differential_feed
     "cutting_width" -> R.string.field_cutting_width
-    "needles_used" -> R.string.field_needles_used
     "looper_tension" -> R.string.field_looper_tension
     "looper_tension_lever" -> R.string.field_looper_tension_lever
     "hoop" -> R.string.field_hoop
