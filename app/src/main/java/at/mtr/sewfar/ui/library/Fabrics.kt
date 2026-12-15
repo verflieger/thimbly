@@ -8,6 +8,7 @@ import at.mtr.sewfar.ui.common.format
 import at.mtr.sewfar.ui.common.formatMoney
 import at.mtr.sewfar.ui.common.currencyOf
 import at.mtr.sewfar.domain.Money
+import at.mtr.sewfar.ui.photos.OwnerPhotos
 import java.text.DecimalFormatSymbols
 import java.util.Currency
 import java.time.LocalDate
@@ -98,8 +99,6 @@ import at.mtr.sewfar.AppContainer
 import at.mtr.sewfar.R
 import at.mtr.sewfar.data.db.FabricEntity
 import at.mtr.sewfar.data.db.FabricWithUse
-import at.mtr.sewfar.data.db.PhotoEntity
-import at.mtr.sewfar.data.fabricCovers
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.Lengths
 import at.mtr.sewfar.domain.PhotoOwner
@@ -123,11 +122,9 @@ import at.mtr.sewfar.ui.common.AddDetails
 import at.mtr.sewfar.ui.photos.ImageSource
 import at.mtr.sewfar.ui.photos.PhotoStrip
 import java.io.File
-import java.io.InputStream
 import java.util.Locale
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 
@@ -511,10 +508,7 @@ class FabricViewModel(container: AppContainer, private val id: String) : RecordV
     private val repo = container.fabrics
     override val record = repo.observe(id)
     override val projectsFlow = repo.observeProjects(id)
-    val photos: StateFlow<List<PhotoEntity>> = container.photos.observe(PhotoOwner.FABRIC, id)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    val coverPhotoId: StateFlow<String?> = combine(record, photos) { f, ps -> f?.let { fabricCovers(listOf(it), ps)[it.fabric.id] } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val photos = OwnerPhotos(container, PhotoOwner.FABRIC, id, viewModelScope)
 
     override suspend fun delete() = container.runInApp { repo.delete(id) }
 
@@ -535,14 +529,6 @@ class FabricViewModel(container: AppContainer, private val id: String) : RecordV
 
     /** Deletes the fabric's expense (Undo, SPEC 6). */
     suspend fun removePrice(): DeletionToken? = container.runInApp { purchase.value?.let { container.purchases.delete(it.id) } }
-
-    suspend fun addPhotos(sources: List<() -> InputStream>): Int = container.runInApp {
-        sources.count { runCatching { container.photos.add(PhotoOwner.FABRIC, id, it) }.isFailure }
-    }
-
-    suspend fun deletePhoto(photoId: String) = container.runInApp { container.photos.delete(photoId) }
-
-    fun setCover(photoId: String?) = write { container.photos.setCover(PhotoOwner.FABRIC, id, photoId) }
 }
 
 /** The texts of a fabric's details (SPEC 4.4), in page order: label, value, how to store an edit. */
@@ -561,8 +547,6 @@ private val FabricTexts = listOf(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: (String) -> Unit, onOpenPhoto: (String) -> Unit) {
-    val photos by viewModel.photos.collectAsStateWithLifecycle()
-    val coverId by viewModel.coverPhotoId.collectAsStateWithLifecycle()
     val purchase by viewModel.purchase.collectAsStateWithLifecycle()
     val currency = currencyOf(viewModel.currency.collectAsStateWithLifecycle().value)
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
@@ -576,7 +560,7 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
         onRename = { name -> viewModel.edit { it.copy(name = name.trim()) } },
     ) { item ->
         val f = item.fabric
-        PhotoStrip(photos, viewModel::addPhotos, viewModel::deletePhoto, onOpenPhoto, coverId = coverId, pinnedId = f.coverPhotoId, setCover = viewModel::setCover)
+        PhotoStrip(viewModel.photos, onOpenPhoto)
         val adds = mutableListOf<@Composable () -> Unit>()
         // Without an amount there is nothing to show large: "+ Amount" leads the Add details row (SPEC 4.4).
         if (f.amountCm != null || f.widthCm != null) AmountBlock(item, locale) { editing = "amount" }

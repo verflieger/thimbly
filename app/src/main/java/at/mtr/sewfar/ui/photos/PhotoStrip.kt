@@ -42,6 +42,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.mtr.sewfar.R
 import at.mtr.sewfar.data.db.DeletionToken
 import at.mtr.sewfar.data.db.PhotoEntity
@@ -53,8 +54,17 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.launch
 
+/** The photo strip of one owner, with its cover and pin (SPEC 3.5). */
+@Composable
+fun PhotoStrip(photos: OwnerPhotos, onOpen: (String) -> Unit) {
+    val list by photos.photos.collectAsStateWithLifecycle()
+    val coverId by photos.coverId.collectAsStateWithLifecycle()
+    val pinnedId by photos.pinnedId.collectAsStateWithLifecycle()
+    PhotoStrip(list.orEmpty(), photos::add, photos::delete, onOpen, coverId = coverId, pinnedId = pinnedId, setCover = photos::setCover)
+}
+
 /**
- * Photos of a project or pattern (SPEC 3.5): newest first, then the "Add photo" tile; tap opens, long-press deletes (with
+ * Photos of a project, pattern or fabric (SPEC 3.5): newest first, then the "Add photo" tile; tap opens, long-press deletes (with
  * Undo) and, if [setCover] is given, pins or unpins the cover. [coverId] gets a star, [pinnedId] is the pinned one.
  */
 @OptIn(ExperimentalFoundationApi::class)

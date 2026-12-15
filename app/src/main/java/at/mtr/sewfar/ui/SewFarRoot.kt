@@ -24,10 +24,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
@@ -50,7 +47,6 @@ import at.mtr.sewfar.data.db.TimeEntryEntity
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.Messages
-import at.mtr.sewfar.ui.common.TextDialog
 import at.mtr.sewfar.ui.common.formatDuration
 import at.mtr.sewfar.ui.common.shareFile
 import at.mtr.sewfar.ui.library.LibraryScreen
@@ -69,9 +65,8 @@ import at.mtr.sewfar.ui.library.PurchaseScreen
 import at.mtr.sewfar.ui.library.PurchaseViewModel
 import at.mtr.sewfar.ui.library.SetupScreen
 import at.mtr.sewfar.ui.library.SetupViewModel
-import at.mtr.sewfar.ui.photos.PhotoEditDialog
+import at.mtr.sewfar.ui.photos.OwnerPhotoViewer
 import at.mtr.sewfar.ui.photos.PhotoViewerScreen
-import at.mtr.sewfar.ui.photos.photoDay
 import at.mtr.sewfar.ui.projects.ProjectDetailScreen
 import at.mtr.sewfar.ui.projects.ProjectDetailViewModel
 import at.mtr.sewfar.ui.projects.ProjectListViewModel
@@ -355,63 +350,10 @@ fun SewFarRoot(container: AppContainer) {
                 }
                 composable<PhotoViewerRoute> { entry ->
                     val route = entry.toRoute<PhotoViewerRoute>()
-                    val owner = PhotoOwner.valueOf(route.ownerType)
-                    val photos by container.photos.observe(owner, route.ownerId).collectAsState(initial = null)
-                    val pinnedId by remember(route.ownerId) {
-                        when (owner) {
-                            PhotoOwner.PROJECT -> container.projects.observe(route.ownerId).map { it?.coverPhotoId }
-                            PhotoOwner.PATTERN -> container.patterns.observe(route.ownerId).map { it?.coverPhotoId }
-                            PhotoOwner.FABRIC -> container.fabrics.observe(route.ownerId).map { it?.fabric?.coverPhotoId }
-                        }
-                    }.collectAsState(initial = null)
-                    val messages = LocalMessages.current
-                    val deletedText = stringResource(R.string.photo_deleted)
-                    val scope = rememberCoroutineScope()
-                    var editingCaption by rememberSaveable { mutableStateOf<String?>(null) }
-                    var editingPhoto by rememberSaveable { mutableStateOf<String?>(null) }
-                    val editedText = stringResource(R.string.photo_edited)
-                    val editFailedText = stringResource(R.string.photo_edit_failed)
-                    photos?.let { list ->
-                        val byId = list.associateBy { it.id }
-                        val days = list.associate { it.id to photoDay(it.createdAt) }
-                        PhotoViewerScreen(
-                            list.map { it.id }, route.photoId, onClose = { nav.popFrom(entry) },
-                            captionOf = { id -> byId[id]?.caption.orEmpty() },
-                            dayOf = { id -> days[id].orEmpty() },
-                            captionHint = stringResource(R.string.photo_add_caption),
-                            onCaption = { id -> editingCaption = id },
-                            onDelete = { id ->
-                                scope.launch { container.runInApp { container.photos.delete(id) }?.let { messages.showUndo(deletedText, it) } }
-                            },
-                            pinnedId = pinnedId,
-                            onSetCover = { id -> container.appScope.launch { container.photos.setCover(owner, route.ownerId, id) } },
-                            onShare = sharePhoto,
-                            onEdit = { id -> editingPhoto = id },
-                        )
-                        editingPhoto?.let { id ->
-                            PhotoEditDialog(
-                                id,
-                                onDone = { edit ->
-                                    editingPhoto = null
-                                    // appScope: closing the viewer mid-save must not turn a saved edit into "could not be edited".
-                                    container.appScope.launch {
-                                        val edited = runCatching { container.photos.edit(id, edit) }
-                                            .onFailure { android.util.Log.w("SewFar", "Photo edit failed", it) }.getOrNull()
-                                        if (edited != null) messages.showUndo(editedText) { container.undo(edited) } else messages.show(editFailedText)
-                                    }
-                                },
-                                onDismiss = { editingPhoto = null },
-                            )
-                        }
-                        editingCaption?.let { id ->
-                            TextDialog(
-                                stringResource(R.string.photo_caption), stringResource(R.string.photo_caption),
-                                initial = byId[id]?.caption.orEmpty(), required = false,
-                                onSave = { text -> container.appScope.launch { container.photos.setCaption(id, text) }; editingCaption = null },
-                                onDismiss = { editingCaption = null },
-                            )
-                        }
-                    }
+                    OwnerPhotoViewer(
+                        container, PhotoOwner.valueOf(route.ownerType), route.ownerId, route.photoId,
+                        onClose = { nav.popFrom(entry) }, onShare = sharePhoto,
+                    )
                 }
             }
         }

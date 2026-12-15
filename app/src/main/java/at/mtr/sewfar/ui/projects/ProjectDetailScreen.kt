@@ -1,7 +1,6 @@
 package at.mtr.sewfar.ui.projects
 
 import at.mtr.sewfar.ui.common.currencyOf
-import at.mtr.sewfar.data.NewFabric
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -236,10 +235,7 @@ fun ProjectDetailScreen(
 
             if (trackTime || state.running != null) TimeSection(state, viewModel, onRemove = { id -> removeWithUndo { viewModel.deleteTime(id) } })
 
-            PhotoStrip(
-                state.photos, viewModel::addPhotos, viewModel::deletePhoto, onOpenPhoto,
-                coverId = state.coverPhotoId, pinnedId = project.coverPhotoId, setCover = viewModel::setCover,
-            )
+            PhotoStrip(viewModel.photos, onOpenPhoto)
 
             // Empty sections fold into one "Add details" row below the filled ones (SPEC 3.2).
             val addChips = mutableListOf<@Composable () -> Unit>()

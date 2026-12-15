@@ -1,0 +1,43 @@
+package at.mtr.sewfar.ui.photos
+
+import at.mtr.sewfar.AppContainer
+import at.mtr.sewfar.data.coverOf
+import at.mtr.sewfar.data.db.DeletionToken
+import at.mtr.sewfar.data.db.PhotoEntity
+import at.mtr.sewfar.data.oldestCovers
+import at.mtr.sewfar.domain.PhotoOwner
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.launch
+
+/**
+ * The photos of one project, pattern or fabric (SPEC 3.5): the list (null until loaded), the pinned and the shown
+ * cover, and the photo strip's and viewer's actions. Writes run in the app scope, so they survive leaving the page.
+ */
+class OwnerPhotos(private val container: AppContainer, private val owner: PhotoOwner, private val ownerId: String, scope: CoroutineScope) {
+    private val repo = container.photos
+
+    val photos: StateFlow<List<PhotoEntity>?> = repo.observe(owner, ownerId).stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
+    val pinnedId: StateFlow<String?> = repo.observePinned(owner, ownerId).stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** A project shows its newest photo, a pattern or fabric its oldest (usually the envelope or the first shot). */
+    val coverId: StateFlow<String?> = combine(photos, pinnedId) { ps, pin ->
+        val list = ps.orEmpty()
+        if (owner == PhotoOwner.PROJECT) coverOf(list, pin) else oldestCovers(mapOf(ownerId to pin), list)[ownerId]
+    }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** Adds photos; returns how many failed. */
+    suspend fun add(sources: List<ImageSource>): Int = container.runInApp {
+        sources.count { runCatching { repo.add(owner, ownerId, it) }.isFailure }
+    }
+
+    suspend fun delete(photoId: String): DeletionToken? = container.runInApp { repo.delete(photoId) }
+
+    /** Pins [photoId] as the cover; null returns to the automatic one. */
+    fun setCover(photoId: String?) {
+        container.appScope.launch { repo.setCover(owner, ownerId, photoId) }
+    }
+}

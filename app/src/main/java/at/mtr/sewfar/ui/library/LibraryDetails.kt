@@ -49,6 +49,7 @@ import at.mtr.sewfar.ui.common.AddChip
 import at.mtr.sewfar.ui.common.EditableRow
 import at.mtr.sewfar.ui.common.MeasurementInputs
 import at.mtr.sewfar.ui.photos.ImageSource
+import at.mtr.sewfar.ui.photos.OwnerPhotos
 import at.mtr.sewfar.ui.photos.StagedPhotoField
 import at.mtr.sewfar.data.NewPattern
 import java.io.File
@@ -56,9 +57,7 @@ import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.data.db.DeletionToken
 import at.mtr.sewfar.data.db.PatternEntity
 import at.mtr.sewfar.data.db.PersonEntity
-import at.mtr.sewfar.data.db.PhotoEntity
 import at.mtr.sewfar.data.db.ProjectPhoto
-import at.mtr.sewfar.data.patternCovers
 import at.mtr.sewfar.data.db.ProjectRef
 import at.mtr.sewfar.domain.Measurements
 import at.mtr.sewfar.domain.PhotoOwner
@@ -78,7 +77,6 @@ import at.mtr.sewfar.ui.common.label
 import at.mtr.sewfar.ui.photos.CoverThumbnail
 import at.mtr.sewfar.ui.photos.PhotoStrip
 import at.mtr.sewfar.ui.photos.ReadOnlyPhotoRow
-import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -218,11 +216,7 @@ class PatternViewModel(container: AppContainer, private val id: String) : Record
     private val repo = container.patterns
     override val record = repo.observe(id)
     override val projectsFlow = repo.observeProjects(id)
-    val photos: StateFlow<List<PhotoEntity>> = container.photos.observe(PhotoOwner.PATTERN, id)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
-    /** The cover (SPEC 3.5): pinned, else the oldest photo; null without photos. */
-    val coverPhotoId: StateFlow<String?> = combine(repo.observe(id), photos) { p, ps -> p?.let { patternCovers(listOf(it), ps)[it.id] } }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val photos = OwnerPhotos(container, PhotoOwner.PATTERN, id, viewModelScope)
     val projectPhotos: StateFlow<List<ProjectPhoto>> = repo.observeProjectPhotos(id)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -233,14 +227,6 @@ class PatternViewModel(container: AppContainer, private val id: String) : Record
     fun setUrl(text: String) = write { repo.edit(id) { it.copy(url = text) } }
     fun setNotes(text: String) = write { repo.edit(id) { it.copy(notes = text) } }
     fun setGarmentType(type: GarmentType?) = write { repo.edit(id) { it.copy(garmentType = type) } }
-
-    suspend fun addPhotos(sources: List<() -> InputStream>): Int = container.runInApp {
-        sources.count { runCatching { container.photos.add(PhotoOwner.PATTERN, id, it) }.isFailure }
-    }
-
-    suspend fun deletePhoto(photoId: String) = container.runInApp { container.photos.delete(photoId) }
-
-    fun setCover(photoId: String?) = write { container.photos.setCover(PhotoOwner.PATTERN, id, photoId) }
 }
 
 @Composable
@@ -248,18 +234,13 @@ fun PatternScreen(
     viewModel: PatternViewModel, onBack: () -> Unit, onOpenProject: (String) -> Unit, onOpenPhoto: (String) -> Unit,
     onOpenProjectPhoto: (String) -> Unit,
 ) {
-    val photos by viewModel.photos.collectAsStateWithLifecycle()
     val projectPhotos by viewModel.projectPhotos.collectAsStateWithLifecycle()
-    val coverId by viewModel.coverPhotoId.collectAsStateWithLifecycle()
     RecordScreen(
         viewModel, stringResource(R.string.pattern_deleted), onBack, onOpenProject,
         titleOf = { it.name }, nameOf = { it.name }, nameLabel = stringResource(R.string.pattern_name), onRename = viewModel::rename,
     ) { pattern ->
         // Photos first and empty fields as "Add details", in the order of "New pattern" (SPEC 2, 4.1).
-        PhotoStrip(
-            photos, viewModel::addPhotos, viewModel::deletePhoto, onOpenPhoto,
-            coverId = coverId, pinnedId = pattern.coverPhotoId, setCover = viewModel::setCover,
-        )
+        PhotoStrip(viewModel.photos, onOpenPhoto)
         val adds = mutableListOf<@Composable () -> Unit>()
         EditableChoice(
             stringResource(R.string.type), pattern.garmentType, "garmentType", stringResource(R.string.pattern_type_question),

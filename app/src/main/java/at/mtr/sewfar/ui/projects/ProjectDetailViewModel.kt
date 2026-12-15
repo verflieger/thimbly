@@ -15,12 +15,11 @@ import at.mtr.sewfar.data.db.MachineEntity
 import at.mtr.sewfar.data.db.PatternEntity
 import at.mtr.sewfar.data.db.PersonEntity
 import at.mtr.sewfar.data.db.SetupRow
-import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.MachineType
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.ProjectStatus
 import android.content.res.Resources
-import java.io.InputStream
+import at.mtr.sewfar.ui.photos.OwnerPhotos
 import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -120,13 +119,7 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
     fun editTime(entryId: String, date: LocalDate, minutes: Int) = write { projects.editTime(entryId, date, minutes) }
     suspend fun deleteTime(entryId: String): DeletionToken? = run { projects.deleteTime(entryId) }
 
-    /** Adds photos; returns how many failed. */
-    suspend fun addPhotos(sources: List<() -> InputStream>): Int = run {
-        sources.count { source -> runCatching { container.photos.add(PhotoOwner.PROJECT, id, source) }.isFailure }
-    }
-
-    suspend fun deletePhoto(photoId: String): DeletionToken? = run { container.photos.delete(photoId) }
-    fun setCover(photoId: String?) = write { container.photos.setCover(PhotoOwner.PROJECT, id, photoId) }
+    val photos = OwnerPhotos(container, PhotoOwner.PROJECT, id, viewModelScope)
 
     suspend fun delete(): DeletionToken? = run { projects.delete(id) }
 

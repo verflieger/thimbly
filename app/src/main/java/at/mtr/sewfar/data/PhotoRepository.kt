@@ -15,6 +15,7 @@ import at.mtr.sewfar.domain.PhotoOwner
 import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /**
@@ -75,6 +76,16 @@ class PhotoRepository(
             if (original.ownerType == PhotoOwner.PROJECT) db.projectDao().touch(original.ownerId, now)
             PhotoEdited(original, editedId, token, pinned)
         }
+    }
+
+    /**
+     * The photo pinned as an owner's cover (SPEC 3.5), null while none is; with [pinnedOf] and [setCover] the only
+     * code that knows which table holds the pin.
+     */
+    fun observePinned(ownerType: PhotoOwner, ownerId: String): Flow<String?> = when (ownerType) {
+        PhotoOwner.PROJECT -> db.projectDao().observe(ownerId).map { it?.coverPhotoId }
+        PhotoOwner.PATTERN -> db.patternDao().observeOne(ownerId).map { it?.coverPhotoId }
+        PhotoOwner.FABRIC -> db.fabricDao().observeOne(ownerId).map { it?.fabric?.coverPhotoId }
     }
 
     private suspend fun pinnedOf(ownerType: PhotoOwner, ownerId: String): String? = when (ownerType) {
