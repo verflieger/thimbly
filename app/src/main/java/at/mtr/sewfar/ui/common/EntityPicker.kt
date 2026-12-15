@@ -42,6 +42,8 @@ data class PickerItem(val id: String, val title: String, val subtitle: String? =
 /**
  * Searchable single-choice picker with a "Create …" row (SPEC 2): typing a name that doesn't exist
  * offers to create it, so an empty library never blocks. [noneLabel] adds a "none" choice (selects null).
+ * [linked] items (already on the project) aren't listed, but their names still count as existing, so no duplicate is
+ * offered; with every item linked, the general empty text replaces [emptyText].
  * With [selected] it picks several (tags, SPEC 3.2): each row shows a checkbox, the ticked ones come first above a
  * line, a tap or "Create …" applies at once and the dialog stays open until Done.
  */
@@ -54,7 +56,9 @@ fun EntityPicker(
     onCreate: ((String) -> Unit)?,
     onDismiss: () -> Unit,
     noneLabel: String? = null,
-    /** Names that count as existing for the create row; null = the titles of [items]. */
+    /** IDs of [items] that are already linked: hidden from the list. */
+    linked: Set<String> = emptySet(),
+    /** Names that count as existing for the create row; null = the titles of [items], linked ones included. */
     existingNames: List<String>? = null,
     /** Text of the create row, with the typed name as argument. */
     @StringRes createLabel: Int = R.string.picker_create_new,
@@ -65,11 +69,12 @@ fun EntityPicker(
     /** IDs with a ✎ that calls [onEdit] (renaming a label, SPEC 3.2). */
     editable: Set<String> = emptySet(),
     onEdit: (String) -> Unit = {},
-    /** Shown while there is nothing to pick and nothing typed; says what the record is good for (SPEC 2). */
+    /** Shown while none exist and nothing is typed; says what the record is good for (SPEC 2). */
     emptyText: String = stringResource(R.string.picker_empty),
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val matches = items.filter { SearchText.matches(query, listOfNotNull(it.title, it.subtitle) + it.keywords) }
+    val matches = items.filter { it.id !in linked && SearchText.matches(query, listOfNotNull(it.title, it.subtitle) + it.keywords) }
+    val shownEmptyText = if (items.isEmpty()) emptyText else stringResource(R.string.picker_empty)
     val exact = (existingNames ?: items.map { it.title }).any { SearchText.fold(it) == SearchText.fold(query.trim()) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -120,7 +125,7 @@ fun EntityPicker(
                     if (matches.isEmpty() && query.isBlank()) {
                         item {
                             Text(
-                                emptyText,
+                                shownEmptyText,
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(16.dp),

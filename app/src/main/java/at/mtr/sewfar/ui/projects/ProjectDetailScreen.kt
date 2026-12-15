@@ -130,6 +130,8 @@ private sealed interface Picking : java.io.Serializable {
     data class SetupNewMachine(val draft: SetupDraft) : Picking
     /** "New pattern" dialog with the typed [name] filled in (SPEC 4.1). */
     data class NewPattern(val name: String) : Picking
+    /** "New fabric" dialog with the typed [name] filled in (SPEC 4.4). */
+    data class NewFabric(val name: String) : Picking
     /** "New person" dialog with the typed [name] filled in (SPEC 4.2). */
     data class NewPerson(val name: String) : Picking
     /** Size and adjustments of the linked pattern [linkId] (SPEC 3.2). */
@@ -167,8 +169,6 @@ fun ProjectDetailScreen(
     val resources = LocalResources.current
     val untitled = stringResource(R.string.project_untitled)
     val pdfFailed = stringResource(R.string.pdf_failed)
-    // The camera may recreate the activity while "New fabric" is open (SPEC 4.4).
-    var newFabricName by rememberSaveable { mutableStateOf<String?>(null) }
 
     // Deleted elsewhere: nothing to show.
     LaunchedEffect(state.loaded, state.project) { if (state.loaded && state.project == null) onBack() }
@@ -333,22 +333,17 @@ fun ProjectDetailScreen(
     }
 
     when (val p = picking) {
-        Picking.Pattern -> {
-            val linked = state.patterns.map { it.patternId }.toSet()
-            EntityPicker(
-                title = stringResource(R.string.picker_choose_pattern),
-                items = choices.patterns.filter { it.id !in linked }.map { p ->
-                    PickerItem(p.id, p.name, p.designer, listOfNotNull(p.garmentType?.let { stringResource(it.label) })) { CoverThumbnail(choices.patternCovers[p.id], Icons.Outlined.ContentCut, 40.dp) }
-                },
-                // Typing a linked pattern's name must not offer a duplicate.
-                existingNames = choices.patterns.map { it.name },
-                onPick = { id -> id?.let(viewModel::addPattern); picking = null },
-                onCreate = { name -> picking = Picking.NewPattern(name) },
-                onDismiss = { picking = null },
-                // Only when none exist at all; with every pattern linked already the general text fits.
-                emptyText = stringResource(if (choices.patterns.isEmpty()) R.string.picker_empty_pattern else R.string.picker_empty),
-            )
-        }
+        Picking.Pattern -> EntityPicker(
+            title = stringResource(R.string.picker_choose_pattern),
+            items = choices.patterns.map { p ->
+                PickerItem(p.id, p.name, p.designer, listOfNotNull(p.garmentType?.let { stringResource(it.label) })) { CoverThumbnail(choices.patternCovers[p.id], Icons.Outlined.ContentCut, 40.dp) }
+            },
+            linked = state.patterns.map { it.patternId }.toSet(),
+            onPick = { id -> id?.let(viewModel::addPattern); picking = null },
+            onCreate = { name -> picking = Picking.NewPattern(name) },
+            onDismiss = { picking = null },
+            emptyText = stringResource(R.string.picker_empty_pattern),
+        )
         is Picking.Tag -> {
             // Tags in use plus the starter suggestions (SPEC 3.2); one entry per name, ignoring case.
             val own = state.tags.map { SearchText.fold(it.name) }.toSet()
@@ -390,21 +385,19 @@ fun ProjectDetailScreen(
             onDismiss = { picking = null },
             emptyText = stringResource(R.string.picker_empty_person),
         )
-        Picking.Setup -> {
-            val linked = state.setups.map { it.setupId }.toSet()
-            EntityPicker(
-                title = stringResource(R.string.picker_choose_setup),
-                items = choices.setups.filter { it.id !in linked }.map { PickerItem(it.id, setupLabel(it.title, ""), it.machineName) },
-                onPick = { id -> id?.let(viewModel::addSetup); picking = null },
-                // Preselected only when there is exactly one machine; it stays visible and changeable (SPEC 5.2).
-                onCreate = { title -> picking = Picking.NewSetup(SetupDraft(title, machineId = choices.machines.singleOrNull()?.id)) },
-                onDismiss = { picking = null },
-                // The same name may exist on another machine, so "New setting" is always offered.
-                existingNames = emptyList(),
-                createLabel = R.string.picker_create_setup,
-                emptyText = stringResource(if (choices.setups.isEmpty()) R.string.picker_empty_setup else R.string.picker_empty),
-            )
-        }
+        Picking.Setup -> EntityPicker(
+            title = stringResource(R.string.picker_choose_setup),
+            items = choices.setups.map { PickerItem(it.id, setupLabel(it.title, ""), it.machineName) },
+            linked = state.setups.map { it.setupId }.toSet(),
+            onPick = { id -> id?.let(viewModel::addSetup); picking = null },
+            // Preselected only when there is exactly one machine; it stays visible and changeable (SPEC 5.2).
+            onCreate = { title -> picking = Picking.NewSetup(SetupDraft(title, machineId = choices.machines.singleOrNull()?.id)) },
+            onDismiss = { picking = null },
+            // The same name may exist on another machine, so "New setting" is always offered.
+            existingNames = emptyList(),
+            createLabel = R.string.picker_create_setup,
+            emptyText = stringResource(R.string.picker_empty_setup),
+        )
         is Picking.NewSetup -> SetupDialog(
             p.draft, { picking = Picking.NewSetup(it) }, machines = choices.machines,
             onNewMachine = { picking = Picking.SetupNewMachine(p.draft) },
@@ -451,30 +444,29 @@ fun ProjectDetailScreen(
             stringResource(R.string.project_size), stringResource(R.string.project_size), initial = project.size,
             required = false, onSave = { viewModel.setSize(it); picking = null }, onDismiss = { picking = null },
         )
-        Picking.Fabric -> {
-            val linked = state.fabrics.map { it.fabricId }.toSet()
-            EntityPicker(
-                title = stringResource(R.string.picker_choose_fabric),
-                items = choices.fabrics.filter { it.fabric.id !in linked }.map { f ->
-                    PickerItem(
-                        f.fabric.id, fabricLabel(f.fabric), f.remainingCm?.let { stringResource(R.string.fabric_left, formatMetres(maxOf(it, 0), currentLocale)) },
-                        keywords = listOfNotNull(
-                            f.fabric.type?.let { stringResource(it.label) },
-                            enumOrNull<FabricColour>(f.fabric.colour)?.let { stringResource(it.label) },
-                            enumOrNull<FabricPattern>(f.fabric.print)?.let { stringResource(it.label) },
-                            f.fabric.composition, f.fabric.location,
-                        ),
-                    ) {
-                        CoverThumbnail(choices.fabricCovers[f.fabric.id], Icons.Outlined.Texture, 40.dp)
-                    }
-                },
-                existingNames = choices.fabrics.map { it.fabric.name },
-                onPick = { id -> id?.let(viewModel::addFabric); picking = null },
-                onCreate = { name -> picking = null; newFabricName = name },
-                onDismiss = { picking = null },
-                emptyText = stringResource(if (choices.fabrics.isEmpty()) R.string.picker_empty_fabric else R.string.picker_empty),
-            )
-        }
+        Picking.Fabric -> EntityPicker(
+            title = stringResource(R.string.picker_choose_fabric),
+            items = choices.fabrics.map { f ->
+                PickerItem(
+                    f.fabric.id, fabricLabel(f.fabric), f.remainingCm?.let { stringResource(R.string.fabric_left, formatMetres(maxOf(it, 0), currentLocale)) },
+                    keywords = listOfNotNull(
+                        f.fabric.type?.let { stringResource(it.label) },
+                        enumOrNull<FabricColour>(f.fabric.colour)?.let { stringResource(it.label) },
+                        enumOrNull<FabricPattern>(f.fabric.print)?.let { stringResource(it.label) },
+                        f.fabric.composition, f.fabric.location,
+                    ),
+                ) {
+                    CoverThumbnail(choices.fabricCovers[f.fabric.id], Icons.Outlined.Texture, 40.dp)
+                }
+            },
+            linked = state.fabrics.map { it.fabricId }.toSet(),
+            // Unnamed fabrics show their label, but only a typed name can clash.
+            existingNames = choices.fabrics.map { it.fabric.name },
+            onPick = { id -> id?.let(viewModel::addFabric); picking = null },
+            onCreate = { name -> picking = Picking.NewFabric(name) },
+            onDismiss = { picking = null },
+            emptyText = stringResource(R.string.picker_empty_fabric),
+        )
         is Picking.FabricUsed -> state.fabrics.firstOrNull { it.linkId == p.linkId }?.let { link ->
             FabricUsedDialog(
                 link,
@@ -501,14 +493,12 @@ fun ProjectDetailScreen(
             onPick = { viewModel.setFinishedOn(it); picking = null }, onDismiss = { picking = null },
             min = project.startedOn, max = LocalDate.now(),
         )
-        null -> Unit
-    }
-    newFabricName?.let { name ->
-        NewFabricDialog(
-            initialName = name, currency = currencyOf(viewModel.currency.collectAsStateWithLifecycle().value), today = LocalDate.now(), stage = viewModel::stagePhoto,
-            onSave = { fabric, photo -> viewModel.createFabric(fabric, photo); newFabricName = null },
-            onDismiss = { newFabricName = null },
+        is Picking.NewFabric -> NewFabricDialog(
+            initialName = p.name, currency = currencyOf(viewModel.currency.collectAsStateWithLifecycle().value), today = LocalDate.now(), stage = viewModel::stagePhoto,
+            onSave = { fabric, photo -> viewModel.createFabric(fabric, photo); picking = null },
+            onDismiss = { picking = null },
         )
+        null -> Unit
     }
 }
 
