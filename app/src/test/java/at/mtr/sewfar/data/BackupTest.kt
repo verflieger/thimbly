@@ -901,6 +901,17 @@ class BackupTest {
         assertTrue(folder.files.containsAll(listOf("holiday.jpg", "thimbly-backup-2026-01-01-120000.zip", "thimbly-auto-notes.txt")))
     }
 
+    /** SPEC 8.2: the new backup is complete, so an old one that can't be deleted is no error. */
+    @Test
+    fun anOldAutoBackupThatCantBeDeletedIsNoFailure() = runTest {
+        val old = (1..6).map { "thimbly-auto-2026-01-0$it-120000.zip" }
+        val folder = object : BackupFolder by FakeFolder(names = old) {
+            override fun delete(name: String) = throw IOException("refused")
+        }
+        AutoBackup(backup).run(folder, LocalDateTime.of(2026, 2, 1, 9, 30, 0))
+        assertTrue("thimbly-auto-2026-02-01-093000.zip" in folder.list())
+    }
+
     @Test
     fun autoBackupReportsUnavailableFolder() = runTest {
         val error = runCatching { AutoBackup(backup).run(FakeFolder(accessible = false), LocalDateTime.now()) }.exceptionOrNull()

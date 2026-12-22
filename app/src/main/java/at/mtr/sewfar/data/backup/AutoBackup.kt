@@ -42,7 +42,7 @@ class AutoBackup(private val backups: BackupRepository) {
             // A failed or cancelled write must not stay behind and count as one of the kept backups.
             if (!complete) runCatching { folder.delete(name) }
         }
-        prune(folder)
+        runCatching { prune(folder) } // the new backup is complete; the next run tries again
     }
 
     /** Deletes older auto-backups beyond the newest [Keep]; other files are never touched. */

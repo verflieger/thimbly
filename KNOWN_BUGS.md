@@ -34,9 +34,6 @@ changing it starts with the SPEC text.
   the question is stored: it is never asked, against SPEC 3.3. The gap is very short. `ProjectRepository.kt`,
   `longStops`; `SewFarRoot.kt`, `ShellViewModel`. Fix: store it right at the stop, as the notification's Stop does,
   and drop the channel and the `ask` option. S, found by reading.
-- **A good automatic backup can be reported as failed.** The new file is complete, but the folder refuses to delete an
-  old one: Settings shows an error. `AutoBackup.kt`, `run`. Fix: ignore a failed `prune`; the next run tries again. S,
-  reproduced.
 - **Search matches across fields.** "box 1" finds a fabric in "Box 3" made of "100 % cotton", because the 1 is found
   in 100. `SearchText.kt`, `matches`. Fix: a word of digits only matches a whole number. S, reproduced.
 - **A setting changed just before leaving Settings may not be saved.** The switches and the currency are written in
