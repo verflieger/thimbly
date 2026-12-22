@@ -129,6 +129,9 @@ guiding rule).
      Chosen over year headings. No "2 of 5 done": the app can't tell a batch from an older project of the same pattern.
 - Split a time entry across projects (cutting several at once). Until then: correct the entry to its share and add the
   rest to the others by hand.
+- Bulk add for fabrics and notions (2026-12-22): pick several photos at once, each one creates its own record, to get
+  an existing stash into the app quickly. Details are filled in later, one by one. Open: where it starts, how a notion
+  gets its kind (required; perhaps one kind for the whole batch), and how several photos of one fabric are handled.
 - "Add to stash" on an expense: pre-fills a "New fabric" from it and links them (left out of stash step 2 on
   2026-12-02: fabric is entered fabric-first, and a price on the fabric creates its expense).
 - Costs per project (wanted 2026-12-12, also as a basis for a price when sewing for others).
