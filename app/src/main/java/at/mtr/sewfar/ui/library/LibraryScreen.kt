@@ -124,7 +124,6 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
 
     suspend fun createPurchase(name: String, category: PurchaseCategory, priceCents: Long, boughtOn: LocalDate, shop: String, notes: String): String =
         container.runInApp {
-            container.pinCurrency()
             container.purchases.create(name, category, priceCents, boughtOn, shop, notes)
         }
 

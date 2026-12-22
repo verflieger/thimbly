@@ -27,7 +27,13 @@ data class NewFabric(
 )
 
 /** The fabric stash (SPEC 4.4). Deleting a fabric also removes it from its projects (with Undo). */
-class FabricRepository(private val db: SewFarDatabase, private val deleter: SoftDeleter, private val time: TimeSource) {
+class FabricRepository(
+    private val db: SewFarDatabase,
+    private val deleter: SoftDeleter,
+    private val time: TimeSource,
+    /** Runs before a price is saved, so a later region change doesn't relabel the amounts (SPEC 4.3). */
+    private val pinCurrency: suspend () -> Unit,
+) {
     private val dao = db.fabricDao()
     private val purchaseDao = db.purchaseDao()
 
@@ -65,6 +71,7 @@ class FabricRepository(private val db: SewFarDatabase, private val deleter: Soft
      */
     suspend fun setBought(id: String, name: String, priceCents: Long, shop: String, boughtOn: LocalDate) = db.withTransaction {
         val fabric = dao.get(id) ?: return@withTransaction
+        pinCurrency()
         val now = time.nowMillis()
         // A deleted one still in the Undo window comes back, so its Undo can't add a second expense.
         val current = fabric.purchaseId?.let { purchaseDao.getIncludingDeleted(it) }

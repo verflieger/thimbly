@@ -55,8 +55,8 @@ class AppContainer(private val context: Context) {
     val patterns: PatternRepository by lazy { PatternRepository(database, deleter, time) }
     val persons: PersonRepository by lazy { PersonRepository(database, deleter, time) }
     val machines: MachineRepository by lazy { MachineRepository(database, deleter, time) }
-    val purchases: PurchaseRepository by lazy { PurchaseRepository(database, deleter, time) }
-    val fabrics: FabricRepository by lazy { FabricRepository(database, deleter, time) }
+    val purchases: PurchaseRepository by lazy { PurchaseRepository(database, deleter, time, ::pinCurrency) }
+    val fabrics: FabricRepository by lazy { FabricRepository(database, deleter, time, ::pinCurrency) }
 
     val photoFiles: PhotoFiles by lazy { PhotoFiles(context.filesDir) }
     val photos: PhotoRepository by lazy {
@@ -121,7 +121,7 @@ class AppContainer(private val context: Context) {
     }
 
     /** Stores the phone's currency on the first expense, so a later region change doesn't relabel the amounts (SPEC 4.3). */
-    suspend fun pinCurrency() {
+    private suspend fun pinCurrency() {
         if (settings.currency.first() == null) settings.setCurrency(at.mtr.sewfar.ui.common.currencyOf(null).currencyCode)
     }
 
@@ -130,7 +130,6 @@ class AppContainer(private val context: Context) {
      * returns its ID. A photo that can't be stored leaves the fabric without one.
      */
     suspend fun createFabric(fabric: NewFabric, photoPath: String?, projectId: String? = null): String = runInApp {
-        if (fabric.priceCents != null) pinCurrency()
         val id = if (projectId != null) projectPage.createFabric(projectId, fabric) else fabrics.create(fabric)
         addStaged(PhotoOwner.FABRIC, id, photoPath)
         id

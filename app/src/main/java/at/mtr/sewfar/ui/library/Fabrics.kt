@@ -523,7 +523,6 @@ class FabricViewModel(container: AppContainer, private val id: String) : RecordV
     fun today(): LocalDate = container.time.today()
 
     fun setBought(expenseName: String, priceCents: Long, shop: String, boughtOn: LocalDate) = write {
-        container.pinCurrency()
         repo.setBought(id, expenseName, priceCents, shop, boughtOn)
     }
 
