@@ -104,6 +104,8 @@ screens, fields and tabs).
       (Stich, Spannung, Fuß), um sie in Projekten wiederzuverwenden."
 - **Deleting** a record: always the trash icon in its page's top bar, which asks "Delete “<name>”?" (Cancel /
   Delete; 2026-11-29, the icon sits next to ✎ and a project went with one tap), followed by the Undo snackbar (§6).
+  A project that is In progress or Done and has an amount used adds one line (2026-12-22): "Fabric and notions it used
+  stay used." / "Verbrauchte Stoffe und Kurzwaren bleiben verbraucht." (§4.4).
   Photos (viewer), links, tags and time entries are removed where they are shown, with Undo only.
 - **Editing (2026-11-24, one way everywhere since 2026-11-25):** texts are edited in a dialog with Save; state
   changes apply at once.
@@ -112,7 +114,7 @@ screens, fields and tabs).
     list) is saved the moment it is tapped, and its menu or dialog closes. A typed value (text or number) opens a
     dialog with the cursor in its first field and the keyboard open (numbers get the number keyboard), Save and
     Cancel; back saves (a "New …" form discards, see below), and the keyboard's Done key on the last field saves too. A dialog for one value (or a pair
-    such as amount and width, size and adjustments) is a small dialog; **creating or editing a record's several
+    such as size and adjustments) is a small dialog; **creating or editing a record's several
     fields** ("New pattern", "New person" (2026-12-03), "New fabric", "New notion", "New machine", "New setting", "New expense", and a group of values:
     a person's measurements, a setting's values, a fabric's "Bought") opens **full screen**, like a long text: ✕ (discards) and the title on the left, Save on the right of
     the top bar, so Save is never behind the keyboard; the fields scroll. A form that starts with taps ("New fabric")
@@ -203,12 +205,14 @@ Above the sections, the cover photo (§3.5) fills the content width at 4:3 (crop
    **Fabric** (2026-12-02), below the patterns: the fabrics linked from the stash (§4.4), one row each: "Name ·
    Type", or the fabric's label without a name (§4.4), with × (removes, with Undo) and below it "1.2 m used · 1.8 m
    left" (without "left" while the fabric has no amount; "Add amount" while empty; 2026-12-05, before "Used 1.2 m" /
-   "Add amount used", and what was left wasn't shown). A tap on the row opens a dialog titled with the fabric's
-   label: "Used (m)" (numbers with comma or dot, at most two decimals; empty = not known), below it a hint that
-   follows the typing (2026-12-05; before a fixed "3 m left" that for a project not yet Done left out its own
-   amount): "Leaves 1.8 m of 3 m", the fabric's amount minus what all its projects use with this field's value in
-   place of this project's saved one; above the amount "0.4 m more than you have" in the error colour (Save still
-   works, a stash record can be wrong); none while the fabric has no amount. Then "Open fabric" (saves, then opens
+   "Add amount used", and what was left wasn't shown). **In a Planned project (2026-12-22) it reads "1 m planned" /
+   "1 m geplant"**, without "left". A tap on the row opens a dialog titled with the fabric's label: "Used (m)", in a
+   Planned project "Planned (m)" / "Geplant (m)" (numbers with comma or dot, at most two decimals; empty = not known).
+   Below it a hint follows the typing (2026-12-05): "Leaves 1.8 m" / "Danach übrig: 1,8 m", what would be left (§4.4)
+   with this field's value in place of the saved one, the same number as on the row and the fabric's page. In a Planned
+   project everything planned is taken off too, so it shows whether the fabric is enough for all plans. Below 0 it reads
+   "0.5 m too little" / "0,5 m zu wenig" in the error colour; Save still works, as a stash record can be wrong. There is
+   no hint while the fabric has no amount. Then "Open fabric" (saves, then opens
    the fabric), Cancel and Save; back saves. "+ Fabric"
    below the rows picks or creates one (§2). Fabric that isn't in the stash goes into the notes: the separate free-text
    "Fabric" field was dropped (2026-12-02, redundant with the notes); its text is appended to the notes on start and
@@ -221,8 +225,9 @@ Above the sections, the cover photo (§3.5) fills the content width at 4:3 (crop
    (§4.5) and one just created with "Create “…”" don't ask.
    **Notions** / "Kurzwaren" (2026-12-22), below Fabric: the notions linked from the stash (§4.5), with the same rows
    ("Name · Kind" or the label, below it "4 pcs used · 8 pcs left" or "Add amount", × with Undo), the same dialog
-   ("Used (pcs)" / "Verbraucht (Stk.)" or "Used (m)", "Leaves 8 pcs of 12 pcs" / "Danach übrig: 8 Stk. von 12 Stk." or
-   "2 pcs more than you have", "Open notion" / "Kurzware öffnen") and "+ Notion" / "+ Kurzware" below the rows, which
+   ("Used (pcs)" / "Verbraucht (Stk.)" or "Used (m)", "Leaves 8 pcs" / "Danach übrig: 8 Stk." or "2 pcs too little" /
+   "2 Stk. zu wenig"; in a Planned project "1 pc planned" / "1 Stk. geplant" and "Planned (pcs)" / "Geplant (Stk.)"),
+   "Open notion" / "Kurzware öffnen") and "+ Notion" / "+ Kurzware" below the rows, which
    picks ("Choose notion" / "Kurzware wählen") or creates one. Empty picker: "No notions yet – type a name above. The
    stash shows how much of each is left." / "Noch keine Kurzwaren – tippe einen Namen ein, um eine anzulegen. Der Vorrat
    zeigt, wie viel jeweils übrig ist."
@@ -355,7 +360,7 @@ to share projects). Nothing is stored; there is no import.
     typed from paper); a project without patterns shows its "Size" line instead), **Fabric** ("**Name** · Type",
     right-aligned "1.2 m used"; below it what is set of "95% cotton, 5% elastane · 220 g/m² · 150 cm wide" / "… · 150 cm
     breit"; not the price, where bought, location or the fabric's notes), **Notions** ("**Name** · Kind" or the label,
-    right-aligned "4 pcs used"; below a name the size and colour, "20 cm · Blue"; not the price, where bought, location or notes), **Machine
+    right-aligned "4 pcs used"; a Planned project's fabrics and notions say "1 m planned" instead (2026-12-22); below a name the size and colour, "20 cm · Blue"; not the price, where bought, location or notes), **Machine
     settings** ("Setting · Machine" bold, below it the values "Stitch length: 2.5 · Needle tension: 4 · …", then the
     setting's notes), **Notes** and, last, **Photos**: the other photos in their page order, 3 per row, about 55 × 41 mm
     (4:3, cropped), below each its caption (8 pt, at most 2 lines) and day (grey).
@@ -454,7 +459,8 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   first time creates the expense, named like the fabric (its name, or its label without one; renaming the fabric
   later leaves the expense's name), and links it; later saves change that expense. "Remove price" at the bottom of
   the form (only once there is one) deletes the expense (Undo, §6); a new price within the Undo window brings that expense back, so Undo can't count it twice. The word "expense" isn't needed on the fabric
-  page. Deleting the fabric keeps its expense (the money was spent).
+  page. Deleting the fabric keeps its expense (the money was spent). There is one expense per fabric: the price of a
+  later purchase is a normal expense (§4.3; 2026-12-22).
 - **Name optional (2026-12-02):** a stash is mostly "the blue striped jersey", recognised by its photo. Wherever a
   name would show (tile, project row, picker, page title), a fabric without one shows its **label**: type · colour ·
   pattern from what is set ("Jersey · Blue · Stripes", "Jersey"; "Plain" and "Other" are left out), or "Fabric" /
@@ -479,19 +485,24 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   "Sonstiges"). Both are chosen on the page and can be changed or removed (a tap on the chosen one, §2); stored by name in
   `fabric.colour` / `fabric.print`.
 - **Page:** top bar with the name (✎ renames) and delete (with Undo; the fabric also leaves its projects). Photos
-  (§3.5) first. Below them the remaining amount large, "1.8 m left", with "of 3 m · 150 cm wide" beside it; a tap
-  opens one dialog with amount and width. Without an amount, "+ Amount" leads the "Add details" chips (only the width
-  shows, if known). Then the filled details read-only, a
-  tap or ✎ edits one: bought (above), type, composition ("95 % cotton, 5 % elastane"), weight (g/m², whole numbers), colour (with its
+  (§3.5) first. Below them the amount left, large: "1.8 m left", and under it "1 m planned" / "1 m geplant", the sum of its
+  Planned projects, only if there is any. **A tap asks "How much is left now?" / "Wie viel ist jetzt noch da?"
+  (2026-12-22; before, the dialog asked for the total ever bought, and the width):** one number, filled in with what is
+  left. The same question serves counting and buying more. Empty = not known. Without an amount "+ Amount" leads the
+  "Add details" chips and asks the same. Then the filled details read-only, a tap or ✎ edits one: width (cm, whole
+  numbers; a detail of its own since 2026-12-22), bought (above), type, composition ("95 % cotton, 5 % elastane"), weight (g/m², whole numbers), colour (with its
   swatch), pattern, storage location, notes; empty ones fold into an "Add details" chip row, like the project page (§3.2). Then
   "Used in": the projects linking it, newest activity first, each with its cover thumbnail, status and amount used
   ("Done · 1.2 m").
-- **Remaining** = amount − the amounts used by all projects linking it, whatever their status (links without an
-  amount count 0; 2026-12-05, before only Done projects counted, so an amount typed on a project in progress seemed
-  to change nothing). Entering an amount means it is cut or set aside; a planned project without one costs nothing.
-  It is computed, never stored, so finishing a project opens no dialog (§3.4), Undo needs nothing extra and a later
-  sync has nothing to merge. A fabric is **used up** once its remaining amount is
-  0 or less; without an amount it is never used up.
+- **Left (2026-12-22; before, planned amounts counted as used):** the amount minus what its projects used. An amount
+  counts as **used** while its project is In progress or Done, and as **planned** while it is Planned; links without an
+  amount count 0. So setting the status or starting the timer (§3.3) is what uses the fabric, and going back to Planned
+  frees it. Left is computed, never stored, so finishing a project opens no dialog (§3.4) and a later sync has nothing
+  to merge. Typing what is left stores that number plus what is used, so exactly the typed number shows; the projects
+  keep their amounts. A result below 0 shows as 0.
+  **Deleting a project** that is In progress or Done leaves its fabric used (it was cut; §6); deleting a Planned one
+  frees it. × on a project's fabric row gives the amount back.
+  A fabric is **used up** once 0 or less is left; planned fabric is not used up. Without an amount it never is.
 - **List** (Sewing room → Fabrics): a grid of tiles like the Done gallery (§3.1; two columns on a phone, more on a tablet, §1): the cover (square,
   cropped; without a photo just the fabric's colour, or a fabric icon on a plain background without one), below it the
   label (wrapping onto up to three lines, so the pattern stays readable) and "1.5 m left · Jersey" (only
@@ -549,14 +560,14 @@ is said here.
   colour number or "invisible" go into the name.
 - **Label** without a name: kind · size · colour ("Zipper · 20 cm · Blue" / "Reißverschluss · 20 cm · Blau"); the kind
   Other is left out, and with nothing else set it reads "Notion" / "Kurzware".
-- **Page:** as for a fabric: photos, "8 pcs left" large with "of 12 pcs" beside it (a tap edits the amount), the filled
+- **Page:** as for a fabric: photos, "8 pcs left" large, "4 pcs planned" under it (a tap asks what is left), the filled
   details (bought, kind, size, colour, storage location, notes), "Add details" for the empty ones, "Used in" with
   "Done · 4 pcs".
 - **Price:** the fabric's "Bought" form and rules (§4.4); the expense it creates has the category Notions.
-- **Amounts** exactly like fabric: optional, computed from what all projects used whatever their status, used up at 0 or
-  less, never stored or subtracted. For thread, "used" stays empty unless a whole spool is gone (an empty one counts 0),
+- **Amounts** exactly like fabric: optional, planned or used by the project's status, the same question for what is
+  left, used up at 0 or less. For thread, "used" stays empty unless a whole spool is gone (an empty one counts 0),
   so its "Used" dialog (§3.2) says "Leave empty until a spool is used up" / "Leer lassen, bis eine Spule aufgebraucht ist"
-  while the field is empty; once a value is typed, the usual hint ("Leaves 3 pcs of 4 pcs") takes its place. For the same
+  while the field is empty; once a value is typed, the usual hint ("Leaves 3 pcs") takes its place. For the same
   reason picking a thread for a project doesn't open the dialog by itself, as other picks do (§3.2).
 
 ## 5. Machines and machine settings
@@ -630,6 +641,9 @@ stays open). Deleting a machine deletes its settings and their project links (wi
   children first, together with any row that still refers to them through the cascade. Each removed row is recorded
   in `deletion_log` (table, row ID, deletion time; never pruned). A deleted person's projects stay and lose the
   person. Re-adding a removed link or value within the window revives its row.
+- **A deleted project's fabric (2026-12-22):** a link deleted together with its project, so with the same `deletedAt`,
+  still counts as used if the project isn't Planned (§4.4). When the purge removes such links, it subtracts their amounts
+  from `fabric.amountCm` in the same transaction, so what is left doesn't change. Undo needs nothing extra.
 - Cascade: person → measurements → their values; project → pattern links, tags, setting links, time entries, photos;
   pattern → its project links and photos; fabric → its project links and photos;
   machine → settings; setting → values and project links.
@@ -655,7 +669,8 @@ Exception: `deletion_log` (rowId, tableName, deletedAt), see §6.
 - `purchase` (name, category, priceCents, boughtOn — schema 4; notes — schema 5; shop — schema 8)
 - `fabric` (name, type?, composition, weightGsm?, widthCm?, amountCm?, colour, print, location, notes, coverPhotoId?,
   purchaseId? — the fabric's expense, §4.4; schema 7; notionKind? — null = a fabric, else a notion of that kind, §4.5,
-  and size, empty for fabrics — schema 10). Amounts are stored in whole centimetres and shown in metres; for a notion
+  and size, empty for fabrics — schema 10). `amountCm` is what there was before the live projects took theirs (left + used, §4.4), no
+  longer the total bought. Amounts are stored in whole centimetres and shown in metres; for a notion
   counted by the piece, `amountCm` and `project_fabric.usedCm` hold whole pieces.
 - `project_fabric` (projectId, fabricId, sortOrder, usedCm?; unique pair — schema 7)
 
@@ -675,7 +690,8 @@ stays as it was), version 7 `fabric` and `project_fabric`, version 8 `purchase.s
 A zip with `backup.json` (`{ "format": 12, "appVersion", "exportedAt", "tables": { "<table>": [rows] }, "settings": {…} }`, read in
 one transaction) and `photos/<photoId>.jpg` for every live photo. Tables hold live rows only (rows inside the Undo
 window are left out, references to them cleared) plus `deletion_log`; importing an older backup drops its deleted
-rows the same way.
+rows the same way. A backup made within the Undo window leaves out a deleted project's links, so it subtracts their
+amounts from `fabric.amountCm` in the same way as the purge (§6, 2026-12-22).
 
 **Settings (2026-11-28, format 6):** `settings` holds every choice of §9 and the collapsed home sections (§3.1):
 `dynamicColor`, `currency` (null while it is "the phone's"), `trackTime`, `finePhotos`, `collapsedSections`
@@ -736,7 +752,8 @@ automatic backup's folder, §8.1), About
 
 - Unit tests (JVM + Robolectric): status dates, timer (one running, Done stops it), manual time, link and tag revival,
   cascade and undo, purge, photo pipeline and cleanup, backup round trip / every format's fixture / rejections /
-  interrupted swaps, schema migrations, auto-backup pruning, duration and price parsing, search, purchases.
+  interrupted swaps, schema migrations, auto-backup pruning, amounts (planned and used by status, typing what is
+  left, deleting a project before and after the purge, with Undo, and in a backup made in between), duration and price parsing, search, purchases.
 - Compose UI tests: navigation, creating a project with a pattern (New pattern dialog with type) and a machine
   setting (New machine dialog) inline, a tag from the suggestions filtering the search, a pattern type grouping the
   Sewing room (picked, changed, deselected), adding a purchase, filtering the totals by category and editing and deleting
