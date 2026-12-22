@@ -467,6 +467,24 @@ class ProjectFlowTest {
         waitFor("Hem 3 cm")
     }
 
+    /** SPEC 2: rotating keeps the open Size and Notes dialogs with what was typed. */
+    @Test
+    fun sizeAndNotesDialogsSurviveRotation() {
+        compose.onNodeWithTag("newProject").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Skirt")
+        compose.onNodeWithTag("dialogSave").performClick()
+        pageOpen()
+        for ((tag, text) in listOf("add-size" to "122", "add-notes" to "Hem 3 cm")) {
+            compose.onNodeWithTag(tag).performScrollTo().performClick()
+            compose.onNodeWithTag("dialogText").performTextInput(text)
+            compose.activityRule.scenario.recreate()
+            waitFor(text)
+            compose.onNodeWithTag("dialogText").assertTextContains(text) // still in the dialog, not saved to the page
+            compose.onNodeWithTag("dialogSave").performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithTag("dialogText").fetchSemanticsNodes().isEmpty() }
+        }
+    }
+
     /** SPEC 2, long texts: notes open full screen; ✕ discards. */
     @Test
     fun closingTheFullScreenNotesEditorDiscards() {
