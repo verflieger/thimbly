@@ -572,6 +572,8 @@ fun FormDialog(
     changed: Boolean = true,
     /** Full screen with ✕ and Save on top: creating or editing a record's several fields (SPEC 2). */
     fullScreen: Boolean = false,
+    /** "Skip" where the dialog opens uninvited (SPEC 3.2); full screen has ✕ instead. */
+    dismissLabel: String = stringResource(R.string.action_cancel),
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val onBack = { if (!backSaves || !changed) onDismiss() else if (canSave) onSave() }
@@ -594,7 +596,7 @@ fun FormDialog(
         title = { Text(title) },
         text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp), content = content) },
         confirmButton = saveButton,
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        dismissButton = { TextButton(onClick = onDismiss) { Text(dismissLabel) } },
     )
 }
 

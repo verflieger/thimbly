@@ -21,6 +21,7 @@
     <string name="project_photos">Fotos</string>
     <string name="project_deleted">Projekt gelöscht</string>
     <string name="action_cancel">Abbrechen</string>
+    <string name="action_skip">Überspringen</string>
     <string name="action_undo">Rückgängig</string>
     <string name="action_remove">Entfernen</string>
     <string name="action_search">Suchen</string>

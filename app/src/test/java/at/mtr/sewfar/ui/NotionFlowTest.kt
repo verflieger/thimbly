@@ -70,6 +70,7 @@ class NotionFlowTest {
         compose.onTopDialog("dialogSave").performClick()
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("Shell · Buttons") // linked, the project stays open
+        compose.onNodeWithTag("field-used").assertDoesNotExist() // one just created doesn't ask for the amount
 
         compose.onNodeWithText("Add amount").performScrollTo().performClick()
         compose.onNodeWithTag("field-used").performTextInput("14")
@@ -161,6 +162,33 @@ class NotionFlowTest {
         compose.onNodeWithText("Shell · Buttons").performScrollTo().performClick()
         compose.onNodeWithText("Leaves 12 pcs of 12 pcs").assertExists()
         compose.onNodeWithText("Leave empty until a spool is used up").assertDoesNotExist()
+    }
+
+    /** SPEC 3.2, 4.5: a picked notion asks for the amount used, thread doesn't. */
+    @Test
+    fun pickingANotionAsksForTheAmountButThreadDoesNot() {
+        val (thread, buttons) = runBlocking {
+            c.projects.create("Bag")
+            c.fabrics.create(NewFabric("Mara", notionKind = NotionKind.THREAD, amountCm = 4)) to
+                c.fabrics.create(NewFabric("Shell", notionKind = NotionKind.BUTTONS, amountCm = 12))
+        }
+        openProject("Bag")
+        compose.onNodeWithTag("addNotion").performScrollTo().performClick()
+        compose.onNodeWithTag("pick-$thread").performClick()
+        waitFor("Mara · Thread")
+        compose.onNodeWithTag("field-used").assertDoesNotExist()
+
+        compose.onNodeWithTag("addNotion").performScrollTo().performClick()
+        compose.onNodeWithTag("pick-$buttons").performClick()
+        waitForTag("field-used")
+        compose.onNodeWithText("Skip").assertExists()
+        compose.onNodeWithTag("openFabric").assertDoesNotExist()
+        compose.onNodeWithTag("field-used").performTextInput("4")
+        compose.onNodeWithText("Leaves 8 pcs of 12 pcs").assertExists()
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("4 pcs used · 8 pcs left")
+        compose.onNodeWithText("4 pcs used · 8 pcs left").performScrollTo().performClick()
+        compose.onNodeWithText("Open notion").assertExists() // a tap on the row opens it with the link
     }
 
     /** SPEC 3.1, 4.5: each picker offers only its half of the stash; search on home finds linked notions. */

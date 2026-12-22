@@ -209,10 +209,16 @@ Above the sections, the cover photo (§3.5) fills the content width at 4:3 (crop
    amount): "Leaves 1.8 m of 3 m", the fabric's amount minus what all its projects use with this field's value in
    place of this project's saved one; above the amount "0.4 m more than you have" in the error colour (Save still
    works, a stash record can be wrong); none while the fabric has no amount. Then "Open fabric" (saves, then opens
-   the fabric), Cancel and Save; back saves. Linking asks for nothing. "+ Fabric"
+   the fabric), Cancel and Save; back saves. "+ Fabric"
    below the rows picks or creates one (§2). Fabric that isn't in the stash goes into the notes: the separate free-text
    "Fabric" field was dropped (2026-12-02, redundant with the notes); its text is appended to the notes on start and
    when restoring a backup that still has it, like "What I learned" (§3.4).
+   **Amount right after the pick (2026-12-22; before, linking asked for nothing):** picking an existing fabric or
+   notion links it at once and then opens this dialog by itself, whatever the project's status and with or without a
+   stock amount. Here "Skip" / "Überspringen" stands in place of Cancel: it drops what was typed; "Open fabric" /
+   "Open notion" is left out. No way of closing the dialog removes the link; without an amount the row shows "Add
+   amount". A re-added one that comes back with its old amount (§6) shows it in the field, and Skip keeps it. Thread
+   (§4.5) and one just created with "Create “…”" don't ask.
    **Notions** / "Kurzwaren" (2026-12-22), below Fabric: the notions linked from the stash (§4.5), with the same rows
    ("Name · Kind" or the label, below it "4 pcs used · 8 pcs left" or "Add amount", × with Undo), the same dialog
    ("Used (pcs)" / "Verbraucht (Stk.)" or "Used (m)", "Leaves 8 pcs of 12 pcs" / "Danach übrig: 8 Stk. von 12 Stk." or
@@ -550,7 +556,8 @@ is said here.
 - **Amounts** exactly like fabric: optional, computed from what all projects used whatever their status, used up at 0 or
   less, never stored or subtracted. For thread, "used" stays empty unless a whole spool is gone (an empty one counts 0),
   so its "Used" dialog (§3.2) says "Leave empty until a spool is used up" / "Leer lassen, bis eine Spule aufgebraucht ist"
-  while the field is empty; once a value is typed, the usual hint ("Leaves 3 pcs of 4 pcs") takes its place.
+  while the field is empty; once a value is typed, the usual hint ("Leaves 3 pcs of 4 pcs") takes its place. For the same
+  reason picking a thread for a project doesn't open the dialog by itself, as other picks do (§3.2).
 
 ## 5. Machines and machine settings
 

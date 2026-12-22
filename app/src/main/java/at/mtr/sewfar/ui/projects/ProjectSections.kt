@@ -151,8 +151,8 @@ private sealed interface FabricDialog : java.io.Serializable {
     data object Picker : FabricDialog
     /** "New fabric" with the typed [name] filled in (SPEC 4.4). */
     data class New(val name: String) : FabricDialog
-    /** Amount used of the linked fabric [linkId] (SPEC 3.2). */
-    data class Used(val linkId: String) : FabricDialog
+    /** Amount used of the linked fabric [fabricId] (SPEC 3.2); [justPicked] = opened by the pick, maybe before its link is loaded. */
+    data class Used(val fabricId: String, val justPicked: Boolean = false) : FabricDialog
 }
 
 /**
@@ -183,7 +183,7 @@ internal fun FabricSection(
                         ).joinToString(" · ")
                     } ?: stringResource(R.string.fabric_link_add_used),
                     "fabric-${link.linkId}", "removeFabric-${link.linkId}",
-                    onEdit = { dialog = FabricDialog.Used(link.linkId) }, onRemove = { onRemove(link.linkId) },
+                    onEdit = { dialog = FabricDialog.Used(link.fabricId) }, onRemove = { onRemove(link.linkId) },
                 )
             }
             AddChip(stringResource(stash.one), addTag) { dialog = FabricDialog.Picker }
@@ -210,14 +210,19 @@ internal fun FabricSection(
             linked = links.map { it.fabricId }.toSet(),
             // Unnamed fabrics show their label, but only a typed name can clash.
             existingNames = inStash.map { it.fabric.name },
-            onPick = { id -> id?.let(viewModel::addFabric); dialog = null },
+            onPick = { id ->
+                id?.let(viewModel::addFabric)
+                // Thread is used by the metre, so its amount normally stays empty (SPEC 4.5).
+                dialog = inStash.firstOrNull { it.fabric.id == id && it.fabric.notionKind != NotionKind.THREAD }
+                    ?.let { FabricDialog.Used(it.fabric.id, justPicked = true) }
+            },
             onCreate = { name -> dialog = FabricDialog.New(name) },
             onDismiss = { dialog = null },
             emptyText = stringResource(stash.pickerEmpty),
         )
-        is FabricDialog.Used -> links.firstOrNull { it.linkId == d.linkId }?.let { link ->
+        is FabricDialog.Used -> links.firstOrNull { it.fabricId == d.fabricId }?.let { link ->
             FabricUsedDialog(
-                link,
+                link, justPicked = d.justPicked,
                 onSave = { used -> viewModel.setFabricUsed(link.linkId, used); dialog = null },
                 onOpenFabric = { used ->
                     viewModel.setFabricUsed(link.linkId, used)
@@ -226,7 +231,7 @@ internal fun FabricSection(
                 },
                 onDismiss = { dialog = null },
             )
-        } ?: run { dialog = null }
+        } ?: run { if (!d.justPicked) dialog = null }
         is FabricDialog.New -> NewFabricDialog(
             stash, initialName = d.name, currency = currencyOf(viewModel.currency.collectAsStateWithLifecycle().value), today = LocalDate.now(), stage = viewModel::stagePhoto,
             onSave = { fabric, photo -> viewModel.createFabric(fabric, photo); dialog = null },
@@ -236,14 +241,19 @@ internal fun FabricSection(
     }
 }
 
-/** Amount used of one linked fabric (SPEC 3.2); back saves, "Open fabric" saves and opens it. */
+/** Amount used of one linked fabric (SPEC 3.2); back saves, "Open fabric" saves and opens it. [justPicked]: Skip, and no "Open fabric". */
 @Composable
-private fun FabricUsedDialog(link: LinkedFabric, onSave: (usedCm: Int?) -> Unit, onOpenFabric: (usedCm: Int?) -> Unit, onDismiss: () -> Unit) {
+private fun FabricUsedDialog(
+    link: LinkedFabric, justPicked: Boolean, onSave: (usedCm: Int?) -> Unit, onOpenFabric: (usedCm: Int?) -> Unit, onDismiss: () -> Unit,
+) {
     val locale = currentLocale
     var used by rememberSaveable { mutableStateOf(link.usedCm?.let { amountInput(it, link.notionKind, locale) }.orEmpty()) }
     val typed = Lengths.parseAmount(used, link.notionKind)
     val valid = used.isBlank() || typed != null
-    FormDialog(fabricLabel(LocalResources.current, link), canSave = valid, onSave = { onSave(typed) }, onDismiss = onDismiss, backSaves = true) {
+    FormDialog(
+        fabricLabel(LocalResources.current, link), canSave = valid, onSave = { onSave(typed) }, onDismiss = onDismiss, backSaves = true,
+        dismissLabel = stringResource(if (justPicked) R.string.action_skip else R.string.action_cancel),
+    ) {
         AmountField(used, { used = it }, stringResource(R.string.fabric_link_used_field), link.notionKind, "field-used", autoFocus = true, onDone = { if (valid) onSave(typed) })
         // Follows the typing; an invalid entry counts as this link's saved amount (SPEC 3.2).
         val amount = link.amountCm
@@ -259,8 +269,10 @@ private fun FabricUsedDialog(link: LinkedFabric, onSave: (usedCm: Int?) -> Unit,
                 color = if (left >= 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
             )
         }
-        TextButton(onClick = { if (valid) onOpenFabric(typed) }, contentPadding = PaddingValues(0.dp), modifier = Modifier.testTag("openFabric")) {
-            Text(stringResource(Stash.of(link.notionKind).open))
+        if (!justPicked) {
+            TextButton(onClick = { if (valid) onOpenFabric(typed) }, contentPadding = PaddingValues(0.dp), modifier = Modifier.testTag("openFabric")) {
+                Text(stringResource(Stash.of(link.notionKind).open))
+            }
         }
     }
 }

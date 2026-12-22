@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -74,7 +75,8 @@ class FabricFlowTest {
         compose.onNodeWithText("Market", substring = true).performScrollTo().assertExists()
         compose.onNodeWithTag("dialogText").assertTextEquals("Linen") // the form kept what was typed
         compose.onNodeWithTag("dialogSave").performClick()
-        waitFor("Add amount") // linked, the project stays open; linking asks for nothing
+        waitFor("Add amount") // linked, the project stays open
+        compose.onNodeWithTag("field-used").assertDoesNotExist() // one just created doesn't ask for the amount
 
         compose.onNodeWithText("Add amount").performScrollTo().performClick()
         compose.onNodeWithText("Leaves 3 m of 3 m").assertExists() // the hint follows the typing
@@ -96,6 +98,78 @@ class FabricFlowTest {
         compose.onNodeWithText("Done · 1.2 m").performScrollTo().assertExists() // Used in, with the amount
         val purchase = runBlocking { c.purchases.observeAll().first().single() }
         assertEquals(listOf("Linen", 1250L, "Market"), listOf(purchase.name, purchase.priceCents, purchase.shop))
+    }
+
+    private fun usedOf(project: String) = runBlocking { c.projects.observeFabrics(project).first().map { it.usedCm } }
+
+    private fun waitForDialog() = compose.waitUntil(5_000) { compose.onAllNodesWithTag("field-used").fetchSemanticsNodes().isNotEmpty() }
+
+    /** SPEC 3.2: a pick links and then asks for the amount, also on a Done project; no way of closing removes the link. */
+    @Test
+    fun pickingAFabricAsksForTheAmountUsed() {
+        val (project, linen, dino) = runBlocking {
+            Triple(c.projects.create("Shirt"), c.fabrics.create(NewFabric("Linen", amountCm = 300)), c.fabrics.create(NewFabric("Dino")))
+        }
+        waitFor("Shirt")
+        compose.onNodeWithText("Shirt").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("addFabric").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("status-DONE").performClick()
+        fun pick(id: String) {
+            compose.onNodeWithTag("addFabric").performScrollTo().performClick()
+            compose.onNodeWithTag("pick-$id").performClick()
+            waitForDialog()
+        }
+
+        // Linked at the pick; Skip drops what was typed, also after rotating.
+        pick(linen)
+        assertEquals(listOf(null), usedOf(project))
+        compose.onNodeWithTag("field-used").assertIsFocused()
+        compose.onNodeWithText("Cancel").assertDoesNotExist()
+        compose.onNodeWithTag("openFabric").assertDoesNotExist()
+        compose.onNodeWithTag("field-used").performTextInput("1,2")
+        compose.activityRule.scenario.recreate()
+        waitFor("Leaves 1.8 m of 3 m")
+        compose.onNodeWithTag("field-used").assertTextContains("1,2")
+        compose.onNodeWithText("Skip").performClick()
+        compose.onNodeWithTag("field-used").assertDoesNotExist()
+        compose.onNodeWithText("Add amount").assertExists()
+        assertEquals(listOf(null), usedOf(project))
+
+        // A later tap opens the same dialog with Cancel and "Open fabric".
+        compose.onNodeWithText("Add amount").performScrollTo().performClick()
+        compose.onNodeWithText("Open fabric").assertExists()
+        compose.onNodeWithText("Skip").assertDoesNotExist()
+        compose.onNodeWithText("Cancel").performClick()
+
+        // Without a stock amount there is no hint; Back does nothing while the amount is invalid, only closes
+        // when empty, and saves a valid one.
+        pick(dino)
+        compose.onNodeWithText("Leaves", substring = true).assertDoesNotExist()
+        compose.onNodeWithTag("field-used").performTextInput("1.234")
+        compose.waitForIdle()
+        Espresso.pressBack()
+        compose.onNodeWithTag("field-used").assertTextContains("1.234")
+        compose.onNodeWithTag("field-used").performTextClearance()
+        compose.waitForIdle()
+        Espresso.pressBack()
+        compose.onNodeWithTag("field-used").assertDoesNotExist()
+        assertEquals(listOf(null, null), usedOf(project))
+        runBlocking { c.projects.removeFabric(c.projects.observeFabrics(project).first().single { it.fabricId == dino }.linkId) }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Dino")).fetchSemanticsNodes().isEmpty() }
+        pick(dino)
+        compose.onNodeWithTag("field-used").performTextInput("0.5")
+        compose.waitForIdle() // Espresso doesn't wait for the typed text to reach the dialog
+        Espresso.pressBack()
+        waitFor("0.5 m used")
+
+        // Re-added within the Undo window, it comes back with its old amount, which Skip keeps.
+        runBlocking { c.projects.removeFabric(c.projects.observeFabrics(project).first().single { it.fabricId == dino }.linkId) }
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Dino")).fetchSemanticsNodes().isEmpty() }
+        pick(dino)
+        compose.onNodeWithTag("field-used").assertTextContains("0.5")
+        compose.onNodeWithText("Skip").performClick()
+        waitFor("0.5 m used")
+        assertEquals(listOf(null, 50), usedOf(project))
     }
 
     /** SPEC 4.3, 4.4: price, where bought and date on the fabric's expense; the expense links back; "Remove price" with Undo. */
