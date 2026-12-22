@@ -403,8 +403,10 @@ class FabricFlowTest {
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("add-fabricType")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("add-fabricType").performScrollTo().performClick()
         compose.onNodeWithTag("fabricTypeItem-SWEAT").performScrollTo().performClick()
+        waitFor("Sweat") // each saved value moves the chips, so a tap before that can miss
         compose.onNodeWithTag("add-colour").performScrollTo().performClick()
         compose.onNodeWithTag("colour-GREEN").performClick()
+        waitFor("Sweat · Green")
         compose.onNodeWithTag("add-pattern").performScrollTo().performClick()
         compose.onNodeWithTag("type-DOTS").performClick()
         waitFor("Sweat · Green · Dots") // the page title
