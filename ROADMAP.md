@@ -27,15 +27,21 @@ guiding rule).
      | | Thread / Garn | `THREAD` | "Counted in spools" / "In Spulen gezählt" |
      | | Other / Sonstiges | `OTHER` | – |
      | **By the metre** / "Meterware" | Elastic / Gummiband | `ELASTIC` | – |
+     | | Endless zipper / Endlosreißverschluss | `ENDLESS_ZIPPER` | "Cut to length" / "Zum Zuschneiden" |
+     | | Hook-and-loop tape / Klettband | `HOOK_AND_LOOP` | – |
      | | Bias tape & ribbon / Schrägband & Bänder | `TAPE` | "Also webbing, cord, lace" / "Auch Gurtband, Kordel, Spitze" |
 
+     A zipper is kept by the piece or by the metre, so it is in both groups: picking Zipper or Endless zipper is the one
+     choice of its unit, with no unit field, extra column or question. Everywhere else the kind alone still tells the
+     unit. Searching "zipper" / "Reißverschluss" finds both.
      Pieces are whole numbers, "8 pcs" / "8 Stk." ("1 pc" / "1 Stk."); metres are entered and shown as for fabric.
    - **No kinds of the user's own:** each would need a unit and a place to rename and delete it, which is a settings
      screen for a rare case. "Other" with a name ("Snaps") covers it. A kind many people miss is added to the list
      later (a new backup format, no migration).
    - **Changing the kind:** a tap on it on the page opens a `ChoiceDialog` with the kinds of the same unit only (Buttons,
-     Zipper, Thread, Other; or Elastic, Bias tape & ribbon), so "8 pcs" never becomes 8 cm, here or in a project that
-     used it. It can't be cleared. A notion with the wrong unit is deleted and created again.
+     Zipper, Thread, Other; or Elastic, Endless zipper, Hook-and-loop tape, Bias tape & ribbon), so "8 pcs" never
+     becomes 8 cm, here or in a project that used it. It can't be cleared. A notion with the wrong unit is deleted and
+     created again.
    - **Size** / "Größe": one optional line of free text for every kind ("20 cm", "11.5 mm", "No. 80").
    - **Stash screen:** the Sewing room row "Fabrics" becomes **Fabrics & notions** / "Stoffe & Kurzwaren" (under
      Material): "12 fabrics · 23.5 m · 8 notions" / "12 Stoffe · 23,5 m · 8 Kurzwaren", counting what is not used up; a
@@ -96,8 +102,6 @@ guiding rule).
      migration 9 → 10 keeps every fabric a fabric; fixture `format12.zip`, formats 1–11 still restore; UI flow: create a
      notion from a project, enter "used", see what is left in the stash, switch tabs with a search typed. Add notions to
      the demo data, and schema 10 and format 12 to the frozen formats in CLAUDE.md once released.
-   - **Open (owner):** where does endless zipper (sold by the metre) go, and with it hook-and-loop tape? Zipper stays a
-     kind by the piece either way. Settle it before the build: it may change the kinds or their hints.
 
 ## Ideas, unordered
 
