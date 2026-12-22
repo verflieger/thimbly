@@ -161,7 +161,8 @@ class AppContainer(private val context: Context) {
 
     /**
      * On start: finish or roll back a photo swap an interrupted import left behind (SPEC 8.2), then purge what was
-     * deleted before the Undo window (SPEC 6). Order matters: the file purge must see the final folder.
+     * deleted before the Undo window (SPEC 6), then remove what a killed restore left. Order matters: the
+     * file purge must see the final folder.
      */
     fun purgeInBackground() {
         appScope.launch {
@@ -171,6 +172,7 @@ class AppContainer(private val context: Context) {
             runCatching { database.projectDao().foldFabricIntoNotes(time.nowMillis()) }
                 .onFailure { android.util.Log.e("SewFar", "Moving the fabric notes to notes failed", it) }
             purge()
+            runCatching { backup.removeLeftovers() }.onFailure { android.util.Log.e("SewFar", "Removing restore leftovers failed", it) }
         }
     }
 

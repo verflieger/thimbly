@@ -652,6 +652,96 @@ class BackupTest {
         assertEquals(emptyList<String>(), folder.files)
     }
 
+    private val importCopy get() = File(base, "cache/import-pending.zip")
+
+    /** SPEC 8.2: the copy of the picked file is as large as the backup, so it stays only while it is needed. */
+    @Test
+    fun theCopyOfTheZipGoesWhenCopyingFailsOrTheFileIsRejected() = runTest {
+        val zip = exportBytes()
+        val breaksOff = object : java.io.InputStream() {
+            private val source = zip.inputStream()
+            override fun read() = source.read().also { if (source.available() < zip.size / 2) throw IOException("disk full") }
+        }
+        assertTrue(runCatching { backup.prepareImport(breaksOff) }.exceptionOrNull() is IOException)
+        assertFalse("after a failed copy", importCopy.exists())
+
+        assertRejected(BackupException.Reason.NOT_A_BACKUP, zipOf("hello.txt" to ByteArray(10)))
+        assertFalse("after a rejected file", importCopy.exists())
+    }
+
+    @Test
+    fun theCopyOfTheZipGoesOnCancelAndAfterTheRestore() = runTest {
+        val (_, photo) = sampleData()
+        val zip = exportBytes()
+        backup.pendingImport.value = backup.prepareImport(zip.inputStream())
+        assertTrue("the dialog needs it", importCopy.exists())
+        backup.cancelImport()
+        assertFalse("after Cancel", importCopy.exists())
+        assertEquals(null, backup.pendingImport.value)
+
+        val confirmed = backup.prepareImport(zip.inputStream())
+        backup.cancelImport() // e.g. a late dismiss after "Replace"
+        backup.import(confirmed)
+        assertFalse("after a restore", importCopy.exists())
+
+        t.photoFiles.delete(photo)
+        backup.safetyExport.delete()
+        File(backup.safetyExport, "x").mkdirs() // the safety export can't be put in place
+        assertTrue(runCatching { backup.import(backup.prepareImport(zip.inputStream())) }.exceptionOrNull() is IOException)
+        assertFalse("after a failed restore", importCopy.exists())
+    }
+
+    /** SPEC 8.2: what a restore killed in the safety export or while extracting leaves goes on the next start. */
+    @Test
+    fun theStartRemovesWhatAKilledRestoreLeft() = runTest {
+        val (_, photo) = sampleData()
+        backup.import(backup.prepareImport(exportBytes().inputStream())) // for a safety export
+        val left = listOf(importCopy, File(base, "import-safety.zip.tmp"), File(base, "photos.new/x.jpg"))
+        left.forEach { it.parentFile!!.mkdirs(); it.writeText("x") }
+
+        // As on the next start: a new process, so a new repository.
+        BackupRepository(t.db, t.photoFiles, base, File(base, "cache"), t.time, "test", settings).removeLeftovers()
+
+        left.forEach { assertFalse(it.name, it.exists()) }
+        assertFalse(File(base, "photos.new").exists())
+        assertTrue(t.photoFiles.file(photo).exists())
+        assertTrue(backup.safetyExport.exists())
+    }
+
+    @Test
+    fun theStartKeepsPhotosThatAnUnfinishedSwapNeeds() = runTest {
+        val (_, photo) = restoreWithFailedSwap()
+        backup.removeLeftovers()
+        assertTrue(File(base, "photos.new/$photo.jpg").exists())
+        assertTrue(File(base, "photo-swap.marker").exists())
+        backup.recoverPhotoSwap()
+        assertTrue(t.photoFiles.file(photo).exists())
+    }
+
+    /** The cleanup on start may meet a restore: it waits for a running one and keeps the copy for a confirmed one. */
+    @Test
+    fun theCleanupOnStartKeepsTheFilesOfARestore() = runTest {
+        val (project, photo) = sampleData()
+        val plan = backup.prepareImport(exportBytes().inputStream())
+        t.projects.delete(project)
+        backup.removeLeftovers()
+        assertTrue("the restore still needs the copy", plan.file.exists())
+
+        var tried = false
+        var finished = false
+        t.onQuery = { sql ->
+            if (sql == "SELECT * FROM photo" && !tried) { // the safety export is being written
+                tried = true
+                finished = runBlocking { withTimeoutOrNull(500) { backup.removeLeftovers() } } != null
+            }
+        }
+        assertTrue(backup.exclusive { backup.import(plan) })
+        assertTrue(tried)
+        assertFalse("the cleanup ran during the restore", finished)
+        assertNotNull(t.projects.get(project))
+        assertTrue(t.photoFiles.file(photo).exists())
+    }
+
     private suspend fun assertRejected(reason: BackupException.Reason, file: File) {
         val projectsBefore = t.count("project")
         val error = runCatching { backup.prepareImport(file.inputStream()) }.exceptionOrNull()

@@ -178,7 +178,7 @@ fun BackupSection(container: AppContainer) {
 
     plan?.let { p ->
         AlertDialog(
-            onDismissRequest = { backup.pendingImport.value = null },
+            onDismissRequest = backup::cancelImport,
             title = { Text(stringResource(R.string.backup_confirm_title)) },
             text = {
                 Text(stringResource(R.string.backup_confirm_text, p.counts["project"] ?: 0, p.counts["pattern"] ?: 0, p.counts["person"] ?: 0, p.counts["photo"] ?: 0, p.counts["purchase"] ?: 0))
@@ -186,7 +186,7 @@ fun BackupSection(container: AppContainer) {
             confirmButton = {
                 TextButton(onClick = { backup.pendingImport.value = null; work(restoredText) { backup.import(p) } }) { Text(stringResource(R.string.backup_replace)) }
             },
-            dismissButton = { TextButton(onClick = { backup.pendingImport.value = null }) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = { TextButton(onClick = backup::cancelImport) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
 }

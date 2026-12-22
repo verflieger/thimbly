@@ -21,6 +21,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.getAndUpdate
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -66,6 +67,12 @@ class BackupRepository(
     private val json = Json { prettyPrint = false }
 
     val safetyExport: File get() = File(filesDir, "import-safety.zip")
+    private val safetyTemp get() = File(filesDir, "import-safety.zip.tmp")
+    private val importCopy get() = File(cacheDir, "import-pending.zip")
+
+    /** [importCopy] is from this process, so it may still be needed: for the confirm dialog or a restore that waits. */
+    @Volatile private var ownsImportCopy = false
+
     private val photosNew get() = File(filesDir, "photos.new")
     private val photosOld get() = File(filesDir, "photos.old")
     private val swapMarker get() = File(filesDir, "photo-swap.marker")
@@ -145,23 +152,30 @@ class BackupRepository(
 
     /**
      * Copies the zip from [input] to the cache and validates it (steps 1–2). Throws [BackupException] if it is not
-     * importable; the current data is untouched.
+     * importable; the current data is untouched. The copy stays only for a usable plan, until [cancelImport] or [import].
      */
     suspend fun prepareImport(input: InputStream): ImportPlan = withContext(Dispatchers.IO) {
-        val file = File(cacheDir, "import-pending.zip")
-        input.use { source -> file.outputStream().use { source.copyTo(it) } }
-        validate(file)
+        ownsImportCopy = true
+        val file = importCopy
+        try {
+            input.use { source -> file.outputStream().use { source.copyTo(it) } }
+            validate(file)
+        } catch (e: Throwable) {
+            file.delete()
+            throw e
+        }
+    }
+
+    /** "Cancel" in "Replace all data?"; does nothing once the restore was confirmed. */
+    fun cancelImport() {
+        pendingImport.getAndUpdate { null }?.file?.delete()
     }
 
     /**
      * "Undo last restore" (SPEC 8.2): imports a copy of the safety export, so the normal import makes a new safety
      * export of the current data first and nothing is lost (Undo works like a toggle).
      */
-    suspend fun prepareSafetyRestore(): ImportPlan = withContext(Dispatchers.IO) {
-        val copy = File(cacheDir, "import-pending.zip")
-        safetyExport.copyTo(copy, overwrite = true)
-        validate(copy)
-    }
+    suspend fun prepareSafetyRestore(): ImportPlan = prepareImport(safetyExport.inputStream())
 
     private fun validate(file: File): ImportPlan {
         var root: JsonObject? = null
@@ -198,13 +212,14 @@ class BackupRepository(
     /**
      * Replaces all data with [plan] (steps 4–7): safety export, photos to `photos.new`, tables in one transaction,
      * then the photo folder swap. A swap that a crash or an error interrupts is finished by
-     * [recoverPhotoSwap], on the next start or before the next export.
+     * [recoverPhotoSwap], on the next start or before the next export. The copy of the zip is deleted either way.
      */
     suspend fun import(plan: ImportPlan) {
         restoringNow.value = true
         try {
             importData(plan)
         } finally {
+            plan.file.delete()
             restoringNow.value = false
         }
     }
@@ -213,7 +228,6 @@ class BackupRepository(
         validate(plan.file) // the file could have changed since the confirm dialog
         val backup = readJson(plan.file)
 
-        val safetyTemp = File(filesDir, "import-safety.zip.tmp")
         try {
             // 4. Safety export of the current data, kept until the next import. It first finishes an earlier import's
             // photo swap, so photos.new holds nothing needed in step 5.
@@ -269,7 +283,21 @@ class BackupRepository(
         // 8. The backup's settings; the safety export holds the previous ones (SPEC 8.1, 8.2). The data is already
         // restored, so a failure here keeps the old settings instead of reporting a failed restore.
         runCatching { applySettings(backup["settings"] as? JsonObject) }
-        plan.file.takeIf { it.parentFile?.canonicalPath == cacheDir.canonicalPath }?.delete()
+    }
+
+    /**
+     * On start: deletes what a killed restore left (SPEC 8.2), as a backup job of its own, after one that is running.
+     * With a marker, `photos.new` may hold the only copy of a photo and is left to [recoverPhotoSwap].
+     */
+    suspend fun removeLeftovers() {
+        val remove: suspend () -> Unit = {
+            withContext(Dispatchers.IO) {
+                if (!ownsImportCopy) importCopy.delete()
+                safetyTemp.delete()
+                if (!swapMarker.exists()) photosNew.deleteRecursively()
+            }
+        }
+        while (!exclusive(remove)) busy.first { !it }
     }
 
     /**

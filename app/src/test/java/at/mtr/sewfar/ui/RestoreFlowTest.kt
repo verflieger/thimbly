@@ -1,0 +1,70 @@
+package at.mtr.sewfar.ui
+
+import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import androidx.compose.ui.test.hasText
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
+import at.mtr.sewfar.MainActivity
+import at.mtr.sewfar.SewFarApp
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.io.InputStream
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
+import org.robolectric.annotation.Config
+
+/** SPEC 8.2: "Restore backup" in Settings, from the picked file on. */
+@RunWith(RobolectricTestRunner::class)
+@Config(qualifiers = "en")
+class RestoreFlowTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    private val app get() = compose.activity.application as SewFarApp
+    private val importCopy get() = File(app.cacheDir, "import-pending.zip")
+
+    private fun waitFor(text: String) =
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
+
+    /** Taps "Restore backup" and answers the system's file picker with [content]. */
+    private fun pick(content: InputStream) {
+        val uri = Uri.parse("content://test/backup.zip")
+        shadowOf(app.contentResolver).registerInputStream(uri, content)
+        compose.onNodeWithTag("settings").performClick()
+        waitFor("Restore backup")
+        compose.onNodeWithText("Restore backup").performScrollTo().performClick()
+        compose.waitForIdle()
+        val request = shadowOf(compose.activity).nextStartedActivityForResult.intent
+        compose.runOnUiThread { shadowOf(compose.activity).receiveResult(request, Activity.RESULT_OK, Intent().setData(uri)) }
+    }
+
+    @Test
+    fun cancelDeletesTheCopyButRotatingKeepsIt() {
+        val zip = runBlocking { ByteArrayOutputStream().also { app.container.backup.export(it) }.toByteArray() }
+        pick(zip.inputStream())
+        waitFor("Replace all data?")
+        compose.activityRule.scenario.recreate()
+        waitFor("Replace all data?")
+        assertTrue(importCopy.exists())
+        compose.onNodeWithText("Cancel").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithText("Replace all data?").assertDoesNotExist()
+        assertFalse(importCopy.exists())
+    }
+
+    @Test
+    fun theAppStartRemovesTheCopyOfAKilledRestore() {
+        importCopy.writeText("x")
+        app.container.purgeInBackground() // what SewFarApp does on start
+        compose.waitUntil(5_000) { !importCopy.exists() }
+    }
+}
