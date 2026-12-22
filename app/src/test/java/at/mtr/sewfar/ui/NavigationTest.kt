@@ -157,7 +157,7 @@ class NavigationTest {
     fun collapsedNewProjectButtonKeepsItsLabel() {
         // SPEC 2, 10: scrolled down, "New project" shrinks to "+", which TalkBack still reads as "New project".
         val c = (compose.activity.application as SewFarApp).container
-        runBlocking { repeat(12) { c.projects.create("Project $it") } }
+        runBlocking { repeat(12) { c.database.projectDao().touch(c.projects.create("Project $it"), it.toLong()) } }
         compose.waitFor("Project 11") // newest first
         compose.onNode(hasScrollAction()).performScrollToIndex(8)
         compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("New project").fetchSemanticsNodes().isNotEmpty() }
