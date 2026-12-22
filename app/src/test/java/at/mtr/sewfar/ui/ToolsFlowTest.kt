@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui
 
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -36,5 +37,15 @@ class ToolsFlowTest {
         compose.onNodeWithTag("bandInfo").performClick()
         compose.onNodeWithText("Rib knit 70–75 %, jersey 80–85 %. Stretchier fabric: lower value.").assertExists()
         compose.onNodeWithText("Close").performClick()
+    }
+
+    /** SPEC 2: the filled-in percentage and seam allowance have plain digits, so they can be read on any phone. */
+    @Test
+    @Config(qualifiers = "ar-rEG")
+    fun bandCalculatorStartsWithPlainDigits() {
+        compose.onNodeWithTag("tools").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag("bandResult")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("bandPercent").assertTextContains("75")
+        compose.onNodeWithTag("bandSeam").assertTextContains("1")
     }
 }

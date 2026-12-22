@@ -37,7 +37,9 @@ import at.mtr.sewfar.R
 import at.mtr.sewfar.domain.Bands
 import at.mtr.sewfar.ui.common.contentWidth
 import at.mtr.sewfar.ui.common.LabeledTextField
+import at.mtr.sewfar.ui.common.currentLocale
 import at.mtr.sewfar.ui.common.formatCm
+import at.mtr.sewfar.ui.common.numberInput
 import java.text.DecimalFormat
 
 /** Tools (SPEC 11): standalone helpers that store nothing, one card per tool. */
@@ -64,8 +66,9 @@ fun ToolsScreen(onBack: () -> Unit) {
 @Composable
 private fun BandCalculator() {
     var neckline by rememberSaveable { mutableStateOf("") }
-    var percent by rememberSaveable { mutableStateOf(input(Bands.DefaultPercent)) }
-    var seam by rememberSaveable { mutableStateOf(input(Bands.DefaultSeamAllowanceCm)) }
+    val locale = currentLocale
+    var percent by rememberSaveable { mutableStateOf(numberInput(Bands.DefaultPercent.toBigDecimal(), locale)) }
+    var seam by rememberSaveable { mutableStateOf(numberInput(Bands.DefaultSeamAllowanceCm.toBigDecimal(), locale)) }
     var showInfo by rememberSaveable { mutableStateOf(false) }
     val n = Bands.parse(neckline, Bands.NecklineRange)
     val p = Bands.parse(percent, Bands.PercentRange)
