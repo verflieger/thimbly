@@ -1,5 +1,7 @@
 package at.mtr.sewfar.data
 
+import androidx.sqlite.db.SimpleSQLiteQuery
+import at.mtr.sewfar.data.db.SoftDeleter
 import at.mtr.sewfar.domain.PhotoOwner
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -40,6 +42,25 @@ class CascadeUndoTest {
         assertEquals(1, t.count("pattern")) // the pattern itself stays
         t.deleter.undo(token)
         for (table in listOf("project", "project_pattern", "project_setup", "time_entry", "photo")) assertEquals(table, 1, t.count(table))
+    }
+
+    /** SPEC 3.1: no caller has to remember it. A pattern's own photo is no project's child. */
+    @Test
+    fun deletingAnyChildRowCountsAsProjectActivity() = runTest {
+        val id = fullProject()
+        t.projects.addTag(id, "Gift")
+        t.projects.addFabric(id, t.fabrics.create(NewFabric("Jersey")))
+        val patternPhoto = t.photos.add(PhotoOwner.PATTERN, t.patterns.observeAll().first().single().id) { image.inputStream() }
+        for (child in SoftDeleter.Cascade.getValue("project")) {
+            t.time.advance()
+            val row = t.db.query(SimpleSQLiteQuery("SELECT id FROM ${child.table} WHERE id != '$patternPhoto'")).use { it.moveToFirst(); it.getString(0) }
+            t.deleter.delete(child.table, row)
+            assertEquals(child.table, t.time.now, t.projects.get(id)!!.lastActivityAt)
+        }
+        val before = t.projects.get(id)
+        t.time.advance()
+        t.deleter.delete("photo", patternPhoto)
+        assertEquals(before, t.projects.get(id))
     }
 
     @Test

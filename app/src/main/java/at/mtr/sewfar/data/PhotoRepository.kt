@@ -50,14 +50,7 @@ class PhotoRepository(
     }
 
     /** Deletes a photo; row and file go once the Undo window has passed. */
-    suspend fun delete(photoId: String): DeletionToken? {
-        val photo = dao.get(photoId) ?: return null
-        return db.withTransaction {
-            deleter.delete("photo", photoId).also {
-                if (photo.ownerType == PhotoOwner.PROJECT) db.projectDao().touch(photo.ownerId, time.nowMillis())
-            }
-        }
-    }
+    suspend fun delete(photoId: String): DeletionToken? = deleter.delete("photo", photoId)
 
     /**
      * Rotates and crops a photo (SPEC 3.5): the edited file becomes a new photo that takes the original's place
@@ -73,7 +66,6 @@ class PhotoRepository(
             val pinned = pinnedOf(original.ownerType, original.ownerId) == photoId
             if (pinned) setCover(original.ownerType, original.ownerId, editedId)
             val token = checkNotNull(deleter.delete("photo", photoId)) // throws, so the insert rolls back
-            if (original.ownerType == PhotoOwner.PROJECT) db.projectDao().touch(original.ownerId, now)
             PhotoEdited(original, editedId, token, pinned)
         }
     }

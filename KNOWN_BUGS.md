@@ -81,9 +81,6 @@ changing it starts with the SPEC text.
 
 ## Code upkeep
 
-- **Every deletion must remember to count as project activity.** Each remove function calls `touch` itself; merging
-  labels once forgot it. `ProjectRepository.kt`, `PhotoRepository.kt`. Fix: `SoftDeleter.delete` touches the project
-  when the deleted row is one of its children. S, found by reading.
 - **A fabric's words are put together in several places.** The search words are listed in the stash, the picker and
   home, "1.8 m left" in four places, so a new searchable field is easily forgotten in one. `Fabrics.kt`,
   `ProjectSections.kt`, `ProjectListViewModel.kt`. Fix: plain functions beside `fabricLabel`; home keeps its shorter

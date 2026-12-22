@@ -261,9 +261,6 @@ interface ProjectDao {
     @Insert suspend fun insertTag(link: ProjectTagEntity)
     @Update suspend fun updateTag(link: ProjectTagEntity)
 
-    @Query("SELECT * FROM project_tag WHERE id = :id AND deletedAt IS NULL")
-    suspend fun getTag(id: String): ProjectTagEntity?
-
     /** Live tag rows of all projects, for renaming a label. */
     @Query("SELECT * FROM project_tag WHERE deletedAt IS NULL")
     suspend fun allTags(): List<ProjectTagEntity>
@@ -289,9 +286,6 @@ interface ProjectDao {
 
     @Insert suspend fun insertSetup(link: ProjectSetupEntity)
     @Update suspend fun updateSetup(link: ProjectSetupEntity)
-
-    @Query("SELECT * FROM project_setup WHERE id = :id AND deletedAt IS NULL")
-    suspend fun getSetup(id: String): ProjectSetupEntity?
 
     @Query("SELECT * FROM project_setup WHERE projectId = :projectId AND setupId = :setupId")
     suspend fun getSetupAny(projectId: String, setupId: String): ProjectSetupEntity?

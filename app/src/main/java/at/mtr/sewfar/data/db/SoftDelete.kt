@@ -24,7 +24,8 @@ class SoftDeleter(
     private var lastStamp = 0L
 
     /**
-     * Soft-deletes the live row [id] of [table] and its cascade in one transaction.
+     * Soft-deletes the live row [id] of [table] and its cascade in one transaction. Deleting a project's child row
+     * counts as activity on the project (SPEC 3.1).
      * Returns null if the row doesn't exist or is already deleted.
      */
     suspend fun delete(table: String, id: String): DeletionToken? {
@@ -41,6 +42,13 @@ class SoftDeleter(
                 statement.executeUpdateDelete()
             }
             if (changed == 0) return@withTransaction null
+            val now = time.nowMillis()
+            for (ref in Cascade.getValue("project").filter { it.table == table }) {
+                sql.execSQL(
+                    "UPDATE project SET lastActivityAt = ?, updatedAt = ? WHERE id = (SELECT ${ref.column} FROM $table WHERE ${ref.filter}id = ?)",
+                    arrayOf<Any>(now, now, id),
+                )
+            }
             // Walk the cascade breadth-first: each step deletes the live children of all rows this deletion has
             // stamped so far in the parent table.
             val queue = ArrayDeque(listOf(table))

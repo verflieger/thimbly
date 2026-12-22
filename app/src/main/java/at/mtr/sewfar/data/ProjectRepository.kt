@@ -135,10 +135,7 @@ class ProjectRepository(
         dao.touch(link.projectId, now)
     }
 
-    suspend fun removePattern(linkId: String): DeletionToken? = db.withTransaction {
-        val link = dao.getPattern(linkId) ?: return@withTransaction null
-        deleter.delete("project_pattern", linkId).also { dao.touch(link.projectId, time.nowMillis()) }
-    }
+    suspend fun removePattern(linkId: String): DeletionToken? = deleter.delete("project_pattern", linkId)
 
     // ---- Fabrics (SPEC 3.2, 4.4) ----
 
@@ -166,10 +163,7 @@ class ProjectRepository(
         dao.touch(link.projectId, now)
     }
 
-    suspend fun removeFabric(linkId: String): DeletionToken? = db.withTransaction {
-        val link = dao.getFabric(linkId) ?: return@withTransaction null
-        deleter.delete("project_fabric", linkId).also { dao.touch(link.projectId, time.nowMillis()) }
-    }
+    suspend fun removeFabric(linkId: String): DeletionToken? = deleter.delete("project_fabric", linkId)
 
     // ---- Tags (SPEC 3.2) ----
 
@@ -203,18 +197,15 @@ class ProjectRepository(
         for (row in dao.allTags().filter { SearchText.fold(it.name) == SearchText.fold(old) && it.name != target }) {
             if (SearchText.fold(row.name) == SearchText.fold(target)) {
                 dao.updateTag(row.copy(name = target, updatedAt = now))
+                dao.touch(row.projectId, now)
             } else {
                 deleter.delete("project_tag", row.id)
                 addTag(row.projectId, target)
             }
-            dao.touch(row.projectId, now)
         }
     }
 
-    suspend fun removeTag(linkId: String): DeletionToken? = db.withTransaction {
-        val link = dao.getTag(linkId) ?: return@withTransaction null
-        deleter.delete("project_tag", linkId).also { dao.touch(link.projectId, time.nowMillis()) }
-    }
+    suspend fun removeTag(linkId: String): DeletionToken? = deleter.delete("project_tag", linkId)
 
     // ---- Machine settings (SPEC 3.1, 5.2) ----
 
@@ -248,10 +239,7 @@ class ProjectRepository(
         dao.touch(projectId, now)
     }
 
-    suspend fun removeSetup(linkId: String): DeletionToken? = db.withTransaction {
-        val link = dao.getSetup(linkId) ?: return@withTransaction null
-        deleter.delete("project_setup", linkId).also { dao.touch(link.projectId, time.nowMillis()) }
-    }
+    suspend fun removeSetup(linkId: String): DeletionToken? = deleter.delete("project_setup", linkId)
 
     // ---- Time (SPEC 3.3) ----
 
@@ -331,7 +319,7 @@ class ProjectRepository(
     suspend fun deleteTime(entryId: String): DeletionToken? = db.withTransaction {
         val entry = dao.getTime(entryId) ?: return@withTransaction null
         if (entry.endedAt == null) return@withTransaction null
-        deleter.delete("time_entry", entryId).also { dao.touch(entry.projectId, time.nowMillis()) }
+        deleter.delete("time_entry", entryId)
     }
 }
 

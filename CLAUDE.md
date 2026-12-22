@@ -52,7 +52,7 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
   on start and after each deletion. A deletion must never contain a running time entry (SPEC 3.3). Add any new table
   to `AllTables` (parents first) and each of its foreign keys to `Cascade` or `Detach`; `TableRegistryTest` checks
   this against the schema. Re-adding a removed link/value within the Undo window revives its row (unique indexes
-  span deleted rows). Child-row changes must call `ProjectDao.touch` (`lastActivityAt`). Status changes only via
+  span deleted rows). Child-row changes must call `ProjectDao.touch` (`lastActivityAt`); `SoftDeleter.delete` does it for deletions. Status changes only via
   `ProjectRepository.setStatus`.
 - **Creating and editing** (SPEC 2): "+" opens one "New …" dialog with the most important fields, Save waiting only for the required ones (`TextDialog` for a name alone; `FormDialog` + `ChipChoice` for a pattern, machine or purchase), creates the row, opens the page (from a project's picker: links it, the project stays open). Every record is edited
   on its page; delete is the trash icon in the page's top bar. Texts are shown read-only and edited in a `TextDialog`
