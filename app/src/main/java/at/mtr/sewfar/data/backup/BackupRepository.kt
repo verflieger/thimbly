@@ -203,22 +203,30 @@ class BackupRepository(
         validate(plan.file) // the file could have changed since the confirm dialog
         val backup = readJson(plan.file)
 
-        // 4. Safety export of the current data, kept until the next import.
         val safetyTemp = File(filesDir, "import-safety.zip.tmp")
-        safetyTemp.outputStream().use { export(it) }
-        safetyTemp.syncToStorage()
-        safetyExport.delete()
-        if (!safetyTemp.renameTo(safetyExport)) throw IOException("Could not store the safety export")
+        try {
+            // 4. Safety export of the current data, kept until the next import.
+            safetyTemp.outputStream().use { export(it) }
+            safetyTemp.syncToStorage()
+            safetyExport.delete()
+            if (!safetyTemp.renameTo(safetyExport)) throw IOException("Could not store the safety export")
 
-        // 5. Extract photos.
-        photosNew.deleteRecursively()
-        photosNew.mkdirs()
-        ZipInputStream(plan.file.inputStream().buffered()).use { zip ->
-            generateSequence { zip.nextEntry }.forEach { entry ->
-                if (!entry.isDirectory && PhotoEntry.matches(entry.name)) {
-                    File(photosNew, entry.name.removePrefix(PHOTOS_DIR)).apply { outputStream().use { zip.copyTo(it) } }.syncToStorage()
+            // 5. Extract photos.
+            photosNew.deleteRecursively()
+            photosNew.mkdirs()
+            ZipInputStream(plan.file.inputStream().buffered()).use { zip ->
+                generateSequence { zip.nextEntry }.forEach { entry ->
+                    if (!entry.isDirectory && PhotoEntry.matches(entry.name)) {
+                        File(photosNew, entry.name.removePrefix(PHOTOS_DIR)).apply { outputStream().use { zip.copyTo(it) } }.syncToStorage()
+                    }
                 }
             }
+        } catch (e: Throwable) {
+            // E.g. storage full: the half-written files would keep it full.
+            safetyTemp.delete()
+            // With a marker, an earlier restore's swap is unfinished and photos.new may hold the current photos.
+            if (!swapMarker.exists()) photosNew.deleteRecursively()
+            throw e
         }
 
         // 6. Replace the tables. The marker lists the backup's live photo IDs: after a crash, recovery compares them

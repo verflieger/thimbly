@@ -629,7 +629,7 @@ are rejected with their own message.
   extracted, other entries are ignored (no zip slip); validate one `backup.json`; confirm with counts;
   write a safety export (restorable via "Undo last restore"); extract photos to `photos.new`; replace all tables in
   one transaction once the safety export, the extracted photos and the marker are forced to storage; swap the photo folders, guarded by a marker file so an interrupted swap is completed or rolled back
-  on the next start. Photo rows without a file are accepted. After the tables, the backup's settings are applied
+  on the next start. A restore that fails before the tables are replaced (e.g. storage full) deletes its half-written files. Photo rows without a file are accepted. After the tables, the backup's settings are applied
   (§8.1); the safety export holds the previous settings, so "Undo last restore" brings them back too.
   While a restore runs, a dialog over the whole app ("Restoring backup…", "This may take a minute. Keep Thimbly open.",
   a spinner, no buttons, back does nothing) blocks all editing, since changes made meanwhile would be lost, also from

@@ -439,6 +439,30 @@ class BackupTest {
         assertFalse(File(base, "photo-swap.marker").exists())
     }
 
+    /** SPEC 8.2: a restore that fails before the tables are replaced (e.g. storage full) leaves no files behind. */
+    @Test
+    fun failedExtractionOrSafetyExportLeavesNoFiles() = runTest {
+        val (project, photo) = sampleData()
+        val json = ZipInputStream(exportBytes().inputStream()).use { z -> generateSequence { z.nextEntry }.first { it.name == "backup.json" }; z.readBytes() }
+        // The second photo can't be stored: its name is longer than a file system allows.
+        val zip = zipOf("backup.json" to json, "photos/$photo.jpg" to image, "photos/${"a".repeat(300)}.jpg" to image)
+        assertTrue(runCatching { backup.import(backup.prepareImport(zip.inputStream())) }.exceptionOrNull() is IOException)
+        assertFalse(File(base, "photos.new").exists())
+
+        // The safety export can't be put in place: a folder with a file in it has its name.
+        backup.safetyExport.delete()
+        File(backup.safetyExport, "x").mkdirs()
+        // Left by an earlier restore whose photo swap failed: these may be the current photos, so they must stay.
+        File(base, "photo-swap.marker").writeText(photo)
+        val unswapped = File(base, "photos.new/$photo.jpg").apply { parentFile!!.mkdirs(); writeText("x") }
+        assertTrue(runCatching { backup.import(backup.prepareImport(exportBytes().inputStream())) }.exceptionOrNull() is IOException)
+        assertFalse(File(base, "import-safety.zip.tmp").exists())
+        assertTrue(unswapped.exists())
+
+        assertNotNull(t.projects.get(project))
+        assertTrue(t.photoFiles.file(photo).exists())
+    }
+
     @Test
     fun crashMidSwapIsCompleted() = runTest {
         val (_, photo) = sampleData()
