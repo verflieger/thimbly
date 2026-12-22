@@ -12,6 +12,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.test.espresso.Espresso
 import at.mtr.sewfar.MainActivity
 import at.mtr.sewfar.SewFarApp
 import kotlinx.coroutines.runBlocking
@@ -81,6 +82,23 @@ class PurchaseFlowTest {
         compose.onNodeWithTag("purchasePrice").performTextReplacement("30")
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("€30.00")
+        // Back saves a changed amount, does nothing while it is not a number, and closes an unchanged one (SPEC 2).
+        compose.onNodeWithTag("edit-price").performClick()
+        for (invalid in listOf("", "1,234")) {
+            compose.onNodeWithTag("purchasePrice").performTextReplacement(invalid)
+            compose.waitForIdle()
+            Espresso.pressBack()
+            compose.onNodeWithTag("purchasePrice").assertExists()
+        }
+        compose.onNodeWithTag("purchasePrice").performTextReplacement("31")
+        compose.waitForIdle()
+        Espresso.pressBack()
+        waitFor("€31.00")
+        compose.onNodeWithTag("purchasePrice").assertDoesNotExist()
+        compose.onNodeWithTag("edit-price").performClick()
+        compose.waitForIdle()
+        Espresso.pressBack()
+        compose.onNodeWithTag("purchasePrice").assertDoesNotExist()
         compose.onNodeWithTag("add-shop").performScrollTo().performClick() // where bought (SPEC 4.3)
         compose.onNodeWithTag("dialogText").performTextInput("Market hall")
         compose.onNodeWithTag("dialogSave").performClick()
@@ -97,10 +115,10 @@ class PurchaseFlowTest {
         compose.onNodeWithTag("dialogSave").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Shears")).fetchSemanticsNodes().isNotEmpty() } // trimmed
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("total").assertTextEquals("€48.50") }.isSuccess }
+        compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("total").assertTextEquals("€49.50") }.isSuccess }
 
         compose.onNodeWithTag("filter-OTHER").performClick()
-        compose.onNodeWithTag("total").assertTextEquals("€30.00")
+        compose.onNodeWithTag("total").assertTextEquals("€31.00")
         compose.onNodeWithTag("filter-OTHER").performClick()
 
         compose.onNodeWithText("Shears").performClick()
@@ -109,6 +127,6 @@ class PurchaseFlowTest {
         waitFor("Expense deleted")
         compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("total").assertTextEquals("€18.50") }.isSuccess }
         compose.onNodeWithText("Undo").performClick()
-        compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("total").assertTextEquals("€48.50") }.isSuccess }
+        compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("total").assertTextEquals("€49.50") }.isSuccess }
     }
 }

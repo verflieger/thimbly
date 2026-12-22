@@ -274,7 +274,10 @@ private fun PriceDialog(cents: Long, currency: Currency, onSave: (Long) -> Unit,
     var price by rememberSaveable { mutableStateOf(Money.toInput(cents, separator)) }
     val parsed = Money.parseCents(price)
     val focus = remember { FocusRequester() }
-    FormDialog(stringResource(R.string.purchase_price), canSave = parsed != null, onSave = { parsed?.let(onSave) }, onDismiss = onDismiss) {
+    FormDialog(
+        stringResource(R.string.purchase_price), canSave = parsed != null, onSave = { parsed?.let(onSave) }, onDismiss = onDismiss,
+        backSaves = true, changed = parsed != cents,
+    ) {
         PriceField(price, { price = it }, currency, focus, onDone = { parsed?.let(onSave) })
     }
     LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
