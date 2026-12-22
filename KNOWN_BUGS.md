@@ -73,9 +73,6 @@ changing it starts with the SPEC text.
   than writing does, so a backup or restore that fails there may not say why. `BackupRepository.kt`, `isStorageFull`;
   `FileSync.kt`, `syncToStorage`. Fix: check it on a full phone first, then recognise that error too. S, found by
   reading.
-- **A portrait cover looks slightly soft.** The size asked for means the photo's long side, but the project page
-  passes the frame's height, so a portrait photo is stretched by about a third. `ProjectDetailScreen.kt`,
-  `ProjectDetailScreen`. Fix: ask for 4/3 of the frame's width. S, found by reading.
 
 ## Code upkeep
 

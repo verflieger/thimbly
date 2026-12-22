@@ -201,7 +201,8 @@ fun ProjectDetailScreen(
                     Modifier.fillMaxWidth().aspectRatio(4f / 3f).clip(RoundedCornerShape(12.dp))
                         .clickable { onOpenPhoto(cover) }.testTag("cover"),
                 ) {
-                    PhotoImage(cover, minEdgePx = with(LocalDensity.current) { maxHeight.roundToPx() }, modifier = Modifier.fillMaxSize())
+                    // The long side of a portrait photo (3:4) that fills the frame's width.
+                    PhotoImage(cover, minEdgePx = with(LocalDensity.current) { (maxWidth * 4 / 3).roundToPx() }, modifier = Modifier.fillMaxSize())
                 }
             }
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
