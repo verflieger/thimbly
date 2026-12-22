@@ -653,7 +653,7 @@ are rejected with their own message.
 
 Appearance (dynamic colour), Expenses ("Currency", §4.3: a list of common currencies plus the phone's), Time ("Time tracking", §3.3), Photos ("Fine photos": new photos at up to 4096 px, §3.5), Backup (§8.2, plus the note that switching phones needs a manual backup; the backup includes these settings, except the
 automatic backup's folder, §8.1), About
-(version, licence).
+(version, licence). A damaged settings file is replaced by the default settings (2026-12-22); projects and photos are not affected.
 
 ## 10. Quality
 
