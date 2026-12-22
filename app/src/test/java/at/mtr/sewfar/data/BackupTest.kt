@@ -15,6 +15,7 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.OutputStream
+import java.nio.file.Files
 import java.time.LocalDateTime
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -457,6 +458,35 @@ class BackupTest {
 
         assertNotNull(t.projects.get(project))
         assertTrue(t.photoFiles.file(photo).exists())
+    }
+
+    /** SPEC 8.2: the same when the marker can't be created, or is created but can't be forced to storage. */
+    @Test
+    fun aFailedMarkerLeavesNoFilesAndKeepsThePhotos() = runTest {
+        val (project, photo) = sampleData()
+        val before = t.photoFiles.file(photo).readBytes()
+        val zip = exportBytes()
+        val marker = File(base, "photo-swap.marker")
+        suspend fun assertFailsCleanly() {
+            val error = runCatching { backup.import(backup.prepareImport(zip.inputStream())) }.exceptionOrNull()
+            assertTrue("expected an error, got $error", error is IOException && error !is BackupException)
+            assertFalse(File(base, "photos.new").exists())
+            assertFalse(marker.exists())
+            backup.recoverPhotoSwap() // e.g. on the next start
+            assertNotNull(t.projects.get(project))
+            assertTrue(before.contentEquals(t.photoFiles.file(photo).readBytes()))
+        }
+
+        Files.createSymbolicLink(marker.toPath(), File(base, "missing/x").toPath()) // can't be written
+        assertFailsCleanly()
+        Files.deleteIfExists(marker.toPath())
+
+        base.setReadable(false) // files can be created in the folder, but it can't be opened to sync it
+        try {
+            assertFailsCleanly()
+        } finally {
+            base.setReadable(true)
+        }
     }
 
     /** Restores a photo whose file is gone, with a photo swap that fails: its only copy is then in `photos.new`. */

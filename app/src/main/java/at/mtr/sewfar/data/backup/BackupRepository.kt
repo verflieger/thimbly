@@ -232,6 +232,18 @@ class BackupRepository(
                     }
                 }
             }
+
+            // The marker makes recoverPhotoSwap sort out the photo folders after a crash. Photos, marker and safety
+            // export must be on storage before the commit makes the database depend on them.
+            try {
+                swapMarker.writeText("")
+                swapMarker.syncToStorage()
+                photosNew.syncToStorage()
+                filesDir.syncToStorage()
+            } catch (e: Throwable) {
+                swapMarker.delete() // this import's own, so photos.new is deleted below
+                throw e
+            }
         } catch (e: Throwable) {
             // E.g. storage full: the half-written files would keep it full.
             safetyTemp.delete()
@@ -240,14 +252,8 @@ class BackupRepository(
             throw e
         }
 
-        // 6. Replace the tables. The marker makes recoverPhotoSwap sort out the photo folders after a crash.
-        // Older backups also hold deleted rows; they are dropped as the purge would have.
+        // 6. Replace the tables. Older backups also hold deleted rows; they are dropped as the purge would have.
         val tables = JsonObject(liveRows(backup["tables"] as JsonObject))
-        swapMarker.writeText("")
-        swapMarker.syncToStorage()
-        // Photos, marker and safety export must be on storage before the commit makes the database depend on them.
-        photosNew.syncToStorage()
-        filesDir.syncToStorage()
         try {
             replaceTables(tables, plan.format)
         } catch (e: Exception) {
