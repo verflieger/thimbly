@@ -30,7 +30,9 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -558,6 +560,26 @@ class BackupTest {
         assertFalse(File(base, "import-safety.zip.tmp").exists())
 
         backup.recoverPhotoSwap() // e.g. on the next start
+        assertTrue(t.photoFiles.file(photo).exists())
+    }
+
+    /** The recovery on start may meet the one of a backup job: the second waits, so they never move the same files. */
+    @Test
+    fun aSecondRecoveryWaitsForTheFirst() = runTest {
+        val (_, photo) = restoreWithFailedSwap()
+        var tried = false
+        var secondFinished = false
+        t.onQuery = { sql ->
+            if (sql == "SELECT id FROM photo" && !tried) { // the first recovery is halfway
+                tried = true
+                secondFinished = runBlocking { withTimeoutOrNull(500) { backup.recoverPhotoSwap() } } != null
+            }
+        }
+
+        backup.recoverPhotoSwap()
+
+        assertTrue(tried)
+        assertFalse("the second recovery ran during the first", secondFinished)
         assertTrue(t.photoFiles.file(photo).exists())
     }
 

@@ -22,8 +22,12 @@ class FakeTime(var now: Long = 1_000_000L, var day: LocalDate = LocalDate.of(202
 /** In-memory database with all repositories. */
 class TestDb {
     val time = FakeTime()
+
+    /** Called with each SQL statement on its own thread, before it runs. */
+    @Volatile var onQuery: (String) -> Unit = {}
     val db: SewFarDatabase = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), SewFarDatabase::class.java)
         .allowMainThreadQueries()
+        .setQueryCallback({ sql, _ -> onQuery(sql) }, { it.run() })
         .build()
     val deleter = SoftDeleter(db, time)
     val projects = ProjectRepository(db, deleter, time)
