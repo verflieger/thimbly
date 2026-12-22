@@ -3,6 +3,8 @@ package at.mtr.sewfar.ui
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.system.ErrnoException
+import android.system.OsConstants
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -13,6 +15,7 @@ import at.mtr.sewfar.MainActivity
 import at.mtr.sewfar.SewFarApp
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.io.InputStream
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertFalse
@@ -59,6 +62,22 @@ class RestoreFlowTest {
         compose.waitForIdle()
         compose.onNodeWithText("Replace all data?").assertDoesNotExist()
         assertFalse(importCopy.exists())
+    }
+
+    private fun failing(cause: Exception) = object : InputStream() {
+        override fun read(): Int = throw IOException("write failed", cause)
+    }
+
+    @Test
+    fun aFullStorageIsNamed() {
+        pick(failing(ErrnoException("write", OsConstants.ENOSPC)))
+        waitFor("Not enough storage space. Free some up and try again.")
+    }
+
+    @Test
+    fun otherErrorsKeepTheirMessage() {
+        pick(failing(ErrnoException("write", OsConstants.EIO)))
+        waitFor("That didn't work")
     }
 
     @Test

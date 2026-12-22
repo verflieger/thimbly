@@ -1,6 +1,9 @@
 package at.mtr.sewfar.data.backup
 
 import android.database.Cursor
+import android.database.sqlite.SQLiteFullException
+import android.system.ErrnoException
+import android.system.OsConstants
 import androidx.room.withTransaction
 import at.mtr.sewfar.data.SettingsRepository
 import at.mtr.sewfar.data.TimeSource
@@ -43,6 +46,10 @@ import kotlinx.serialization.json.longOrNull
 class BackupException(val reason: Reason, message: String, cause: Throwable? = null) : IOException(message, cause) {
     enum class Reason { NOT_A_BACKUP, NEWER_FORMAT, PROTOTYPE }
 }
+
+/** True if this error or one of its causes says that the storage is full (SPEC 8.2). */
+fun Throwable.isStorageFull(): Boolean = generateSequence(this) { it.cause }
+    .any { it is SQLiteFullException || it is ErrnoException && it.errno == OsConstants.ENOSPC }
 
 /** A validated backup, ready to replace the current data (SPEC 8.2, import steps 1–3). */
 data class ImportPlan(val file: File, val format: Int, val exportedAt: String, val counts: Map<String, Int>)

@@ -4,9 +4,13 @@ import at.mtr.sewfar.data.backup.AutoBackup
 import at.mtr.sewfar.data.backup.BackupException
 import at.mtr.sewfar.data.backup.BackupFolder
 import at.mtr.sewfar.data.backup.BackupRepository
+import at.mtr.sewfar.data.backup.isStorageFull
 import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.ProjectStatus
+import android.database.sqlite.SQLiteFullException
+import android.system.ErrnoException
+import android.system.OsConstants
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -740,6 +744,16 @@ class BackupTest {
         assertFalse("the cleanup ran during the restore", finished)
         assertNotNull(t.projects.get(project))
         assertTrue(t.photoFiles.file(photo).exists())
+    }
+
+    /** SPEC 8.2: a full storage is told apart by its cause, also inside the error of a failed commit. */
+    @Test
+    fun aFullStorageIsRecognisedByItsCause() {
+        val enospc = IOException("write failed", ErrnoException("write", OsConstants.ENOSPC))
+        assertTrue(enospc.isStorageFull())
+        assertTrue(BackupException(BackupException.Reason.NOT_A_BACKUP, "commit", SQLiteFullException()).isStorageFull())
+        assertFalse(IOException("write failed", ErrnoException("write", OsConstants.EIO)).isStorageFull())
+        assertFalse(BackupException(BackupException.Reason.NOT_A_BACKUP, "commit", IOException("x")).isStorageFull())
     }
 
     private suspend fun assertRejected(reason: BackupException.Reason, file: File) {

@@ -83,6 +83,7 @@
     <string name="backup_confirm_title">Replace all data?</string>
     <string name="backup_confirm_text">%1$d projects, %2$d patterns, %3$d people, %4$d photos and %5$d expenses will replace your current data. Your current data is kept as a safety copy.</string>
     <string name="backup_replace">Replace</string>
+    <string name="backup_error_storage_full">Not enough storage space. Free some up and try again.</string>
     <string name="backup_error_not_backup">This file is not a Thimbly backup.</string>
     <string name="backup_error_newer">This backup is from a newer Thimbly version. Update the app first.</string>
     <string name="backup_phone_switch">Android\'s own backup is off. To move to a new phone, save a backup and restore it there.</string>

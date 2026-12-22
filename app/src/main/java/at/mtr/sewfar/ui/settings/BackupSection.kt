@@ -30,6 +30,7 @@ import at.mtr.sewfar.data.backup.AutoBackupWorker
 import at.mtr.sewfar.data.backup.BackupException
 import at.mtr.sewfar.data.backup.BackupRepository
 import at.mtr.sewfar.data.backup.SafBackupFolder
+import at.mtr.sewfar.data.backup.isStorageFull
 import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.currentLocale
 import at.mtr.sewfar.ui.common.shareFile
@@ -70,6 +71,7 @@ fun BackupSection(container: AppContainer) {
     val savedText = stringResource(R.string.backup_saved)
     val restoredText = stringResource(R.string.backup_restored)
     val failedText = stringResource(R.string.backup_failed)
+    val storageFullText = stringResource(R.string.backup_error_storage_full)
     val errorTexts = mapOf(
         BackupException.Reason.NOT_A_BACKUP to stringResource(R.string.backup_error_not_backup),
         BackupException.Reason.NEWER_FORMAT to stringResource(R.string.backup_error_newer),
@@ -86,10 +88,8 @@ fun BackupSection(container: AppContainer) {
             try {
                 while (!backup.exclusive(block)) backup.busy.first { !it }
                 successText?.let(messages::show)
-            } catch (e: BackupException) {
-                messages.show(errorTexts[e.reason] ?: failedText)
             } catch (e: Exception) {
-                messages.show(failedText)
+                messages.show(if (e.isStorageFull()) storageFullText else errorTexts[(e as? BackupException)?.reason] ?: failedText)
             }
         }
     }
