@@ -30,8 +30,6 @@ changing it starts with the SPEC text.
 - **Saving a backup over an existing file on Google Drive is unchecked.** The file is now opened in a mode that also
   empties it (`"wt"`), which a storage app could refuse; the export would then fail with a message. `BackupSection.kt`,
   `exportLauncher`. To do: replace a backup on Google Drive once. S, not checked.
-- **Search matches across fields.** "box 1" finds a fabric in "Box 3" made of "100 % cotton", because the 1 is found
-  in 100. `SearchText.kt`, `matches`. Fix: a word of digits only matches a whole number. S, reproduced.
 
 ## Dead ends
 
