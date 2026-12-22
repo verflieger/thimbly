@@ -13,52 +13,53 @@ guiding rule).
 
 ## Next, in order
 
-1. **Notions in the stash** (rejected 2026-12-01, reopened 2026-12-15, decided 2026-12-22; becomes SPEC 4.5, with
-   additions to SPEC 2, 3.1, 3.2, 3.6, 4.3, 6, 7 and 8.1). Buttons, zippers, elastic and the like: what is in the
-   drawer, how much is left, which projects used it. A notion works like a fabric (SPEC 4.4) wherever nothing else is
-   said here.
-   - **Kinds** ("Kind" / "Art"): a fixed list. The kind sets the unit and at most one extra field, the size:
+1. **Notions in the stash** (rejected 2026-12-01, reopened 2026-12-15, decided and reviewed 2026-12-22; becomes SPEC
+   4.5, with additions to SPEC 2, 3.1, 3.2, 3.6, 4.3, 4.4, 7 and 8.1). Buttons, zippers, elastic and the like: what is
+   in the drawer, how much is left, which projects used it. A notion is stored as a fabric with a kind and works like a
+   fabric (SPEC 4.4) wherever nothing else is said here.
+   - **Kinds** ("Kind" / "Art"): a fixed list; the kind sets the unit. The kind menu is grouped by unit and shows a
+     hint under a name, so it answers "where does this go?" before anything is chosen:
 
-     | Kind (EN / DE) | Stored as | Unit | Size field (optional, whole numbers) |
+     | Group | Kind (EN / DE) | Stored as | Hint in the menu (EN / DE) |
      |---|---|---|---|
-     | Buttons / Knöpfe | `BUTTONS` | pieces | Diameter / Durchmesser (mm) |
-     | Zipper / Reißverschluss | `ZIPPER` | pieces | Length / Länge (cm) |
-     | Elastic / Gummiband | `ELASTIC` | metres | Width / Breite (mm) |
-     | Bias tape & ribbon / Schrägband & Bänder | `TAPE` | metres | Width / Breite (mm) |
-     | Thread / Garn | `THREAD` | pieces (spools) | – |
-     | Other / Sonstiges | `OTHER` | pieces | – |
+     | **By the piece** / "Stückware" | Buttons / Knöpfe | `BUTTONS` | – |
+     | | Zipper / Reißverschluss | `ZIPPER` | "Single zippers. By the metre: see Bias tape & ribbon" / "Einzelne Reißverschlüsse. Endlos: siehe Schrägband & Bänder" |
+     | | Thread / Garn | `THREAD` | "Counted in spools" / "In Spulen gezählt" |
+     | | Other / Sonstiges | `OTHER` | – |
+     | **By the metre** / "Meterware" | Elastic / Gummiband | `ELASTIC` | – |
+     | | Bias tape & ribbon / Schrägband & Bänder | `TAPE` | "Also endless zipper, hook-and-loop tape, cord, lace" / "Auch Endlosreißverschluss, Klettband, Kordel, Spitze" |
 
-     Bias tape & ribbon also takes webbing, lace, cord and piping, so everything sold by the metre has a place and
-     Other can stay in pieces. Pieces are whole numbers, "8 pcs" / "8 Stk." ("1 pc" / "1 Stk."); metres are entered
-     and shown as for fabric.
-   - **No kinds of the user's own:** each would need a unit, a size label and a place to rename and delete it, which is
-     a settings screen for a rare case. "Other" with a name ("Snaps 12 mm") covers it. A kind many people miss is added
-     to the list later (a new backup format, no migration).
-   - **The kind never changes** after creation, like a machine's type (SPEC 5.1): a change from pieces to metres would
-     turn "8 pcs" into 8 cm, here and in every project that used it. A wrong kind is deleted and created again.
-   - **Stash screen:** the Sewing room row "Fabrics" becomes **Stash** / "Vorrat" (under Material): "12 fabrics · 23.5 m
-     · 8 notions" / "12 Stoffe · 23,5 m · 8 Kurzwaren", counting what is not used up; a type without records is left
-     out, "None yet" when both are empty. Notions add no metres or pieces to the total: a sum of elastic and bias tape,
-     or of buttons and zippers, says nothing. The row opens one screen titled "Stash" with two tabs, **Fabrics |
-     Notions** / "Stoffe | Kurzwaren", on Fabrics first; coming back from a record keeps the tab. "+" and the search
-     belong to the open tab. The other lists stay single screens without tabs.
+     Pieces are whole numbers, "8 pcs" / "8 Stk." ("1 pc" / "1 Stk."); metres are entered and shown as for fabric.
+   - **No kinds of the user's own:** each would need a unit and a place to rename and delete it, which is a settings
+     screen for a rare case. "Other" with a name ("Snaps") covers it. A kind many people miss is added to the list
+     later (a new backup format, no migration).
+   - **Changing the kind:** a tap on it on the page opens a `ChoiceDialog` with the kinds of the same unit only (Buttons,
+     Zipper, Thread, Other; or Elastic, Bias tape & ribbon), so "8 pcs" never becomes 8 cm, here or in a project that
+     used it. It can't be cleared. A notion with the wrong unit is deleted and created again.
+   - **Size** / "Größe": one optional line of free text for every kind ("20 cm", "11.5 mm", "No. 80").
+   - **Stash screen:** the Sewing room row "Fabrics" becomes **Fabrics & notions** / "Stoffe & Kurzwaren" (under
+     Material): "12 fabrics · 23.5 m · 8 notions" / "12 Stoffe · 23,5 m · 8 Kurzwaren", counting what is not used up; a
+     type without records is left out, "None yet" when both are empty. The metres are the fabrics' only: a sum that
+     includes elastic and bias tape says nothing. The row opens one screen of the same name with two tabs, **Fabrics |
+     Notions** / "Stoffe | Kurzwaren", on Fabrics first; coming back from a record keeps the tab. "+" adds to the open
+     tab. The search filters the open tab, and switching tabs keeps its text. The other lists have no tabs.
    - **Notions tab:** the same grid as fabrics: newest first, "Used up (n)" collapsed at the end, tiles with cover (or
      colour, or icon), label and "8 pcs left · Buttons". Filter chips "Kind ▾" and "Colour ▾". Search finds name, kind,
-     colour, size and storage location. Empty: "No notions yet. Add buttons, zippers or elastic with a photo; each
+     size, colour and storage location. Empty: "No notions yet. Add buttons, zippers or elastic with a photo; each
      project shows what it used and the stash what is left." / "Noch keine Kurzwaren. Lege Knöpfe, Reißverschlüsse oder
      Gummiband mit einem Foto an; jedes Projekt zeigt, was es verbraucht hat, und der Vorrat, was noch da ist."
-   - **New notion** / "Neue Kurzware" (full-screen form): photo tile, kind (chips; required, the only thing Save waits
-     for), size and amount side by side (shown once a kind is chosen, with its unit; another kind empties both), colour
-     swatches (the fabric's), "Name (optional)" with the label as placeholder, then "Add details" with price, storage
-     location and notes. No composition, weight or pattern; brand, colour number or "invisible" go into the name.
+   - **New notion** / "Neue Kurzware" (full-screen form): photo tile, kind (required, the only thing Save waits for; a
+     field that opens the grouped menu, like "Fabric type"), size and amount side by side (the amount once a kind is
+     chosen, with its unit; a kind of the other unit empties it), colour swatches, "Name (optional)" with the label as
+     placeholder, then "Add details" with price, storage location and notes. No width, composition, weight or pattern;
+     brand, colour number or "invisible" go into the name.
    - **Label** without a name: kind · size · colour ("Zipper · 20 cm · Blue" / "Reißverschluss · 20 cm · Blau"); the
      kind Other is left out, and with nothing else set it reads "Notion" / "Kurzware".
    - **Page:** as for a fabric: photos, "8 pcs left" large with "of 12 pcs" beside it (a tap edits the amount), the
-     filled details (bought, size, colour, storage location, notes), "Add details" for the empty ones, "Used in" with
-     "Done · 4 pcs". The kind shows as a plain row without ✎.
-   - **Price:** the fabric's "Bought" form; it creates an expense of category Notions, linked by `notion.purchaseId`
-     (SPEC 4.3, 4.4: same rules for removing, Undo and deleting). That expense's page shows a row "Notion" /
-     "Kurzware" that opens the notion.
+     filled details (bought, kind, size, colour, storage location, notes), "Add details" for the empty ones, "Used in"
+     with "Done · 4 pcs".
+   - **Price:** the fabric's "Bought" form and rules (SPEC 4.4); the expense it creates has the category Notions, and
+     its page shows the row "Notion" / "Kurzware" instead of "Fabric".
    - **Amounts** exactly like fabric: the amount is optional, each project link has an optional "used", left = amount
      minus what all projects used whatever their status, used up at 0 or less. Computed, never stored or subtracted.
      For thread, leave "used" empty unless a whole spool is gone; an empty one counts 0.
@@ -70,38 +71,31 @@ guiding rule).
      ("Choose notion" / "Kurzware wählen") finds by the same words as the tab; "Create “…”" opens "New notion" with the
      name filled in. Empty picker: "No notions yet – type a name above. The stash shows how much of each is left." /
      "Noch keine Kurzwaren – tippe einen Namen ein, um eine anzulegen. Der Vorrat zeigt, wie viel jeweils übrig ist."
-     The search on home also finds linked notions by name, kind and colour.
+     The search on home also finds linked notions by name, kind, size and colour.
    - **PDF project sheet:** a section Notions after Fabric: "**Name** · Kind" or the label, right-aligned "4 pcs used",
      below a name the size and colour ("20 cm · Blue"). Not the price, where bought, location or notes, as for fabric.
-   - **Shared with fabric:** photos, covers and viewer (`OwnerPhotos`), tile and grid, filter chips, swatches, "Bought"
-     form, page frame (`RecordScreen`), "Used in", project rows and "Used" dialog, picker. The parts that only know
-     metres (rows, "Used" dialog, amount block, tile line) take a unit instead of being copied; the expense logic of
-     `FabricRepository.setBought` moves to where both use it. **Own code:** tables, DAO, repository, form, label.
-   - **Schema 10:** two new tables, nothing existing changes, so the migration only creates them (with their indexes):
-     - `notion` (name, kind, sizeMm?, amount?, colour, location, notes, coverPhotoId?, purchaseId?). `sizeMm` is
-       the one size field, always in mm (a 20 cm zipper = 200). `amount` is whole pieces or whole centimetres,
-       depending on the kind.
-     - `project_notion` (projectId, notionId, sortOrder, used?; unique pair), `used` in the same unit as `amount`.
-     - `photo.ownerType` gets `NOTION` (text column, no migration).
-     - Own tables instead of a kind on `fabric`: half of the fabric's columns would be empty and every fabric query
-       and total would have to exclude notions.
-     - Delete: notion → its project links and photos; project → its notion links; a deleted expense leaves its notion
-       (`AllTables`, `Cascade`, `Detach`). Link changes count as project activity (`touch`).
-   - **Backup format 12:** adds `notion`, `project_notion` and notion photos. Formats 1–11 still restore, without
-     notions; an app that knows only format 11 rejects a format 12 backup with its "newer" message. Kinds are stored by
-     name: never renamed or removed, a new one raises the format.
-   - **Tests:** migration 9 → 10 keeps all data and `SchemaFreezeTest` gets schema 10; fixture `format12.zip`, formats
-     1–11 still restore; left and used up in pieces and in metres; delete, Undo and purge; UI flow: create from a
-     project, enter "used", see what is left in the stash. Add notions to the demo data, and schema 10 and format 12 to
-     the frozen formats in CLAUDE.md once released.
-   - **Open (owner):**
-     1. Bias tape widened to "Bias tape & ribbon" as the kind for everything by the metre: fine, or bias tape only (then
-        ribbon, cord and lace would be "Other", counted in pieces)?
-     2. Thread counted in spools: fine, or metres (as printed on the spool)?
-     3. The Sewing room row and screen "Stash" / "Vorrat" instead of "Fabrics": fine, or "Fabrics & notions" / "Stoffe &
-        Kurzwaren" (clearer for beginners, but long for the top bar)?
-     4. Interfacing (Vlieseline) is sold like fabric, by the metre with a width, so it stays a fabric, today with type
-        Other. Add a fabric type "Interfacing" / "Vlieseline" in the same format 12?
+   - **Interfacing** gets its own fabric type, "Interfacing" / "Vlieseline" (`INTERFACING`), in the ungrouped end of the
+     type menu before Softshell: it is sold like fabric, by the metre with a width.
+   - **Storage (schema 10):** no new tables. Two new columns on `fabric`, both filled by their defaults, so the migration
+     is two `ALTER TABLE` and every existing row stays a fabric:
+     - `notionKind` (text, null = a fabric), the kind's name.
+     - `size` (text, `@ColumnInfo(defaultValue = "")`); empty for fabrics.
+     - `amountCm` and `project_fabric.usedCm` keep their names and hold whole pieces for kinds by the piece.
+     - Reused as they are: `project_fabric`, the photo owner `FABRIC`, delete, cascade, Undo and purge (SPEC 6).
+       `FabricRepository` only gains the two fields and picks the expense category from the kind.
+     - The queries keep returning both; Kotlin splits them by `notionKind` into the two tabs, the two project sections,
+       the two pickers and the two PDF sections.
+   - **One function formats an amount by its unit** (metres or pieces, from `notionKind`) and is used wherever
+     `formatMetres` shows a fabric's or link's amount today: tile, page, "Used in", project row, "Used" dialog, picker,
+     PDF. One matching function parses the input. Nothing else decides about units.
+   - **Backup format 12:** no new table, but new columns and new enum names (`notionKind`, `INTERFACING`), so an app that
+     knows only format 11 must reject the backup: it would show notions as fabrics and pieces as centimetres, and crash
+     on `INTERFACING`. Formats 1–11 still restore; their fabrics stay fabrics (the column defaults).
+   - **Tests:** notions stay out of the fabric list, the fabric picker, the fabric count and the metre total, and fabrics
+     out of the notions; amounts format and parse in pieces and in metres; the kind dialog offers only the same unit;
+     migration 9 → 10 keeps every fabric a fabric; fixture `format12.zip`, formats 1–11 still restore; UI flow: create a
+     notion from a project, enter "used", see what is left in the stash, switch tabs with a search typed. Add notions to
+     the demo data, and schema 10 and format 12 to the frozen formats in CLAUDE.md once released.
 
 ## Ideas, unordered
 
