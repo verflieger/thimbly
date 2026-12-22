@@ -26,7 +26,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
@@ -55,7 +54,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
     val locale = currentLocale
     val currency = currencyOf(currencyCode)
     var pickingCurrency by rememberSaveable { mutableStateOf(false) }
-    val scope = rememberCoroutineScope()
+    val scope = container.appScope // a change made just before leaving is still saved
     Scaffold(
         topBar = {
             TopAppBar(

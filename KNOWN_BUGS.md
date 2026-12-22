@@ -32,9 +32,6 @@ changing it starts with the SPEC text.
   `exportLauncher`. To do: replace a backup on Google Drive once. S, not checked.
 - **Search matches across fields.** "box 1" finds a fabric in "Box 3" made of "100 % cotton", because the 1 is found
   in 100. `SearchText.kt`, `matches`. Fix: a word of digits only matches a whole number. S, reproduced.
-- **A setting changed just before leaving Settings may not be saved.** The switches and the currency are written in
-  the screen's scope, which ends with it. `SettingsScreen.kt`, `SettingsScreen`. Fix: write in `container.appScope`.
-  S, found by reading.
 - **A failed share leaves its unfinished file in the cache.** Share a backup while the storage is nearly full: the
   partial zip stays until something is shared at least a day later. `ShareFile.kt`, `shareFile`. Fix: delete the file
   when writing fails. S, reproduced.

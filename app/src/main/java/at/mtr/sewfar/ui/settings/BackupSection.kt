@@ -18,7 +18,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -58,7 +57,6 @@ fun BackupSection(container: AppContainer) {
     // Jobs outlive the screen: they must not hold on to (or start activities from) a destroyed activity.
     val appContext = context.applicationContext
     val messages = LocalMessages.current
-    val scope = rememberCoroutineScope()
     val backup = container.backup
     val settings = container.settings
     // Loading sentinel, so the switch doesn't flicker off-then-on while the setting is read.
@@ -170,12 +168,10 @@ fun BackupSection(container: AppContainer) {
                     if (on) {
                         folderLauncher.launch(null)
                     } else {
-                        scope.launch {
-                            container.runInApp {
-                                folder?.let { SafBackupFolder.release(context, Uri.parse(it)) }
-                                settings.setAutoBackupFolder(null)
-                            }
-                            AutoBackupWorker.schedule(context, enabled = false)
+                        container.appScope.launch {
+                            folder?.let { SafBackupFolder.release(appContext, Uri.parse(it)) }
+                            settings.setAutoBackupFolder(null)
+                            AutoBackupWorker.schedule(appContext, enabled = false)
                         }
                     }
                 })
