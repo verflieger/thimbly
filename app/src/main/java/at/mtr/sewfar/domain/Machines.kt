@@ -1,5 +1,7 @@
 package at.mtr.sewfar.domain
 
+import kotlin.math.roundToInt
+
 /**
  * Setting fields of a setup, by machine type (SPEC 5.2). Keys are stored in `setup_value.key`: never rename one.
  * Values of keys a type doesn't list (e.g. after changing the machine type) are kept but not shown.
@@ -41,7 +43,7 @@ object Durations {
             }
             // "1.5" means hours, but "1.5 min" is rejected rather than read as 90 minutes.
             text.trim().lowercase().endsWith("h") || ('.' in t && !text.trim().lowercase().endsWith("min")) ->
-                ((t.toDoubleOrNull() ?: return null) * 60).toInt()
+                ((t.toDoubleOrNull() ?: return null) * 60).roundToInt()
             else -> t.toIntOrNull() ?: return null
         }
         return minutes.takeIf { it > 0 }

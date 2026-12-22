@@ -12,6 +12,7 @@ class DurationsTest {
         assertEquals(90, Durations.parseMinutes("1.5h"))
         assertEquals(90, Durations.parseMinutes("1,5 h"))
         assertEquals(120, Durations.parseMinutes("2h"))
+        assertEquals(246, Durations.parseMinutes("4.1h")) // 4.1 * 60 is 245.99… in floating point
         assertEquals(20, Durations.parseMinutes("20 min"))
         assertEquals(30, Durations.parseMinutes(":30"))
     }
