@@ -202,7 +202,7 @@ schema and backup format.
 - Two colours per fabric: navy with white dots is either Blue or Multicolour today. Changes SPEC 4.4 (one colour).
   S/M.
 - Fewer choices: no longer offer the patterns Melange and Other, which filter little (the stored names must stay, SPEC
-  7), and offer light, medium or heavy to those who don't know the weight in g/m². Changes SPEC 4.4. S.
+  7). The weight in g/m² stays as it is (2026-12-22). Changes SPEC 4.4. S.
 
 ## Decided against
 
