@@ -188,7 +188,11 @@ class ProjectRepositoryTest {
         t.projects.setPatternDetails(second.linkId, " 116 ", " lengthened 3 cm\n")
         val updated = t.projects.observePatterns(project).first()[1]
         assertEquals(listOf("116", "lengthened 3 cm"), listOf(updated.size, updated.adjustments))
-        assertTrue(t.projects.observe(project).first()!!.lastActivityAt > before)
+        val changed = t.projects.observe(project).first()!!.lastActivityAt
+        assertTrue(changed > before)
+        t.time.advance(1_000)
+        t.projects.setPatternDetails(second.linkId, "116", "lengthened 3 cm") // back in the unchanged dialog saves too
+        assertEquals(changed, t.projects.observe(project).first()!!.lastActivityAt)
 
         val token = t.projects.removePattern(second.linkId)!!
         t.deleter.undo(token)
@@ -223,7 +227,9 @@ class ProjectRepositoryTest {
         t.projects.addTag(a, "Geshenk")
         t.projects.addTag(b, "Geshenk")
         t.projects.addTag(b, "Geschenk")
+        t.time.advance(1_000)
         t.projects.renameTag("Geshenk", "Geschenk")
+        assertEquals(listOf(t.time.now, t.time.now), listOf(a, b).map { t.projects.get(it)!!.lastActivityAt }) // merging counts too (SPEC 3.1)
         assertEquals(listOf("Geschenk"), t.projects.observeTags(a).first().map { it.name })
         assertEquals(listOf("Geschenk"), t.projects.observeTags(b).first().map { it.name }) // merged, not twice
         t.projects.renameTag("geschenk", "GESCHENK")

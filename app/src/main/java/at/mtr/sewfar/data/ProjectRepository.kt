@@ -126,8 +126,10 @@ class ProjectRepository(private val db: SewFarDatabase, private val deleter: Sof
     /** This project's size and adjustments for a linked pattern (SPEC 3.2). */
     suspend fun setPatternDetails(linkId: String, size: String, adjustments: String) = db.withTransaction {
         val link = dao.getPattern(linkId) ?: return@withTransaction
+        val next = link.copy(size = size.trim(), adjustments = adjustments.trim())
+        if (next == link) return@withTransaction
         val now = time.nowMillis()
-        dao.updatePattern(link.copy(size = size.trim(), adjustments = adjustments.trim(), updatedAt = now))
+        dao.updatePattern(next.copy(updatedAt = now))
         dao.touch(link.projectId, now)
     }
 
@@ -199,11 +201,11 @@ class ProjectRepository(private val db: SewFarDatabase, private val deleter: Sof
         for (row in dao.allTags().filter { SearchText.fold(it.name) == SearchText.fold(old) && it.name != target }) {
             if (SearchText.fold(row.name) == SearchText.fold(target)) {
                 dao.updateTag(row.copy(name = target, updatedAt = now))
-                dao.touch(row.projectId, now)
             } else {
                 deleter.delete("project_tag", row.id)
                 addTag(row.projectId, target)
             }
+            dao.touch(row.projectId, now)
         }
     }
 
