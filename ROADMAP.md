@@ -23,11 +23,11 @@ guiding rule).
      | Group | Kind (EN / DE) | Stored as | Hint in the menu (EN / DE) |
      |---|---|---|---|
      | **By the piece** / "Stückware" | Buttons / Knöpfe | `BUTTONS` | – |
-     | | Zipper / Reißverschluss | `ZIPPER` | "Single zippers. By the metre: see Bias tape & ribbon" / "Einzelne Reißverschlüsse. Endlos: siehe Schrägband & Bänder" |
+     | | Zipper / Reißverschluss | `ZIPPER` | – |
      | | Thread / Garn | `THREAD` | "Counted in spools" / "In Spulen gezählt" |
      | | Other / Sonstiges | `OTHER` | – |
      | **By the metre** / "Meterware" | Elastic / Gummiband | `ELASTIC` | – |
-     | | Bias tape & ribbon / Schrägband & Bänder | `TAPE` | "Also endless zipper, hook-and-loop tape, cord, lace" / "Auch Endlosreißverschluss, Klettband, Kordel, Spitze" |
+     | | Bias tape & ribbon / Schrägband & Bänder | `TAPE` | "Also webbing, cord, lace" / "Auch Gurtband, Kordel, Spitze" |
 
      Pieces are whole numbers, "8 pcs" / "8 Stk." ("1 pc" / "1 Stk."); metres are entered and shown as for fabric.
    - **No kinds of the user's own:** each would need a unit and a place to rename and delete it, which is a settings
@@ -96,6 +96,8 @@ guiding rule).
      migration 9 → 10 keeps every fabric a fabric; fixture `format12.zip`, formats 1–11 still restore; UI flow: create a
      notion from a project, enter "used", see what is left in the stash, switch tabs with a search typed. Add notions to
      the demo data, and schema 10 and format 12 to the frozen formats in CLAUDE.md once released.
+   - **Open (owner):** where does endless zipper (sold by the metre) go, and with it hook-and-loop tape? Zipper stays a
+     kind by the piece either way. Settle it before the build: it may change the kinds or their hints.
 
 ## Ideas, unordered
 
