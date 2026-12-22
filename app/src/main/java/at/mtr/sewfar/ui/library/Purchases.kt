@@ -70,10 +70,10 @@ import at.mtr.sewfar.ui.common.EmptyState
 import at.mtr.sewfar.ui.common.LabeledTextField
 import at.mtr.sewfar.ui.common.SectionLabel
 import at.mtr.sewfar.ui.common.currentLocale
+import at.mtr.sewfar.ui.common.inputSeparator
 import at.mtr.sewfar.ui.common.format
 import at.mtr.sewfar.ui.common.formatMoney
 import at.mtr.sewfar.ui.common.label
-import java.text.DecimalFormatSymbols
 import java.time.LocalDate
 import java.util.Currency
 
@@ -271,7 +271,7 @@ fun PurchaseScreen(viewModel: PurchaseViewModel, onBack: () -> Unit, onOpenFabri
 
 @Composable
 private fun PriceDialog(cents: Long, currency: Currency, onSave: (Long) -> Unit, onDismiss: () -> Unit) {
-    val separator = DecimalFormatSymbols.getInstance(currentLocale).decimalSeparator
+    val separator = inputSeparator(currentLocale)
     var price by rememberSaveable { mutableStateOf(Money.toInput(cents, separator)) }
     val parsed = Money.parseCents(price)
     val focus = remember { FocusRequester() }

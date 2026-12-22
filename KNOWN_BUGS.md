@@ -13,10 +13,6 @@ changing it starts with the SPEC text.
   is only rejected while the tables are replaced: the copy with the data from before the first restore is already
   replaced. `BackupRepository.kt`, `importData`. Fix: keep the old safety export until the tables are replaced, and
   bring it back if that fails. M, found by reading.
-- **Saving unchanged measurements can store a wrong new set.** Enter 74.25 cm; the form later shows 74.2. Tap Save on
-  another day without a change: 74.2 is stored as measured that day, though SPEC 4.2 says unchanged values store
-  nothing. `MeasurementsView.kt`, `formatCm`; `LibraryDetails.kt`, `PersonScreen`. Fix: fill the form with the exact
-  value, round only what the page shows. S, reproduced.
 - **A second purchase overwrites the first.** 2 m for €24 in March, 1 m more for €12 in June: a fabric has one price
   and date, so the year's expenses lose €24 unless the second one is logged by hand. `FabricRepository.kt`,
   `setBought`. Fix: offer "Bought more", which adds a second expense. M, reproduced. **Decision** (SPEC 4.4). See
@@ -65,10 +61,6 @@ changing it starts with the SPEC text.
 - **A shop without a price can't be saved.** In "Bought", type only the shop: Save is grey and back does nothing,
   without a reason; only ✕ leaves, and it discards. `Fabrics.kt`, `BoughtDialog`. Fix: a hint under the price ("Needed
   to save"). S, reproduced. **Decision** (SPEC 2, 4.4).
-- **Saved numbers can't be edited on phones with Arabic digits.** The form fills in "١٫٥" for 1.5 m and doesn't accept
-  it, so Save stays grey until it is typed again. Prices and measurements are filled in the same way. `Formatting.kt`,
-  `metresInput`; `Money.kt`, `toInput`; `MeasurementsView.kt`, `formatCm`. Fix: fill forms with plain digits and a dot
-  or comma. S, reproduced for lengths, the rest found by reading.
 
 ## Wording and small steps
 

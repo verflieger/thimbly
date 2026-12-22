@@ -11,6 +11,6 @@ object Money {
         return whole.toLong() * 100 + fraction.padEnd(2, '0').toLong()
     }
 
-    /** The editable form of [cents]: "18.50" with the locale's decimal [separator]. */
-    fun toInput(cents: Long, separator: Char): String = "%d%c%02d".format(cents / 100, separator, cents % 100)
+    /** The editable form of [cents]: "18.50" with a dot or comma as [separator], in plain digits on every phone. */
+    fun toInput(cents: Long, separator: Char): String = "${cents / 100}$separator${(cents % 100).toString().padStart(2, '0')}"
 }

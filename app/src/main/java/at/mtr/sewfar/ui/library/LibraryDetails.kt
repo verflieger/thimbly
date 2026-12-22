@@ -71,10 +71,10 @@ import at.mtr.sewfar.ui.common.MeasurementsView
 import at.mtr.sewfar.ui.common.SectionLabel
 import at.mtr.sewfar.ui.common.TextDialog
 import at.mtr.sewfar.ui.common.format
+import at.mtr.sewfar.ui.common.numberInput
 import at.mtr.sewfar.ui.common.formatAmount
 import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.ui.common.currentLocale
-import at.mtr.sewfar.ui.common.formatCm
 import at.mtr.sewfar.ui.common.label
 import at.mtr.sewfar.ui.photos.CoverThumbnail
 import at.mtr.sewfar.ui.photos.PhotoStrip
@@ -357,8 +357,10 @@ fun PersonScreen(viewModel: PersonViewModel, onBack: () -> Unit, onOpenProject: 
             }
         }
         if (editingMeasurements) {
+            val locale = currentLocale
             MeasurementsDialog(
-                m?.valuesCm.orEmpty().mapValues { formatCm(it.value) },
+                // Exact, not rounded like on the page: saving them unchanged must store nothing (SPEC 4.2).
+                m?.valuesCm.orEmpty().mapValues { numberInput(it.value.toBigDecimal(), locale) },
                 onSave = { viewModel.saveMeasurements(it); editingMeasurements = false }, onDismiss = { editingMeasurements = false },
             )
         }

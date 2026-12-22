@@ -10,7 +10,6 @@ import at.mtr.sewfar.ui.common.formatMoney
 import at.mtr.sewfar.ui.common.currencyOf
 import at.mtr.sewfar.domain.Money
 import at.mtr.sewfar.ui.photos.OwnerPhotos
-import java.text.DecimalFormatSymbols
 import java.util.Currency
 import java.time.LocalDate
 import at.mtr.sewfar.data.db.DeletionToken
@@ -122,6 +121,7 @@ import at.mtr.sewfar.ui.common.LabeledTextField
 import at.mtr.sewfar.ui.common.PhotoTile
 import at.mtr.sewfar.ui.common.SectionLabel
 import at.mtr.sewfar.ui.common.currentLocale
+import at.mtr.sewfar.ui.common.inputSeparator
 import at.mtr.sewfar.ui.common.formatAmount
 import at.mtr.sewfar.ui.common.hint
 import at.mtr.sewfar.ui.common.label
@@ -812,7 +812,7 @@ private fun BoughtDialog(
     priceCents: Long?, initialShop: String, boughtOn: LocalDate, currency: Currency,
     onSave: (priceCents: Long, shop: String, boughtOn: LocalDate) -> Unit, onRemove: (() -> Unit)?, onDismiss: () -> Unit,
 ) {
-    val separator = DecimalFormatSymbols.getInstance(currentLocale).decimalSeparator
+    val separator = inputSeparator(currentLocale)
     var price by rememberSaveable { mutableStateOf(priceCents?.let { Money.toInput(it, separator) }.orEmpty()) }
     var shop by rememberSaveable { mutableStateOf(initialShop) }
     var date by rememberSaveable { mutableStateOf(boughtOn) }

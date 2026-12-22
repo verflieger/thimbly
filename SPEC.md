@@ -155,7 +155,7 @@ screens, fields and tabs).
     Where the value may be empty (a pattern's type, a fabric's colour and pattern), a tap on the ticked one clears it,
     in the form and on the page; there is no "Remove" button.
   - Every text field has its label fixed above it (as on the read-only page), never floating inside, so fields
-    keep their size when focused. A pre-filled field opens with the cursor at the end (2026-12-01). Search fields have only a placeholder.
+    keep their size when focused. A pre-filled field opens with the cursor at the end (2026-12-01); a number is filled in exactly, with plain digits and a dot or comma, also where the phone writes other digits (2026-12-22). Search fields have only a placeholder.
 - Pickers (pattern, person, machine setting, machine, tag) have a search field and a "Create “…”" row that creates the
   item from the typed name, or opens its "New …" dialog (§2) with the name filled in when it has more fields (pattern,
   person since 2026-12-03, machine, machine setting). A tap picks and closes; the tag picker picks several (checkboxes, Done).
