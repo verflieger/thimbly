@@ -1,7 +1,6 @@
 package at.mtr.sewfar.ui.projects
 
 import at.mtr.sewfar.ui.common.contentWidth
-import at.mtr.sewfar.ui.common.currencyOf
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -69,23 +68,12 @@ import at.mtr.sewfar.R
 import at.mtr.sewfar.data.db.DeletionToken
 import at.mtr.sewfar.data.db.LinkedPattern
 import at.mtr.sewfar.data.db.doneOn
-import at.mtr.sewfar.domain.enumOrNull
-import at.mtr.sewfar.domain.FabricPattern
-import at.mtr.sewfar.domain.FabricColour
 import at.mtr.sewfar.domain.ProjectStatus
 import at.mtr.sewfar.domain.SearchText
 import at.mtr.sewfar.ui.common.AddChip
 import at.mtr.sewfar.ui.common.AddDetails
+import at.mtr.sewfar.ui.common.EditableText
 import at.mtr.sewfar.ui.common.EditableValue
-import at.mtr.sewfar.ui.common.currentLocale
-import at.mtr.sewfar.ui.common.formatMetres
-import at.mtr.sewfar.ui.common.metresInput
-import at.mtr.sewfar.ui.library.MetresField
-import at.mtr.sewfar.ui.library.NewFabricDialog
-import at.mtr.sewfar.ui.library.fabricLabel
-import at.mtr.sewfar.data.db.LinkedFabric
-import at.mtr.sewfar.domain.Lengths
-import androidx.compose.material.icons.outlined.Texture
 import at.mtr.sewfar.ui.common.DatePickDialog
 import at.mtr.sewfar.ui.common.DetailScaffold
 import at.mtr.sewfar.ui.common.EntityPicker
@@ -115,10 +103,6 @@ import java.time.LocalDate
 /** Which picker is open; one dialog at a time. Serializable, so an open dialog survives rotating the phone (SPEC 2). */
 private sealed interface Picking : java.io.Serializable {
     data object Pattern : Picking
-    /** The stash picker (SPEC 3.2, 4.4). */
-    data object Fabric : Picking
-    /** Amount used of the linked fabric [linkId] (SPEC 3.2). */
-    data class FabricUsed(val linkId: String) : Picking
     data object Person : Picking
     data object Setup : Picking
     /** The label picker; [atOpen] = the project's labels when it opened (plus ones created there), kept listed. */
@@ -131,15 +115,11 @@ private sealed interface Picking : java.io.Serializable {
     data class SetupNewMachine(val draft: SetupDraft) : Picking
     /** "New pattern" dialog with the typed [name] filled in (SPEC 4.1). */
     data class NewPattern(val name: String) : Picking
-    /** "New fabric" dialog with the typed [name] filled in (SPEC 4.4). */
-    data class NewFabric(val name: String) : Picking
     /** "New person" dialog with the typed [name] filled in (SPEC 4.2). */
     data class NewPerson(val name: String) : Picking
     /** Size and adjustments of the linked pattern [linkId] (SPEC 3.2). */
     data class PatternDetails(val linkId: String) : Picking
     data object Rename : Picking
-    data object Size : Picking
-    data object Notes : Picking
     data object StartDate : Picking
     data object FinishDate : Picking
 }
@@ -251,19 +231,12 @@ fun ProjectDetailScreen(
             } else {
                 addChips += { AddChip(stringResource(R.string.project_add_pattern), "addPattern") { picking = Picking.Pattern } }
                 // Without patterns the project keeps one size; with them, each pattern has its own (SPEC 3.2).
-                if (project.size.isNotBlank()) {
-                    EditableValue(stringResource(R.string.project_size), "size", project.size) { picking = Picking.Size }
-                } else addChips += { AddChip(stringResource(R.string.project_size), "edit-size") { picking = Picking.Size } }
+                EditableText(stringResource(R.string.project_size), project.size, "size", addChips, singleLine = true, onSave = viewModel::setSize)
             }
-            // Fabric (SPEC 3.2): the fabrics linked from the stash; anything else goes into the notes.
-            if (state.fabrics.isNotEmpty()) {
-                FabricRows(
-                    state.fabrics,
-                    onEdit = { link -> picking = Picking.FabricUsed(link) },
-                    onRemove = { link -> removeWithUndo { viewModel.removeFabric(link) } },
-                    onAdd = { picking = Picking.Fabric },
-                )
-            } else addChips += { AddChip(stringResource(R.string.project_add_fabric), "addFabric") { picking = Picking.Fabric } }
+            FabricSection(
+                state, viewModel, addChips,
+                onRemove = { link -> removeWithUndo { viewModel.removeFabric(link) } }, onOpenFabric = onOpenFabric,
+            )
 
             val person = state.person
             if (person != null) {
@@ -305,9 +278,7 @@ fun ProjectDetailScreen(
                     onAdd = { picking = Picking.Tag(state.tags.map { it.name }) })
             } else addChips += { AddChip(stringResource(R.string.project_add_tag), "addTag") { picking = Picking.Tag(emptyList()) } }
 
-            if (project.notes.isNotBlank()) {
-                EditableValue(stringResource(R.string.project_notes), "notes", project.notes) { picking = Picking.Notes }
-            } else addChips += { AddChip(stringResource(R.string.project_notes), "edit-notes") { picking = Picking.Notes } }
+            EditableText(stringResource(R.string.project_notes), project.notes, "notes", addChips, onSave = viewModel::setNotes)
 
             AddDetails(addChips)
 
@@ -441,49 +412,6 @@ fun ProjectDetailScreen(
                 onDismiss = { picking = null },
             )
         } ?: run { picking = null }
-        Picking.Size -> TextDialog(
-            stringResource(R.string.project_size), stringResource(R.string.project_size), initial = project.size,
-            required = false, onSave = { viewModel.setSize(it); picking = null }, onDismiss = { picking = null },
-        )
-        Picking.Fabric -> EntityPicker(
-            title = stringResource(R.string.picker_choose_fabric),
-            items = choices.fabrics.map { f ->
-                PickerItem(
-                    f.fabric.id, fabricLabel(f.fabric), f.remainingCm?.let { stringResource(R.string.fabric_left, formatMetres(maxOf(it, 0), currentLocale)) },
-                    keywords = listOfNotNull(
-                        f.fabric.type?.let { stringResource(it.label) },
-                        enumOrNull<FabricColour>(f.fabric.colour)?.let { stringResource(it.label) },
-                        enumOrNull<FabricPattern>(f.fabric.print)?.let { stringResource(it.label) },
-                        f.fabric.composition, f.fabric.location,
-                    ),
-                ) {
-                    CoverThumbnail(choices.fabricCovers[f.fabric.id], Icons.Outlined.Texture, 40.dp)
-                }
-            },
-            linked = state.fabrics.map { it.fabricId }.toSet(),
-            // Unnamed fabrics show their label, but only a typed name can clash.
-            existingNames = choices.fabrics.map { it.fabric.name },
-            onPick = { id -> id?.let(viewModel::addFabric); picking = null },
-            onCreate = { name -> picking = Picking.NewFabric(name) },
-            onDismiss = { picking = null },
-            emptyText = stringResource(R.string.picker_empty_fabric),
-        )
-        is Picking.FabricUsed -> state.fabrics.firstOrNull { it.linkId == p.linkId }?.let { link ->
-            FabricUsedDialog(
-                link,
-                onSave = { used -> viewModel.setFabricUsed(link.linkId, used); picking = null },
-                onOpenFabric = { used ->
-                    viewModel.setFabricUsed(link.linkId, used)
-                    picking = null
-                    onOpenFabric(link.fabricId)
-                },
-                onDismiss = { picking = null },
-            )
-        } ?: run { picking = null }
-        Picking.Notes -> TextDialog(
-            stringResource(R.string.project_notes), stringResource(R.string.project_notes), initial = project.notes,
-            singleLine = false, required = false, onSave = { viewModel.setNotes(it); picking = null }, onDismiss = { picking = null },
-        )
         Picking.StartDate -> DatePickDialog(
             project.startedOn ?: LocalDate.now(),
             onPick = { viewModel.setStartedOn(it); picking = null }, onDismiss = { picking = null },
@@ -493,11 +421,6 @@ fun ProjectDetailScreen(
             project.finishedOn ?: LocalDate.now(),
             onPick = { viewModel.setFinishedOn(it); picking = null }, onDismiss = { picking = null },
             min = project.startedOn, max = LocalDate.now(),
-        )
-        is Picking.NewFabric -> NewFabricDialog(
-            initialName = p.name, currency = currencyOf(viewModel.currency.collectAsStateWithLifecycle().value), today = LocalDate.now(), stage = viewModel::stagePhoto,
-            onSave = { fabric, photo -> viewModel.createFabric(fabric, photo); picking = null },
-            onDismiss = { picking = null },
         )
         null -> Unit
     }
@@ -526,37 +449,9 @@ private fun PatternRows(patterns: List<LinkedPattern>, onEdit: (String) -> Unit,
     }
 }
 
-/**
- * The linked stash fabrics, one row each (SPEC 3.2): name · type, below it "1.2 m used · 1.8 m left" ("Add amount"
- * while empty); a tap edits the amount, × unlinks, the chip below links another.
- */
-@Composable
-private fun FabricRows(fabrics: List<LinkedFabric>, onEdit: (String) -> Unit, onRemove: (String) -> Unit, onAdd: () -> Unit) {
-    val locale = currentLocale
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SectionLabel(stringResource(R.string.project_fabrics))
-        fabrics.forEach { link ->
-            LinkRow(
-                // Named: "Name · Type" like a pattern; unnamed, the label already starts with the type.
-                if (link.name.isNotBlank()) typedLabel(link.name, link.type?.let { stringResource(it.label) })
-                else fabricLabel(link.name, link.type, link.colour, link.print),
-                link.usedCm?.let { used ->
-                    listOfNotNull(
-                        stringResource(R.string.fabric_link_used, formatMetres(used, locale)),
-                        link.remainingCm?.let { stringResource(R.string.fabric_left, formatMetres(maxOf(it, 0), locale)) },
-                    ).joinToString(" · ")
-                } ?: stringResource(R.string.fabric_link_add_used),
-                "fabric-${link.linkId}", "removeFabric-${link.linkId}",
-                onEdit = { onEdit(link.linkId) }, onRemove = { onRemove(link.linkId) },
-            )
-        }
-        AddChip(stringResource(R.string.project_add_fabric), "addFabric", onAdd)
-    }
-}
-
 /** One linked record (SPEC 3.2): [title], [detail] below; a tap edits the link's details, × unlinks. */
 @Composable
-private fun LinkRow(title: String, detail: String, tag: String, removeTag: String, onEdit: () -> Unit, onRemove: () -> Unit) {
+internal fun LinkRow(title: String, detail: String, tag: String, removeTag: String, onEdit: () -> Unit, onRemove: () -> Unit) {
     val editLabel = stringResource(R.string.action_edit)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClickLabel = editLabel, role = Role.Button, onClick = onEdit).testTag(tag),
@@ -571,31 +466,6 @@ private fun LinkRow(title: String, detail: String, tag: String, removeTag: Strin
         }
         IconButton(onClick = onRemove, modifier = Modifier.size(48.dp).testTag(removeTag)) { // 48 dp target (SPEC 10)
             Icon(Icons.Outlined.Close, stringResource(R.string.action_remove))
-        }
-    }
-}
-
-/** Amount used of one linked fabric (SPEC 3.2); back saves, "Open fabric" saves and opens it. */
-@Composable
-private fun FabricUsedDialog(link: LinkedFabric, onSave: (usedCm: Int?) -> Unit, onOpenFabric: (usedCm: Int?) -> Unit, onDismiss: () -> Unit) {
-    val locale = currentLocale
-    var used by rememberSaveable { mutableStateOf(link.usedCm?.let { metresInput(it, locale) }.orEmpty()) }
-    val valid = used.isBlank() || Lengths.parseMetres(used) != null
-    FormDialog(fabricLabel(link.name, link.type, link.colour, link.print), canSave = valid, onSave = { onSave(Lengths.parseMetres(used)) }, onDismiss = onDismiss, backSaves = true) {
-        MetresField(used, { used = it }, stringResource(R.string.fabric_link_used_field), "field-used", autoFocus = true, onDone = { if (valid) onSave(Lengths.parseMetres(used)) })
-        // Follows the typing; an invalid entry counts as this link's saved amount (SPEC 3.2).
-        val amount = link.amountCm
-        val left = link.remainingWith(if (valid) Lengths.parseMetres(used) else link.usedCm)
-        if (amount != null && left != null) {
-            Text(
-                if (left >= 0) stringResource(R.string.fabric_link_leaves, formatMetres(left, locale), formatMetres(amount, locale))
-                else stringResource(R.string.fabric_link_over, formatMetres(-left, locale)),
-                style = MaterialTheme.typography.bodySmall,
-                color = if (left >= 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
-            )
-        }
-        TextButton(onClick = { if (valid) onOpenFabric(Lengths.parseMetres(used)) }, contentPadding = PaddingValues(0.dp), modifier = Modifier.testTag("openFabric")) {
-            Text(stringResource(R.string.fabric_link_open))
         }
     }
 }

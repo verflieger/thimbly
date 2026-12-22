@@ -80,6 +80,8 @@ class FabricFlowTest {
         compose.onNodeWithText("Leaves 3 m of 3 m").assertExists() // the hint follows the typing
         compose.onNodeWithTag("field-used").performTextInput("4")
         compose.onNodeWithText("1 m more than you have").assertExists()
+        compose.activityRule.scenario.recreate() // rotating keeps the amount dialog and what was typed (SPEC 2)
+        waitFor("1 m more than you have")
         compose.onNodeWithTag("field-used").performTextClearance()
         compose.onNodeWithTag("field-used").performTextInput("1,2")
         compose.onNodeWithText("Leaves 1.8 m of 3 m").assertExists()
