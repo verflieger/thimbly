@@ -440,7 +440,7 @@ class ProjectFlowTest {
         compose.onNodeWithTag("dialogText").performTextInput("Hoodie")
         compose.onNodeWithTag("dialogSave").performClick()
         pageOpen()
-        compose.onNodeWithTag("edit-size").performScrollTo().performClick()
+        compose.onNodeWithTag("add-size").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("122")
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("122")
@@ -460,11 +460,29 @@ class ProjectFlowTest {
         compose.onNodeWithTag("dialogText").performTextInput("Skirt")
         compose.onNodeWithTag("dialogSave").performClick()
         pageOpen()
-        compose.onNodeWithTag("edit-notes").performScrollTo().performClick()
+        compose.onNodeWithTag("add-notes").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Hem 3 cm")
         compose.waitForIdle()
         Espresso.pressBack() // editing: back saves
         waitFor("Hem 3 cm")
+    }
+
+    /** SPEC 2: rotating keeps the open Size and Notes dialogs with what was typed. */
+    @Test
+    fun sizeAndNotesDialogsSurviveRotation() {
+        compose.onNodeWithTag("newProject").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Skirt")
+        compose.onNodeWithTag("dialogSave").performClick()
+        pageOpen()
+        for ((tag, text) in listOf("add-size" to "122", "add-notes" to "Hem 3 cm")) {
+            compose.onNodeWithTag(tag).performScrollTo().performClick()
+            compose.onNodeWithTag("dialogText").performTextInput(text)
+            compose.activityRule.scenario.recreate()
+            waitFor(text)
+            compose.onNodeWithTag("dialogText").assertTextContains(text) // still in the dialog, not saved to the page
+            compose.onNodeWithTag("dialogSave").performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithTag("dialogText").fetchSemanticsNodes().isEmpty() }
+        }
     }
 
     /** SPEC 2, long texts: notes open full screen; ✕ discards. */
@@ -474,7 +492,7 @@ class ProjectFlowTest {
         compose.onNodeWithTag("dialogText").performTextInput("Skirt")
         compose.onNodeWithTag("dialogSave").performClick()
         pageOpen()
-        compose.onNodeWithTag("edit-notes").performScrollTo().performClick()
+        compose.onNodeWithTag("add-notes").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Never saved")
         compose.onNodeWithTag("dialogCancel").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("dialogText").fetchSemanticsNodes().isEmpty() }
@@ -488,7 +506,7 @@ class ProjectFlowTest {
         compose.onNodeWithTag("dialogText").performTextInput("Skirt")
         compose.onNodeWithTag("dialogSave").performClick()
         pageOpen()
-        compose.onNodeWithTag("edit-notes").performScrollTo().performClick()
+        compose.onNodeWithTag("add-notes").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Hem")
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("Hem")
@@ -508,7 +526,7 @@ class ProjectFlowTest {
         compose.onNodeWithTag("dialogText").performTextInput("Dress")
         compose.onNodeWithTag("dialogSave").performClick()
         pageOpen()
-        compose.onNodeWithTag("edit-size").performScrollTo().performClick()
+        compose.onNodeWithTag("add-size").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("122")
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("122")
@@ -537,7 +555,7 @@ class ProjectFlowTest {
         compose.onNodeWithTag("dialogText").performTextInput("Skirt")
         compose.onNodeWithTag("dialogSave").performClick()
         pageOpen()
-        compose.onNodeWithTag("edit-size").performScrollTo().performClick()
+        compose.onNodeWithTag("add-size").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("122")
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("122")
@@ -571,7 +589,7 @@ class ProjectFlowTest {
         pageOpen()
         compose.onNodeWithText("Sewn for").assertDoesNotExist() // empty person section folded into the Add details row
         compose.onNodeWithText("Add details").performScrollTo().assertExists()
-        compose.onNodeWithTag("edit-notes").performScrollTo().performClick()
+        compose.onNodeWithTag("add-notes").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Pocket left")
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("Pocket left")
