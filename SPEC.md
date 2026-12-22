@@ -408,8 +408,8 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
 - The list shows the total on top, then the purchases by year, newest first, each year with its sum. Category chips
   above the list filter the list and all sums (a tap picks one category, a second tap shows all again).
 - One currency for all purchases, chosen in Settings (§9); the default is the currency of the phone's region, stored
-  with the first purchase so a later region change doesn't relabel the amounts. Changing it changes only how amounts
-  are shown, not the amounts. Prices are stored in hundredths, shown in the locale's format with up to two decimals
+  when a purchase is first saved or edited, so a later region change doesn't relabel the amounts. Changing it
+  changes only how amounts are shown, not the amounts. Prices are stored in hundredths, shown in the locale's format with up to two decimals
   (also for currencies without cents).
 - A fabric's price is an expense too (§4.4, 2026-12-02), so totals stay in this one table: one record seen from the
   money side. Its page shows a read-only row "Fabric" with the fabric's thumbnail and label; a tap opens the fabric.
