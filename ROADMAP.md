@@ -13,7 +13,26 @@ guiding rule).
 
 ## Next, in order
 
-Nothing picked right now; choose from the ideas below.
+Decided on 2026-12-22, all before 1.0. Testers get them in one update together with the notions, so their data is
+migrated once. Every step starts with its SPEC text.
+
+1. **Amounts that match the shelf.** An amount in a Planned project reads "1 m planned" and still counts as left; it
+   is used once the project is In progress or its timer starts. A tap on the amount asks "How much is left now?", also
+   after buying more; the second price is a normal expense. A deleted project's fabric stays used, and the delete
+   question says so. Changes SPEC 3.2, 4.4, 4.5 and 6. M.
+2. **Older measurements.** On a person's page the older sets can be opened, dated and corrected. A finished project
+   keeps showing the set from its time, so a correction shows there too. Changes SPEC 4.2. M.
+3. **Fabric type in two:** how it is made (jersey, woven, sweat …) and, optional, one main material; the exact mix
+   stays in Composition. Fabrics filed as Viscose, Silk or Wool keep that as their material; how they are made stays
+   open. Changes SPEC 4.4. M.
+4. **Two colours per fabric,** and the patterns Melange and Other are no longer offered; fabrics that have them keep
+   them (SPEC 7). The weight in g/m² stays. Changes SPEC 4.4. S.
+5. **Where is interfacing?** One line in the notions' kind menu points to Fabrics; the two lists stay. Changes SPEC
+   4.5. S.
+6. **The release,** after a real v0.12.0 database and backup went through the update. S.
+
+Steps 1 and 2 need no schema or backup change. Steps 3 and 4 add their fields to schema 10 and backup format 12, which
+are not released yet.
 
 ## Ideas, unordered
 
@@ -70,16 +89,6 @@ Size where noted: S = a small change, M = a feature of its own, L = several feat
 
 ### Fabric, notions and costs
 
-- **Planned, then used** (2026-12-22). Problem: fabric that is only planned looks used up (see KNOWN_BUGS.md). In a
-  Planned project an amount reads "1.5 m planned", on the fabric "3 m here · 1.5 m planned"; from In progress on it
-  counts as used. S/M. Changes SPEC 4.4 (2026-12-05: every status counts). Open: is In progress really the moment of
-  cutting?
-- **"I counted 10"** (2026-12-22). Problem: after counting or buying more you have to work out the total yourself (see
-  KNOWN_BUGS.md, "Amount"). A tap on the amount offers "What is left now" and "Bought more"; Thimbly works out the
-  total. S. Open: does "Bought more" also ask for a price?
-- Buying history (2026-12-22). Problem: a refill overwrites the first purchase (see KNOWN_BUGS.md). A fabric or notion
-  can have several expenses, and their sum gives the price per metre. M. Changes SPEC 4.4 (one expense per fabric).
-  Open: list them on the page, or only the sum?
 - Real pieces (2026-12-22). Problem: "0.8 m left" may be one piece or three, or only half the width. A fabric can hold
   pieces with length and width; for most people a "Leftover" chip after cutting may be enough. M/L. Open: does it
   crowd the simple case?
@@ -115,18 +124,15 @@ Size where noted: S = a small change, M = a feature of its own, L = several feat
   do shops put into the shared text?
 - "Add to stash" on an expense: pre-fills a "New fabric" from it and links them (left out of stash step 2 on
   2026-12-02: fabric is entered fabric-first, and a price on the fabric creates its expense).
-- Costs per project (wanted 2026-12-12, also as a basis for a price when sewing for others). The price per metre
-  would come from all purchases of a fabric ("Buying history" above).
-- Shopping list (could become planned purchases). It could fill itself: what a planned project needs and the stash lacks
-  is added by itself (needs "What a pattern needs" and "Planned, then used"). Ticking an item off asks for amount and
-  price and creates the stash record and its expense in one step. M. Open: can something be added without a project?
+- Costs per project (wanted 2026-12-12, also as a basis for a price when sewing for others). Open: where a fabric's
+  share comes from; its price per metre isn't known (see "Decided against").
+- Shopping list (could become planned purchases). It could fill itself: what a planned project needs and the stash
+  lacks is added by itself (needs "What a pattern needs"). Ticking an item off asks for amount and price and creates
+  the stash record and its expense in one step. M. Open: can something be added without a project?
 
 ### Measurements and sizes
 
-- **Measurements to look back on** (2026-12-22). Problem: older sets are hidden and their typos stay (see
-  KNOWN_BUGS.md). The form gets a date; below the values, older sets can be opened, corrected or deleted, and small
-  marks show the change ("+5 cm since May"). S/M. Changes SPEC 4.2 (older ones stay hidden). Open: may a correction
-  change what a finished project shows?
+- Marks for changed measurements (2026-12-22): "+5 cm since May" beside a value on the person's page. S.
 - More measurements (2026-12-15): the seven are too few for serious projects. Suggested (2026-12-22): a longer
   built-in list in body order, top to bottom; a person's page shows only the filled ones. Wanted too: the same fields
   for every person without retyping, so fields used for one person are offered first for the next. M. Alternatives: an
@@ -183,35 +189,21 @@ Size where noted: S = a small change, M = a feature of its own, L = several feat
 - Tablet screenshots for the Play listing (the tablet layout itself is done, SPEC 1).
 - Community features or a shared pattern database: only as an opt-in online feature, if ever.
 
-### Bigger redesigns
-
-Larger changes to how things are stored or arranged (2026-12-22). Each would need its own design, most also a new
-schema and backup format.
-
-- Record what happens to a fabric instead of totals: bought 3 m, planned 1 m, cut 1.2 m, counted 0.7 m. "Planned, then
-  used", "I counted 10", "Buying history" and "Real pieces" would follow from it, and a deleted project would leave
-  its cut behind (see KNOWN_BUGS.md). Changes SPEC 4.4 (computed, never stored) and the decision against subtracting
-  (below), and needs rules for Undo. L.
-- Keep a copy of the measurements on a project once it is Done, instead of looking them up by date. They could then be
-  corrected or filled in there (see the two entries on older measurements in KNOWN_BUGS.md). Changes SPEC 3.2 and 4.2.
-  M.
-- Split the fabric type in two: how it is made (jersey, woven, sweat …) and what it is made of. Today a viscose jersey
-  has to be either Viscose or Jersey. Changes SPEC 4.4. M.
-- One stash with a filter on top instead of two lists; interfacing then has no wrong place (see KNOWN_BUGS.md).
-  Changes SPEC 2 and 4.5. M.
-- Two colours per fabric: navy with white dots is either Blue or Multicolour today. Changes SPEC 4.4 (one colour).
-  S/M.
-- Fewer choices: no longer offer the patterns Melange and Other, which filter little (the stored names must stay, SPEC
-  7). The weight in g/m² stays as it is (2026-12-22). Changes SPEC 4.4. S.
-
 ## Decided against
 
 - Keeping camera originals or "Fine photos" by default; 2048 px is enough for garment photos (2026-11-28).
 - "Which setting worked for this fabric?" (2026-12-02): with several fabrics and settings per project it can't be
   derived cleanly, a clean link costs a choice per setting, and setting names already say the fabric ("Jersey hem").
 - Subtracting the used fabric amount when a project is finished (2026-12-01; computed instead).
+- A dated diary of what happens to a fabric (2026-12-22): the right amount left is enough, and nobody has to keep it
+  up.
+- A list of purchases per fabric with a price per metre (2026-12-22): more to fill in for a number few need. A fabric
+  keeps its one expense; a later purchase is a normal expense.
+- A copy of the measurements on a finished project (2026-12-22): correcting the older set itself is enough, and each
+  value stays in one place.
+- One stash instead of the lists Fabrics and Notions (2026-12-22): people usually know which of the two they look for.
 
 ## Distribution
 
-- Google Play: closed test with 0.10.x (fixes only), then the first public release as 1.0.0. GitHub Releases
-  (APKs signed with the same key) and F-Droid (reproducible, same signature) stay alongside.
+- Google Play: closed test, with the steps under "Next, in order" as one update, then the first public release as
+  1.0.0. GitHub Releases (APKs signed with the same key) and F-Droid (reproducible, same signature) stay alongside.
