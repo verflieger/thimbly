@@ -356,10 +356,10 @@ private fun tileLine(f: FabricWithUse): String = listOfNotNull(
 @Composable
 fun AmountField(
     value: String, onChange: (String) -> Unit, label: String, kind: NotionKind?, tag: String, autoFocus: Boolean = false,
-    modifier: Modifier = Modifier.fillMaxWidth(), onDone: (() -> Unit)? = null,
+    modifier: Modifier = Modifier.fillMaxWidth(), showLabel: Boolean = true, onDone: (() -> Unit)? = null,
 ) {
     LabeledTextField(
-        value, onChange, label, modifier, onDone = onDone, fieldModifier = Modifier.testTag(tag), suffix = stringResource(if (kind?.inPieces == true) R.string.unit_pcs else R.string.unit_m), autoFocus = autoFocus,
+        value, onChange, label, modifier, showLabel = showLabel, onDone = onDone, fieldModifier = Modifier.testTag(tag), suffix = stringResource(if (kind?.inPieces == true) R.string.unit_pcs else R.string.unit_m), autoFocus = autoFocus,
         isError = value.isNotBlank() && Lengths.parseAmount(value, kind) == null,
         keyboardOptions = KeyboardOptions(keyboardType = if (kind?.inPieces == true) KeyboardType.Number else KeyboardType.Decimal),
     )
@@ -495,7 +495,7 @@ fun NewFabricDialog(
             onDismiss = { editingBought = false },
         )
     }
-    if (editingWeight) WeightDialog(weight, onSave = { weight = it; editingWeight = false }, onDismiss = { editingWeight = false })
+    if (editingWeight) WholeDialog(R.string.fabric_weight, R.string.unit_gsm, "field-weight", weight, onSave = { weight = it; editingWeight = false }, onDismiss = { editingWeight = false })
 }
 
 /**
@@ -625,6 +625,8 @@ class FabricViewModel(container: AppContainer, private val id: String) : RecordV
 
     fun edit(change: (FabricEntity) -> FabricEntity) = write { repo.edit(id, change) }
 
+    fun setLeft(leftCm: Int?) = write { repo.setLeft(id, leftCm) }
+
     /** The fabric's expense: price, where bought and date (SPEC 4.4). */
     @OptIn(ExperimentalCoroutinesApi::class)
     val purchase: StateFlow<PurchaseEntity?> = record.flatMapLatest { it?.fabric?.purchaseId?.let(container.purchases::observe) ?: flowOf(null) }
@@ -679,8 +681,11 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
         PhotoStrip(viewModel.photos, onOpenPhoto)
         val adds = mutableListOf<@Composable () -> Unit>()
         // Without an amount there is nothing to show large: "+ Amount" leads the Add details row (SPEC 4.4).
-        if (f.amountCm != null || f.widthCm != null) AmountBlock(item) { editing = "amount" }
-        if (f.amountCm == null) adds += { AddChip(stringResource(R.string.fabric_amount), "add-amount") { editing = "amount" } }
+        if (f.amountCm != null) AmountBlock(item) { editing = "amount" }
+        else adds += { AddChip(stringResource(R.string.fabric_amount), "add-amount") { editing = "amount" } }
+        if (f.widthCm != null) {
+            EditableValue(stringResource(R.string.fabric_width), "width", "${f.widthCm} ${stringResource(R.string.unit_cm)}") { editing = "width" }
+        } else if (f.notionKind == null) adds += { AddChip(stringResource(R.string.fabric_width), "add-width") { editing = "width" } }
         // Price, where bought and date live on the fabric's expense (SPEC 4.4).
         val bought = purchase
         if (bought != null) {
@@ -707,7 +712,8 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
         FabricTexts.drop(1).forEach { FabricTextDetail(it, f, viewModel, adds) }
         AddDetails(adds)
         when (editing) {
-            "amount" -> AmountDialog(f, locale, onSave = { a, w -> viewModel.edit { it.copy(amountCm = a, widthCm = w) }; editing = null }, onDismiss = { editing = null })
+            "amount" -> LeftDialog(item, locale, onSave = { viewModel.setLeft(it); editing = null }, onDismiss = { editing = null })
+            "width" -> WholeDialog(R.string.fabric_width, R.string.unit_cm, "field-width", f.widthCm, onSave = { w -> viewModel.edit { it.copy(widthCm = w) }; editing = null }, onDismiss = { editing = null })
             "kind" -> if (kind != null) KindDialog(
                 // With an amount here or in a project only kinds of the same unit, so the numbers keep their meaning (SPEC 4.5).
                 kind, sameUnitOnly = f.amountCm != null || hasUsed,
@@ -735,7 +741,7 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
                     onDismiss = { editing = null },
                 )
             }
-            "weight" -> WeightDialog(f.weightGsm, onSave = { g -> viewModel.edit { it.copy(weightGsm = g) }; editing = null }, onDismiss = { editing = null })
+            "weight" -> WholeDialog(R.string.fabric_weight, R.string.unit_gsm, "field-weight", f.weightGsm, onSave = { g -> viewModel.edit { it.copy(weightGsm = g) }; editing = null }, onDismiss = { editing = null })
             null -> Unit
         }
     }
@@ -768,36 +774,30 @@ private fun TypeMenu(open: Boolean, selected: FabricType?, viewModel: FabricView
 private fun FabricTextDetail(t: FabricText, f: FabricEntity, viewModel: FabricViewModel, adds: MutableList<@Composable () -> Unit>) =
     EditableText(stringResource(t.label), t.value(f), t.key, adds, t.singleLine) { s -> viewModel.edit { t.set(it, s) } }
 
-/** "1.8 m left" large, "of 3 m · 150 cm wide" beside it; only the width while no amount is known (SPEC 4.4). A tap edits both. */
+/** "1.8 m left" large, "1 m planned" below it while projects plan some (SPEC 4.4). A tap asks what is left now. */
 @Composable
 private fun AmountBlock(item: FabricWithUse, onEdit: () -> Unit) {
-    val f = item.fabric
-    val wide = f.widthCm?.let { stringResource(R.string.fabric_wide, "$it ${stringResource(R.string.unit_cm)}") }
+    val kind = item.fabric.notionKind
     Column(Modifier.fillMaxWidth().clickable(onClick = onEdit).testTag("amount")) {
-        val remaining = item.remainingCm
-        if (remaining != null) {
-            Text(stringResource(R.string.fabric_left, formatAmount(maxOf(remaining, 0), f.notionKind)), style = MaterialTheme.typography.headlineSmall)
-            Text(
-                listOfNotNull(stringResource(R.string.fabric_of, formatAmount(f.amountCm!!, f.notionKind)), wide).joinToString(" · "),
-                style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-        } else {
-            wide?.let { Text(it, style = MaterialTheme.typography.bodyLarge) }
-        }
+        item.remainingCm?.let { Text(stringResource(R.string.fabric_left, formatAmount(maxOf(it, 0), kind)), style = MaterialTheme.typography.headlineSmall) }
+        if (item.plannedTotalCm > 0) Text(
+            stringResource(R.string.fabric_link_planned, formatAmount(item.plannedTotalCm, kind)),
+            style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
+/** "How much is left now?" (SPEC 4.4), after counting or buying more; empty = not known. */
 @Composable
-private fun AmountDialog(fabric: FabricEntity, locale: Locale, onSave: (amountCm: Int?, widthCm: Int?) -> Unit, onDismiss: () -> Unit) {
-    var amount by rememberSaveable { mutableStateOf(fabric.amountCm?.let { amountInput(it, fabric.notionKind, locale) }.orEmpty()) }
-    var width by rememberSaveable { mutableStateOf(fabric.widthCm?.toString().orEmpty()) }
-    val kind = fabric.notionKind
-    val canSave = validOrBlank(amount) { Lengths.parseAmount(it, kind) } && validOrBlank(width, Lengths::parseWhole)
-    val save = { onSave(Lengths.parseAmount(amount, kind), Lengths.parseWhole(width)) }
-    val done = { if (canSave) save() }
-    FormDialog(stringResource(if (kind != null) R.string.fabric_amount else R.string.fabric_amount_width), canSave = canSave, onSave = save, onDismiss = onDismiss, backSaves = true) {
-        AmountField(amount, { amount = it }, stringResource(R.string.fabric_amount), kind, "field-amount", autoFocus = true, onDone = done.takeIf { kind != null })
-        if (kind == null) WholeField(width, { width = it }, stringResource(R.string.fabric_width), stringResource(R.string.unit_cm), "field-width", onDone = done)
+private fun LeftDialog(item: FabricWithUse, locale: Locale, onSave: (leftCm: Int?) -> Unit, onDismiss: () -> Unit) {
+    val kind = item.fabric.notionKind
+    val initial = item.remainingCm?.let { amountInput(maxOf(it, 0), kind, locale) }.orEmpty()
+    var left by rememberSaveable { mutableStateOf(initial) }
+    val canSave = validOrBlank(left) { Lengths.parseAmount(it, kind) }
+    val save = { onSave(Lengths.parseAmount(left, kind)) }
+    val question = stringResource(R.string.fabric_left_question)
+    FormDialog(question, canSave = canSave, onSave = save, onDismiss = onDismiss, backSaves = true, changed = left != initial) {
+        AmountField(left, { left = it }, question, kind, "field-amount", autoFocus = true, showLabel = false, onDone = { if (canSave) save() })
     }
 }
 
@@ -831,12 +831,13 @@ private fun BoughtDialog(
     }
 }
 
+/** One whole number of a fabric: its width or weight (SPEC 4.4). */
 @Composable
-private fun WeightDialog(weight: Int?, onSave: (Int?) -> Unit, onDismiss: () -> Unit) {
-    var text by rememberSaveable { mutableStateOf(weight?.toString().orEmpty()) }
+private fun WholeDialog(@StringRes label: Int, @StringRes unit: Int, tag: String, value: Int?, onSave: (Int?) -> Unit, onDismiss: () -> Unit) {
+    var text by rememberSaveable { mutableStateOf(value?.toString().orEmpty()) }
     val canSave = validOrBlank(text, Lengths::parseWhole)
     val save = { onSave(Lengths.parseWhole(text)) }
-    FormDialog(stringResource(R.string.fabric_weight), canSave = canSave, onSave = save, onDismiss = onDismiss, backSaves = true) {
-        WholeField(text, { text = it }, stringResource(R.string.fabric_weight), stringResource(R.string.unit_gsm), "field-weight", autoFocus = true, onDone = { if (canSave) save() })
+    FormDialog(stringResource(label), canSave = canSave, onSave = save, onDismiss = onDismiss, backSaves = true) {
+        WholeField(text, { text = it }, stringResource(label), stringResource(unit), tag, autoFocus = true, onDone = { if (canSave) save() })
     }
 }

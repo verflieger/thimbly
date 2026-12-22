@@ -248,7 +248,7 @@ object ProjectPdf {
 
     /** "4 pcs used", "1.5 m used"; null without an amount. */
     internal fun usedText(res: Resources, link: LinkedFabric): String? =
-        link.usedCm?.let { res.getString(R.string.fabric_link_used, formatAmount(res, it, link.notionKind)) }
+        link.usedCm?.let { res.getString(if (link.planned) R.string.fabric_link_planned else R.string.fabric_link_used, formatAmount(res, it, link.notionKind)) }
 
     /**
      * Places blocks of the given heights on pages between [top] and [bottom]: index and y of each, page by page. A

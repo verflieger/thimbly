@@ -132,8 +132,8 @@ data class ProjectPatternEntity(
 )
 
 /**
- * A fabric in the stash (SPEC 4.4, schema 7). Lengths in whole cm, shown in metres; the remaining amount is computed
- * from all its projects' links, never stored. [purchaseId] is the fabric's expense: its price and where bought (SPEC 4.4).
+ * A fabric in the stash (SPEC 4.4, schema 7). Lengths in whole cm, shown in metres; [amountCm] is what there was before its
+ * projects took theirs, what is left is computed from their links, never stored. [purchaseId] is the fabric's expense: its price and where bought (SPEC 4.4).
  * With a [notionKind] it is a notion (SPEC 4.5) and [amountCm] holds whole pieces if that kind is counted by the piece.
  */
 @Entity(
@@ -164,7 +164,7 @@ data class FabricEntity(
     val deletedAt: Long? = null,
 )
 
-/** A fabric or notion used by a project (SPEC 3.2, schema 7); [usedCm] null = not known, in pieces like its amount. */
+/** A fabric or notion used by a project (SPEC 3.2, schema 7); [usedCm] null = not known, in pieces like its amount, and only planned while the project is Planned. */
 @Entity(
     tableName = "project_fabric",
     foreignKeys = [

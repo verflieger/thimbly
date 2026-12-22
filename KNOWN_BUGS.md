@@ -13,17 +13,6 @@ changing it starts with the SPEC text.
   is only rejected while the tables are replaced: the copy with the data from before the first restore is already
   replaced. `BackupRepository.kt`, `importData`. Fix: keep the old safety export until the tables are replaced, and
   bring it back if that fails. M, found by reading.
-- **A second purchase overwrites the first.** 2 m for €24 in March, 1 m more for €12 in June: a fabric has one price
-  and date, so the year's expenses lose €24 unless the second one is logged by hand. `FabricRepository.kt`,
-  `setBought`. Fix: offer "Bought more", which adds a second expense. M, reproduced. **Decision** (SPEC 4.4). See
-  "Decided against" in ROADMAP.md.
-- **Planned fabric counts as used.** Plan a dress with all 2 m of a jersey: the uncut fabric moves to "Used up" and
-  the project says "2 m used". More frequent since a pick asks for the amount, also on a Planned project. `Daos.kt`,
-  `UsedTotalCm`. Fix: count amounts of Planned projects separately, as "planned". M, reproduced. **Decision** (SPEC
-  4.4). See "Next, in order" in ROADMAP.md.
-- **Deleting a finished project gives its fabric back.** 3 m bought, 1.2 m sewn into a Done project: delete the
-  project and the stash says 3 m left. `Daos.kt`, `UsedTotalCm`. Fix: say so in the delete question; keeping the
-  amount used would be M. S, reproduced. **Decision** (SPEC 4.4). See "Next, in order" in ROADMAP.md.
 - **"Measured on" covers values not measured then.** Change only the waist today, and last year's height also reads
   "Measured on" today. `PersonRepository.kt`, `saveMeasurements`. Fix: a date for each value. M, reproduced.
   **Decision** (SPEC 4.2). See "A date for each value" in ROADMAP.md.
@@ -51,9 +40,6 @@ changing it starts with the SPEC text.
 - **The store text promises more than the app shows.** "With their measurements over time", but older sets can't be
   opened. `full_description.txt` (English and German), `README.md`. Fix: "with their measurements". S, found by
   reading. See "Next, in order" in ROADMAP.md.
-- **"Amount" doesn't say that it means bought in total.** 12 buttons, 4 used, 10 counted in the box: typing 10 shows
-  "6 pcs left". `Fabrics.kt`, `AmountDialog`; string `fabric_amount`. Fix: a hint below the field ("In total,
-  including what projects used"). S, found by reading. **Decision** (SPEC 4.4). See "Next, in order" in ROADMAP.md.
 - **The project's stash picker hides useful facts.** Used-up fabrics are mixed in with the others, and one without a
   photo shows the same icon instead of its colour. `ProjectSections.kt`, `FabricSection`. Fix: list used-up ones last
   and show the colour as in the grid. S, found by reading.

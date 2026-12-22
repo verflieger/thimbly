@@ -14,6 +14,7 @@ import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.Ids
 import at.mtr.sewfar.domain.NotionKind
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.first
 
 /**
  * What "New fabric" asks (SPEC 4.4); colour and print hold enum names, "" = none. A [priceCents] creates the fabric's
@@ -67,6 +68,12 @@ class FabricRepository(
         val current = dao.get(id) ?: return@withTransaction
         val next = change(current)
         if (next != current) dao.update(next.copy(updatedAt = time.nowMillis()))
+    }
+
+    /** "How much is left now?" (SPEC 4.4): stores [leftCm] plus what is used, so exactly it shows as left; null = not known. */
+    suspend fun setLeft(id: String, leftCm: Int?) = db.withTransaction {
+        val used = dao.observeOne(id).first()?.usedTotalCm ?: return@withTransaction
+        edit(id) { it.copy(amountCm = leftCm?.plus(used)) }
     }
 
     /** The fabric whose price is expense [purchaseId], if any (SPEC 4.3). */

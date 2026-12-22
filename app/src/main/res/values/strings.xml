@@ -21,6 +21,7 @@
     <string name="project_name">Name</string>
     <string name="project_photos">Photos</string>
     <string name="project_deleted">Project deleted</string>
+    <string name="project_delete_used">Fabric and notions it used stay used.</string>
     <string name="action_cancel">Cancel</string>
     <string name="action_skip">Skip</string>
     <string name="action_undo">Undo</string>
@@ -307,9 +308,8 @@
     <string name="unit_m">m</string>
     <string name="unit_gsm">g/m²</string>
     <string name="fabric_left">%1$s left</string>
-    <string name="fabric_of">of %1$s</string>
     <string name="fabric_wide">%1$s wide</string>
-    <string name="fabric_amount_width">Amount and width</string>
+    <string name="fabric_left_question">How much is left now?</string>
     <string name="fabric_composition">Composition</string>
     <string name="fabric_weight">Weight</string>
     <string name="fabric_colour">Colour</string>
@@ -324,10 +324,12 @@
     <string name="project_add_fabric">Fabric</string>
     <string name="fabric_name_optional">Name (optional)</string>
     <string name="fabric_link_used">%1$s used</string>
+    <string name="fabric_link_planned">%1$s planned</string>
     <string name="fabric_link_add_used">Add amount</string>
-    <string name="fabric_link_leaves">Leaves %1$s of %2$s</string>
-    <string name="fabric_link_over">%1$s more than you have</string>
+    <string name="fabric_link_leaves">Leaves %1$s</string>
+    <string name="fabric_link_over">%1$s too little</string>
     <string name="fabric_link_used_field">Used</string>
+    <string name="fabric_link_planned_field">Planned</string>
     <string name="fabric_link_open">Open fabric</string>
     <string name="fabric_jersey">Jersey</string>
     <string name="fabric_sweat">Sweat</string>

@@ -30,7 +30,7 @@ class NotionGridTest {
     @get:Rule val compose = createComposeRule()
 
     private fun notion(id: String, kind: NotionKind, name: String = "", size: String = "", amount: Int? = null, used: Int = 0, colour: String = "") =
-        FabricItem(FabricWithUse(FabricEntity(id, name, notionKind = kind, size = size, amountCm = amount, colour = colour, createdAt = 1, updatedAt = 1), used), null)
+        FabricItem(FabricWithUse(FabricEntity(id, name, notionKind = kind, size = size, amountCm = amount, colour = colour, createdAt = 1, updatedAt = 1), used, plannedTotalCm = 0), null)
 
     private fun scrollTo(text: String) = compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
 

@@ -1,6 +1,7 @@
 package at.mtr.sewfar.data.db
 
 import androidx.room.withTransaction
+import androidx.sqlite.db.SupportSQLiteDatabase
 import at.mtr.sewfar.data.TimeSource
 
 /**
@@ -88,7 +89,8 @@ class SoftDeleter(
      * Removes rows deleted more than [UndoWindowMillis] ago for good, with every row that still refers to them
      * through the cascade (e.g. a link restored by its own Undo after its project was deleted), and logs each one in
      * `deletion_log`. References that don't cascade ([Detach]) are cleared. Photo files of removed rows become
-     * orphans, which `PhotoRepository.purgeFiles` removes. Returns the number of rows removed.
+     * orphans, which `PhotoRepository.purgeFiles` removes. What a deleted project used comes off its fabrics' amounts, so
+     * what is left of them stays the same without its links (SPEC 4.4, 6). Returns the number of rows removed.
      */
     suspend fun purge(): Int = db.withTransaction {
         val now = time.nowMillis()
@@ -112,6 +114,9 @@ class SoftDeleter(
                 }
             }
             doomed[table] = own + inherited
+        }
+        for ((fabric, used) in usedByDeletedProjects(sql, before = cutoff)) {
+            sql.execSQL("UPDATE fabric SET amountCm = amountCm - ?, updatedAt = ? WHERE id = ?", arrayOf<Any>(used, now, fabric))
         }
         for ((parent, refs) in Detach) for (ref in refs) for (chunk in doomed[parent].orEmpty().chunked(MaxArgs)) {
             sql.execSQL(
@@ -148,6 +153,13 @@ class SoftDeleter(
     companion object {
         /** Longer than any Undo snackbar, so a restored row (and its photo file) is still there. */
         const val UndoWindowMillis = 60_000L
+
+        /** What projects deleted [before] that time used, per fabric ID (SPEC 6): it goes with their links in a purge or a backup. */
+        internal fun usedByDeletedProjects(sql: SupportSQLiteDatabase, before: Long = Long.MAX_VALUE): Map<String, Long> = sql.query(
+            "SELECT pf.fabricId, SUM(pf.usedCm) FROM project_fabric pf JOIN project p ON p.id = pf.projectId " +
+                "WHERE pf.usedCm IS NOT NULL AND p.deletedAt < ? AND $CountsAsUsed GROUP BY pf.fabricId",
+            arrayOf<Any>(before),
+        ).use { c -> buildMap { while (c.moveToNext()) put(c.getString(0), c.getLong(1)) } }
 
         /** SQLite's limit on bound arguments is 999. */
         private const val MaxArgs = 500

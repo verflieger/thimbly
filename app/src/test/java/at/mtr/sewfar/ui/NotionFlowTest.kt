@@ -74,19 +74,21 @@ class NotionFlowTest {
 
         compose.onNodeWithText("Add amount").performScrollTo().performClick()
         compose.onNodeWithTag("field-used").performTextInput("14")
-        compose.onNodeWithText("2 pcs more than you have").assertExists()
+        compose.onNodeWithText("2 pcs too little").assertExists()
         compose.onNodeWithTag("field-used").performTextReplacement("4")
-        compose.onNodeWithText("Leaves 8 pcs of 12 pcs").assertExists()
+        compose.onNodeWithText("Leaves 8 pcs").assertExists()
         compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("4 pcs planned")
+        compose.onNodeWithTag("status-DONE").performScrollTo().performClick()
         waitFor("4 pcs used · 8 pcs left")
 
         compose.onNodeWithText("4 pcs used · 8 pcs left").performScrollTo().performClick()
         compose.onNodeWithText("Open notion").performClick()
         waitForTag("amount")
         compose.onNodeWithText("8 pcs left").assertExists()
-        compose.onNodeWithText("of 12 pcs").assertExists()
+        compose.onNodeWithTag("add-width").assertDoesNotExist() // only a fabric has one
         compose.onNodeWithText("11.5 mm").performScrollTo().assertExists()
-        compose.onNodeWithText("Planned · 4 pcs").performScrollTo().assertExists() // Used in
+        compose.onNodeWithText("Done · 4 pcs").performScrollTo().assertExists() // Used in
         compose.onNodeWithTag("add-weight").assertDoesNotExist() // only a fabric has one
         assertEquals(PurchaseCategory.NOTIONS, runBlocking { c.purchases.observeAll().first().single() }.category)
 
@@ -156,11 +158,11 @@ class NotionFlowTest {
         compose.onNodeWithText("Mara · Thread").performScrollTo().performClick()
         compose.onNodeWithText("Leave empty until a spool is used up").assertExists()
         compose.onNodeWithTag("field-used").performTextInput("1")
-        compose.onNodeWithText("Leaves 3 pcs of 4 pcs").assertExists()
+        compose.onNodeWithText("Leaves 3 pcs").assertExists()
         compose.onNodeWithText("Leave empty until a spool is used up").assertDoesNotExist()
         compose.onNodeWithTag("dialogSave").performClick()
         compose.onNodeWithText("Shell · Buttons").performScrollTo().performClick()
-        compose.onNodeWithText("Leaves 12 pcs of 12 pcs").assertExists()
+        compose.onNodeWithText("Leaves 12 pcs").assertExists()
         compose.onNodeWithText("Leave empty until a spool is used up").assertDoesNotExist()
     }
 
@@ -184,10 +186,10 @@ class NotionFlowTest {
         compose.onNodeWithText("Skip").assertExists()
         compose.onNodeWithTag("openFabric").assertDoesNotExist()
         compose.onNodeWithTag("field-used").performTextInput("4")
-        compose.onNodeWithText("Leaves 8 pcs of 12 pcs").assertExists()
+        compose.onNodeWithText("Leaves 8 pcs").assertExists()
         compose.onNodeWithTag("dialogSave").performClick()
-        waitFor("4 pcs used · 8 pcs left")
-        compose.onNodeWithText("4 pcs used · 8 pcs left").performScrollTo().performClick()
+        waitFor("4 pcs planned")
+        compose.onNodeWithText("4 pcs planned").performScrollTo().performClick()
         compose.onNodeWithText("Open notion").assertExists() // a tap on the row opens it with the link
     }
 

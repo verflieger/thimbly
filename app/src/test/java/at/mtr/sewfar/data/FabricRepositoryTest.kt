@@ -39,18 +39,18 @@ class FabricRepositoryTest {
     }
 
     @Test
-    fun remainingCountsProjectsOfEveryStatus() = runTest {
+    fun onlyProjectsInProgressAndDoneUseTheirAmount() = runTest {
         val jersey = t.fabrics.create(NewFabric("Jersey", amountCm = 400))
         assertEquals(400, fabric(jersey).remainingCm)
         linkUsing(jersey, 120, ProjectStatus.DONE)
         linkUsing(jersey, 60, ProjectStatus.IN_PROGRESS)
         linkUsing(jersey, 40, ProjectStatus.PLANNED)
         linkUsing(jersey, null, ProjectStatus.DONE) // no amount: counts 0
-        assertEquals(180, fabric(jersey).remainingCm)
+        assertEquals(220 to 40, fabric(jersey).let { it.remainingCm to it.plannedTotalCm })
         val deleted = linkUsing(jersey, 50, ProjectStatus.IN_PROGRESS)
-        assertEquals(130, fabric(jersey).remainingCm)
-        t.projects.delete(deleted) // a deleted project no longer counts
-        assertEquals(180, fabric(jersey).remainingCm)
+        assertEquals(170, fabric(jersey).remainingCm)
+        t.projects.delete(deleted) // what a deleted project used stays used
+        assertEquals(170, fabric(jersey).remainingCm)
         assertFalse(fabric(jersey).usedUp)
     }
 
@@ -187,7 +187,9 @@ class FabricRepositoryTest {
         assertEquals(listOf(NotionKind.BUTTONS, "11.5 mm"), fabric(buttons).fabric.let { listOf(it.notionKind, it.size) })
         assertEquals(PurchaseCategory.NOTIONS, t.purchases.observeAll().first().single().category)
         val project = linkUsing(buttons, 4, ProjectStatus.PLANNED)
-        assertEquals(8, fabric(buttons).remainingCm)
+        assertEquals(12 to 4, fabric(buttons).let { it.remainingCm to it.plannedTotalCm })
+        t.projects.setStatus(project, ProjectStatus.IN_PROGRESS)
+        assertEquals(8 to 0, fabric(buttons).let { it.remainingCm to it.plannedTotalCm })
         val link = t.projects.observeFabrics(project).first().single()
         assertEquals(listOf(NotionKind.BUTTONS, "11.5 mm"), listOf(link.notionKind, link.size))
     }

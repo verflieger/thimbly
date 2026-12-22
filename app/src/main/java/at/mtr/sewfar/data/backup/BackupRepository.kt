@@ -127,7 +127,8 @@ class BackupRepository(
         val tables = liveRows(
             db.withTransaction {
                 val sql = db.openHelper.readableDatabase
-                BackupTables.associateWith { table -> sql.query("SELECT * FROM $table").use { cursor -> JsonArray(cursor.rows()) } }
+                val rows = BackupTables.associateWith { table -> sql.query("SELECT * FROM $table").use { cursor -> JsonArray(cursor.rows()) } }
+                rows + ("fabric" to withoutDeletedUse(rows.getValue("fabric"), SoftDeleter.usedByDeletedProjects(sql)))
             },
         )
         val livePhotoIds = livePhotoIds(JsonObject(tables))
@@ -419,6 +420,16 @@ class BackupRepository(
         }?.toSet()
         settings.restore(flag("dynamicColor"), currency, flag("trackTime"), flag("finePhotos"), collapsed)
     }
+
+    /** Fabric rows less what deleted projects used (SPEC 8.1): their links are left out of a backup, as after the purge. */
+    private fun withoutDeletedUse(fabrics: JsonArray, used: Map<String, Long>) = JsonArray(
+        fabrics.map { row ->
+            val fabric = row.jsonObject
+            val gone = used[fabric.getValue("id").jsonPrimitive.content]
+            val amount = fabric.getValue("amountCm").jsonPrimitive.longOrNull
+            if (gone == null || amount == null) fabric else JsonObject(fabric + ("amountCm" to JsonPrimitive(amount - gone)))
+        },
+    )
 
     private fun livePhotoIds(tables: JsonObject): List<String> = tables["photo"]?.jsonArray.orEmpty().mapNotNull { row ->
         val obj = row.jsonObject

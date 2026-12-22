@@ -294,6 +294,8 @@ fun DetailScaffold(
     onEdit: (() -> Unit)? = null,
     /** More icons between ✎ and delete (the project's share, SPEC 3.6). */
     actions: @Composable () -> Unit = {},
+    /** A line in the delete question on what stays (SPEC 2). */
+    deleteNote: String? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     var confirmingDelete by rememberSaveable { mutableStateOf(false) }
@@ -301,6 +303,7 @@ fun DetailScaffold(
         AlertDialog(
             onDismissRequest = { confirmingDelete = false },
             title = { Text(stringResource(R.string.delete_confirm, title)) },
+            text = deleteNote?.let { { Text(it) } },
             confirmButton = {
                 TextButton(onClick = { confirmingDelete = false; onDelete() }, modifier = Modifier.testTag("confirmDelete")) {
                     Text(stringResource(R.string.action_delete))

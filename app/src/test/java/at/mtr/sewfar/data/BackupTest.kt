@@ -359,6 +359,46 @@ class BackupTest {
         assertEquals(listOf("Fixture buttons", NotionKind.BUTTONS, "11.5 mm", 12, 8), with(buttons) { listOf(fabric.name, fabric.notionKind, fabric.size, fabric.amountCm, remainingCm) })
     }
 
+    /** SPEC 4.4: an amount in a Planned project of an older backup restores as planned, no longer as used. */
+    @Test
+    fun anOlderBackupsPlannedAmountIsPlanned() = runTest {
+        val json = ZipInputStream(javaClass.classLoader!!.getResourceAsStream("backup/format8.zip")!!).use { z ->
+            generateSequence { z.nextEntry }.first { it.name == "backup.json" }
+            z.readBytes().decodeToString()
+        }
+        val planned = json.replace("\"status\":\"DONE\"", "\"status\":\"PLANNED\"")
+        assertTrue(planned != json)
+        backup.import(backup.prepareImport(zipOf("backup.json" to planned.toByteArray()).inputStream()))
+        assertEquals(300 to 120, t.fabrics.observeAll().first().single().let { it.remainingCm to it.plannedTotalCm })
+    }
+
+    /** SPEC 8.1: a backup made while a deletion can be undone leaves the project out, but not what it used. */
+    @Test
+    fun aBackupInTheUndoWindowKeepsADeletedProjectsFabricUsed() = runTest {
+        val ids = listOf(300, 100, null).map { t.fabrics.create(NewFabric("Fabric", amountCm = it)) }
+        suspend fun project(status: ProjectStatus): String = t.projects.create("P").also { p ->
+            ids.forEach { t.projects.addFabric(p, it) }
+            t.projects.observeFabrics(p).first().forEach { t.projects.setFabricUsed(it.linkId, 120) }
+            t.projects.setStatus(p, status)
+        }
+        project(ProjectStatus.PLANNED)
+        t.projects.delete(project(ProjectStatus.PLANNED))
+        val token = t.projects.delete(project(ProjectStatus.DONE))!!
+        suspend fun state() = ids.map { id -> t.fabrics.observe(id).first()!!.let { it.remainingCm to it.plannedTotalCm } }
+        val before = listOf(180 to 120, -20 to 120, null to 120)
+        assertEquals(before, state())
+        val zip = exportBytes()
+        assertEquals("the export changes nothing", before, state())
+        t.deleter.undo(token)
+        assertEquals(before, state())
+        backup.import(backup.prepareImport(zip.inputStream()))
+        assertEquals(before, state())
+        assertEquals(1, t.count("project", live = false))
+        t.time.advance(120_000)
+        t.deleter.purge() // the restored backup has nothing left to take off
+        assertEquals(before, state())
+    }
+
     /** SPEC 8.1: every older format still restores, and its fabrics stay fabrics. */
     @Test
     fun fabricsOfOlderFormatsStayFabrics() = runTest {

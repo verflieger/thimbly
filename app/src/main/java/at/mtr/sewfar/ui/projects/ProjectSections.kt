@@ -156,8 +156,8 @@ private sealed interface FabricDialog : java.io.Serializable {
 }
 
 /**
- * The linked stash fabrics, one row each (SPEC 3.2): name · type, below it "1.2 m used · 1.8 m left" ("Add amount"
- * while empty); a tap edits the amount, × unlinks, the chip below links another. Without fabrics only a chip in [adds].
+ * The linked stash fabrics, one row each (SPEC 3.2): name · type, below it "1.2 m used · 1.8 m left", or "1 m planned"
+ * in a Planned project ("Add amount" while empty); a tap edits the amount, × unlinks, the chip below links another. Without fabrics only a chip in [adds].
  * [stash] says which half of the stash it shows: the fabrics or the notions (SPEC 4.5).
  */
 @Composable
@@ -177,7 +177,9 @@ internal fun FabricSection(
                 LinkRow(
                     linkedFabricTitle(LocalResources.current, link),
                     link.usedCm?.let { used ->
-                        listOfNotNull(
+                        // Without "left": beside "planned" it would be unclear whether that is already taken off (SPEC 3.2).
+                        if (link.planned) stringResource(R.string.fabric_link_planned, formatAmount(used, link.notionKind))
+                        else listOfNotNull(
                             stringResource(R.string.fabric_link_used, formatAmount(used, link.notionKind)),
                             link.remainingCm?.let { stringResource(R.string.fabric_left, formatAmount(maxOf(it, 0), link.notionKind)) },
                         ).joinToString(" · ")
@@ -241,7 +243,7 @@ internal fun FabricSection(
     }
 }
 
-/** Amount used of one linked fabric (SPEC 3.2); back saves, "Open fabric" saves and opens it. [justPicked]: Skip, and no "Open fabric". */
+/** Amount used or planned of one linked fabric (SPEC 3.2); back saves, "Open fabric" saves and opens it. [justPicked]: Skip, and no "Open fabric". */
 @Composable
 private fun FabricUsedDialog(
     link: LinkedFabric, justPicked: Boolean, onSave: (usedCm: Int?) -> Unit, onOpenFabric: (usedCm: Int?) -> Unit, onDismiss: () -> Unit,
@@ -254,16 +256,15 @@ private fun FabricUsedDialog(
         fabricLabel(LocalResources.current, link), canSave = valid, onSave = { onSave(typed) }, onDismiss = onDismiss, backSaves = true,
         dismissLabel = stringResource(if (justPicked) R.string.action_skip else R.string.action_cancel),
     ) {
-        AmountField(used, { used = it }, stringResource(R.string.fabric_link_used_field), link.notionKind, "field-used", autoFocus = true, onDone = { if (valid) onSave(typed) })
+        AmountField(used, { used = it }, stringResource(if (link.planned) R.string.fabric_link_planned_field else R.string.fabric_link_used_field), link.notionKind, "field-used", autoFocus = true, onDone = { if (valid) onSave(typed) })
         // Follows the typing; an invalid entry counts as this link's saved amount (SPEC 3.2).
-        val amount = link.amountCm
         val left = link.remainingWith(if (valid) typed else link.usedCm)
         // Thread is counted in spools but used by the metre, so an empty amount is the normal case (SPEC 4.5).
         if (link.notionKind == NotionKind.THREAD && used.isBlank()) {
             Text(stringResource(R.string.notion_thread_used_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        } else if (amount != null && left != null) {
+        } else if (left != null) {
             Text(
-                if (left >= 0) stringResource(R.string.fabric_link_leaves, formatAmount(left, link.notionKind), formatAmount(amount, link.notionKind))
+                if (left >= 0) stringResource(R.string.fabric_link_leaves, formatAmount(left, link.notionKind))
                 else stringResource(R.string.fabric_link_over, formatAmount(-left, link.notionKind)),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (left >= 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,

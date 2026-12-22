@@ -16,6 +16,7 @@ import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -79,22 +80,28 @@ class FabricFlowTest {
         compose.onNodeWithTag("field-used").assertDoesNotExist() // one just created doesn't ask for the amount
 
         compose.onNodeWithText("Add amount").performScrollTo().performClick()
-        compose.onNodeWithText("Leaves 3 m of 3 m").assertExists() // the hint follows the typing
+        compose.onNodeWithText("Leaves 3 m").assertExists() // the hint follows the typing
         compose.onNodeWithTag("field-used").performTextInput("4")
-        compose.onNodeWithText("1 m more than you have").assertExists()
+        compose.onNodeWithText("1 m too little").assertExists()
         compose.activityRule.scenario.recreate() // rotating keeps the amount dialog and what was typed (SPEC 2)
-        waitFor("1 m more than you have")
+        waitFor("1 m too little")
         compose.onNodeWithTag("field-used").performTextClearance()
         compose.onNodeWithTag("field-used").performTextInput("1,2")
-        compose.onNodeWithText("Leaves 1.8 m of 3 m").assertExists()
+        compose.onNodeWithText("Leaves 1.8 m").assertExists()
+        compose.onNodeWithContentDescription("Planned").assertExists() // the field's label
         compose.onNodeWithTag("dialogSave").performClick()
-        waitFor("1.2 m used · 1.8 m left") // every status counts
+        waitFor("1.2 m planned")
+        compose.onNodeWithText("m left", substring = true).assertDoesNotExist()
 
         compose.onNodeWithTag("status-DONE").performScrollTo().performClick()
+        waitFor("1.2 m used · 1.8 m left")
         compose.onNodeWithText("1.2 m used · 1.8 m left").performScrollTo().performClick()
+        compose.onNodeWithContentDescription("Used").assertExists()
         compose.onNodeWithTag("openFabric").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("amount")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("of 3 m · 140 cm wide").assertExists()
+        compose.onNodeWithText("1.8 m left").assertExists()
+        compose.onNodeWithText("of 3 m", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("140 cm").assertExists() // the width is a detail of its own
         compose.onNodeWithText("Done · 1.2 m").performScrollTo().assertExists() // Used in, with the amount
         val purchase = runBlocking { c.purchases.observeAll().first().single() }
         assertEquals(listOf("Linen", 1250L, "Market"), listOf(purchase.name, purchase.priceCents, purchase.shop))
@@ -128,7 +135,7 @@ class FabricFlowTest {
         compose.onNodeWithTag("openFabric").assertDoesNotExist()
         compose.onNodeWithTag("field-used").performTextInput("1,2")
         compose.activityRule.scenario.recreate()
-        waitFor("Leaves 1.8 m of 3 m")
+        waitFor("Leaves 1.8 m")
         compose.onNodeWithTag("field-used").assertTextContains("1,2")
         compose.onNodeWithText("Skip").performClick()
         compose.onNodeWithTag("field-used").assertDoesNotExist()
@@ -170,6 +177,79 @@ class FabricFlowTest {
         compose.onNodeWithText("Skip").performClick()
         waitFor("0.5 m used")
         assertEquals(listOf(null, 50), usedOf(project))
+    }
+
+    /** SPEC 4.4: a tap on the amount asks one question, what is left now; width and plans show on their own. */
+    @Test
+    fun aTapOnTheAmountAsksWhatIsLeft() {
+        val id = runBlocking {
+            val id = c.fabrics.create(NewFabric("Linen", amountCm = 300))
+            for ((cm, status) in listOf(120 to ProjectStatus.DONE, 100 to ProjectStatus.PLANNED)) {
+                val project = c.projects.create("Dress")
+                c.projects.addFabric(project, id)
+                c.projects.setFabricUsed(c.projects.observeFabrics(project).first().single().linkId, cm)
+                c.projects.setStatus(project, status)
+            }
+            id
+        }
+        fun stored() = runBlocking { c.fabrics.observe(id).first()!!.let { it.remainingCm to it.fabric.widthCm } }
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("FABRICS")
+        waitFor("1.8 m left")
+        compose.onNodeWithText("Linen").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("amount").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithText("1 m planned").assertExists()
+        compose.onNodeWithTag("amount").performClick()
+        compose.onNodeWithText("How much is left now?").assertExists()
+        compose.onNodeWithTag("field-width").assertDoesNotExist()
+        compose.onNodeWithTag("field-amount").assertIsFocused()
+        compose.onNodeWithTag("field-amount").assertTextContains("1.8")
+        compose.onNodeWithTag("field-amount").performTextReplacement("3,55")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("3.55 m left")
+        compose.onNodeWithTag("add-width").performScrollTo().performClick()
+        compose.onNodeWithTag("field-width").performTextInput("150")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("150 cm")
+        assertEquals(355 to 150, stored())
+        // Emptied: not known, and "+ Amount" asks the same question.
+        compose.onNodeWithTag("amount").performScrollTo().performClick()
+        compose.onNodeWithTag("field-amount").performTextClearance()
+        compose.onNodeWithTag("dialogSave").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("add-amount").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("add-amount").performScrollTo().performClick()
+        compose.onNodeWithText("How much is left now?").assertExists()
+        compose.onNodeWithTag("field-amount").performTextInput("2")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor("2 m left")
+        assertEquals(200 to 150, stored())
+    }
+
+    /** SPEC 2: the delete question says that used fabric stays used; not while it is only planned. */
+    @Test
+    fun theDeleteQuestionSaysThatUsedFabricStaysUsed() {
+        val note = "Fabric and notions it used stay used."
+        val fabric = runBlocking {
+            val project = c.projects.create("Dress")
+            c.fabrics.create(NewFabric("Linen", amountCm = 300)).also {
+                c.projects.addFabric(project, it)
+                c.projects.setFabricUsed(c.projects.observeFabrics(project).first().single().linkId, 120)
+            }
+        }
+        waitFor("Dress")
+        compose.onNodeWithText("Dress").performClick()
+        waitFor("1.2 m planned")
+        compose.onNodeWithTag("delete").performClick()
+        compose.onNodeWithText("Delete “Dress”?").assertExists()
+        compose.onNodeWithText(note).assertDoesNotExist()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithTag("status-IN_PROGRESS").performClick()
+        waitFor("1.2 m used")
+        compose.onNodeWithTag("delete").performClick()
+        compose.onNodeWithText(note).assertExists()
+        compose.onNodeWithTag("confirmDelete").performClick()
+        compose.waitUntil(5_000) { runBlocking { c.projects.observeAll().first().isEmpty() } }
+        assertEquals(180, runBlocking { c.fabrics.observe(fabric).first()!!.remainingCm })
     }
 
     /** SPEC 4.3, 4.4: price, where bought and date on the fabric's expense; the expense links back; "Remove price" with Undo. */
