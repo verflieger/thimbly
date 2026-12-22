@@ -9,6 +9,7 @@ working title SewFar; user-visible texts say Thimbly.
 "SPEC 3.2" etc. Update SPEC.md alongside behaviour changes.
 New features: ideas live in ROADMAP.md; when one is picked, settle open questions (AskUserQuestion), write the
 dated SPEC text first for the user to review, then code and tests, and remove the item from ROADMAP.md in the same commit.
+Known bugs live in KNOWN_BUGS.md; the commit that fixes one removes its entry.
 
 **Keep it simple:** no feature or field that wasn't asked for, everything a project needs is reachable from the
 project page. Prefer one screen over two and keep the data model generic enough for later additions (ROADMAP.md).
