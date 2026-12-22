@@ -17,7 +17,14 @@ suspend fun shareFile(context: Context, name: String, mimeType: String, write: s
     val file = withContext(Dispatchers.IO) {
         val dir = File(context.cacheDir, "exports").apply { mkdirs() }
         dir.listFiles().orEmpty().filter { it.lastModified() < System.currentTimeMillis() - 86_400_000L }.forEach { it.delete() }
-        File(dir, name).also { f -> f.outputStream().use { write(it) } }
+        File(dir, name).also { f ->
+            try {
+                f.outputStream().use { write(it) }
+            } catch (e: Throwable) {
+                f.delete() // e.g. storage full: the partial file would keep it full
+                throw e
+            }
+        }
     }
     val uri = FileProvider.getUriForFile(context, "${context.packageName}.camera", file)
     val send = Intent(Intent.ACTION_SEND).setType(mimeType).putExtra(Intent.EXTRA_STREAM, uri).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
