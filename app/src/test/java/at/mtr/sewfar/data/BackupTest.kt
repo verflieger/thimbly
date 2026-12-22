@@ -506,6 +506,22 @@ class BackupTest {
         assertFalse(temp.exists())
     }
 
+    /** SPEC 8.2: "Undo last restore" still goes back to before the first restore when a second one fails while unpacking. */
+    @Test
+    fun aRestoreThatFailsWhileUnpackingKeepsTheOldSafetyExport() = runTest {
+        val (project, photo) = sampleData()
+        val empty = zipOf("backup.json" to """{"format":1,"tables":{}}""".toByteArray())
+        backup.import(backup.prepareImport(empty.inputStream())) // the wrong backup
+        val tooLong = zipOf("backup.json" to """{"format":1,"tables":{}}""".toByteArray(), "photos/${"a".repeat(300)}.jpg" to image)
+        assertTrue(runCatching { backup.import(backup.prepareImport(tooLong.inputStream())) }.exceptionOrNull() is IOException)
+        assertFalse(File(base, "import-safety.zip.tmp").exists())
+
+        backup.import(backup.prepareSafetyRestore())
+
+        assertNotNull(t.projects.get(project))
+        assertTrue(t.photoFiles.file(photo).exists())
+    }
+
     /** SPEC 8.2: the same when the marker can't be created, or is created but can't be forced to storage. */
     @Test
     fun aFailedMarkerLeavesNoFilesAndKeepsThePhotos() = runTest {

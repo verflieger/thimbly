@@ -9,11 +9,10 @@ changing it starts with the SPEC text.
 
 ## Wrong results or data
 
-- **A failed restore spoils "Undo last restore".** Restore the wrong backup, then try another one that fails while its
-  photos are unpacked (storage full): the copy with the data from before the first restore is already replaced.
-  `BackupRepository.kt`, `importData`. Fix: replace the old safety export only after the photos are unpacked (needs
-  more storage meanwhile). A backup that is only rejected while the tables are replaced would still replace it. S,
-  reproduced.
+- **A backup rejected at the last step spoils "Undo last restore".** Restore the wrong backup, then a damaged one that
+  is only rejected while the tables are replaced: the copy with the data from before the first restore is already
+  replaced. `BackupRepository.kt`, `importData`. Fix: keep the old safety export until the tables are replaced, and
+  bring it back if that fails. M, found by reading.
 - **Saving unchanged measurements can store a wrong new set.** Enter 74.25 cm; the form later shows 74.2. Tap Save on
   another day without a change: 74.2 is stored as measured that day, though SPEC 4.2 says unchanged values store
   nothing. `MeasurementsView.kt`, `formatCm`; `LibraryDetails.kt`, `PersonScreen`. Fix: fill the form with the exact

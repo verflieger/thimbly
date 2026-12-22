@@ -242,8 +242,6 @@ class BackupRepository(
             // photo swap, so photos.new holds nothing needed in step 5.
             safetyTemp.outputStream().use { export(it) }
             safetyTemp.syncToStorage()
-            // Replaces the old one in one step: a kill or a failure never leaves none.
-            Files.move(safetyTemp.toPath(), safetyExport.toPath(), StandardCopyOption.ATOMIC_MOVE)
 
             // 5. Extract photos.
             photosNew.deleteRecursively()
@@ -262,6 +260,9 @@ class BackupRepository(
                 swapMarker.writeText("")
                 swapMarker.syncToStorage()
                 photosNew.syncToStorage()
+                // Only now, so a restore that failed above keeps the old one for "Undo last restore". Replaces it in
+                // one step: a kill or a failure never leaves none.
+                Files.move(safetyTemp.toPath(), safetyExport.toPath(), StandardCopyOption.ATOMIC_MOVE)
                 filesDir.syncToStorage()
             } catch (e: Throwable) {
                 swapMarker.delete() // this import's own, so photos.new is deleted below
