@@ -9,7 +9,11 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.test.core.app.ApplicationProvider
 import at.mtr.sewfar.data.TestDb
@@ -50,6 +54,29 @@ class PhotoViewerTest {
         compose.onNodeWithText("1 / 3").assertIsDisplayed()
         compose.onNodeWithTag("photoPager").performTouchInput { swipeLeft() }
         compose.onNodeWithText("2 / 3").assertIsDisplayed()
+    }
+
+    /** The 3:2 photo fits the width; zoomed in, a drag stops at its edges, and it stays centred where it is smaller. */
+    @Test
+    fun aZoomedPhotoStaysOnTheScreen() {
+        show(initial = null)
+        compose.onNodeWithTag("photoPager").performTouchInput { doubleClick() }
+        val photo = compose.onNodeWithContentDescription("Photo")
+        val pager = compose.onNodeWithTag("photoPager").fetchSemanticsNode().size
+        fun drag(towards: TouchInjectionScope.() -> Unit) {
+            repeat(6) { compose.onNodeWithTag("photoPager").performTouchInput(towards) }
+            compose.waitForIdle()
+        }
+        // The zoomed image node is 2.5 times the pager; the photo in it is as wide and lies centred.
+        drag { swipeRight() }
+        drag { swipeDown() }
+        val shown = photo.fetchSemanticsNode().positionInRoot
+        assertEquals(0f, shown.x, 1f)
+        val zoomedHeight = pager.width / 1.5f * 2.5f
+        val restingY = pager.height * (1 - 2.5f) / 2
+        assertEquals(restingY + maxOf(0f, (zoomedHeight - pager.height) / 2), shown.y, 1f)
+        drag { swipeLeft() }
+        assertEquals(pager.width * (1 - 2.5f), photo.fetchSemanticsNode().positionInRoot.x, 1f)
     }
 
     @Test

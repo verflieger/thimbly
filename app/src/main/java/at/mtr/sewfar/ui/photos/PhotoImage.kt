@@ -20,6 +20,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
@@ -59,10 +60,13 @@ fun PhotoImage(
     modifier: Modifier = Modifier,
     contentScale: ContentScale = ContentScale.Crop,
     contentDescription: String? = stringResource(R.string.photo_content_description),
+    /** Called with the decoded size in pixels. */
+    onLoaded: (IntSize) -> Unit = {},
 ) {
     val loader = LocalPhotoLoader.current
     val state by produceState<Loaded>(Loaded.Loading, photoId, minEdgePx) {
-        value = withContext(Dispatchers.IO) { loader.load(photoId, minEdgePx) }?.let(Loaded::Ready) ?: Loaded.Missing
+        value = withContext(Dispatchers.IO) { loader.load(photoId, minEdgePx) }
+            ?.also { onLoaded(IntSize(it.width, it.height)) }?.let(Loaded::Ready) ?: Loaded.Missing
     }
     when (val s = state) {
         is Loaded.Ready -> Image(s.bitmap.asImageBitmap(), contentDescription, modifier, contentScale = contentScale)

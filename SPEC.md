@@ -298,7 +298,7 @@ from an imported older backup) is appended to the notes.
   photo" tile (2026-12-03; before it ended with it, out of sight once there were a few photos), which offers "Take photo" or "From gallery" (the Photo Picker, several photos at once). The system
   camera returns one photo per launch (no CAMERA permission, §1), so after a camera photo is stored the snackbar says
   "Photo added" with the action "Another photo", which opens the camera again (2026-11-28); a failed photo shows the
-  error instead. Tap opens the full-screen viewer (swipe, pinch zoom), whose top bar has "Use as cover"
+  error instead. Tap opens the full-screen viewer (swipe, pinch zoom; a zoomed photo can be dragged up to its edges, 2026-12-22), whose top bar has "Use as cover"
   (projects and patterns; the star is filled while the shown photo is the pinned cover, tap again to choose automatically) and
   delete (with Undo); long-press in the row offers the same as a shortcut.
 - **Rotate and crop (2026-12-09):** the viewer's top bar has "Edit photo" wherever it has delete. It opens a

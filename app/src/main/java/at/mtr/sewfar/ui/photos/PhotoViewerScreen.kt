@@ -45,10 +45,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import at.mtr.sewfar.R
 
@@ -162,16 +164,24 @@ private fun ZoomablePhoto(photoId: String, active: Boolean, onZoomed: (Boolean) 
     }
     val isZoomed = scale > 1f
     LaunchedEffect(active, isZoomed) { if (active) onZoomed(isZoomed) }
+    var screen by remember { mutableStateOf(IntSize.Zero) }
+    var photo by remember { mutableStateOf(IntSize.Zero) }
     val transform = rememberTransformableState { zoomChange, panChange, _ ->
         scale = (scale * zoomChange).coerceIn(1f, MaxZoom)
-        offset = if (scale == 1f) Offset.Zero else offset + panChange
+        // The photo moves until its edge meets the screen's; where it is smaller than the screen it stays centred.
+        val fit = if (photo == IntSize.Zero) 0f else minOf(screen.width / photo.width.toFloat(), screen.height / photo.height.toFloat())
+        val maxX = ((photo.width * fit * scale - screen.width) / 2).coerceAtLeast(0f)
+        val maxY = ((photo.height * fit * scale - screen.height) / 2).coerceAtLeast(0f)
+        offset = Offset((offset.x + panChange.x).coerceIn(-maxX, maxX), (offset.y + panChange.y).coerceIn(-maxY, maxY))
     }
     PhotoImage(
         photoId,
         minEdgePx = Int.MAX_VALUE, // full stored size (at most 4096 px with fine photos)
         contentScale = ContentScale.Fit,
+        onLoaded = { photo = it },
         modifier = Modifier
             .fillMaxSize()
+            .onSizeChanged { screen = it }
             .pointerInput(photoId) {
                 detectTapGestures(onDoubleTap = {
                     if (scale > 1f) {
