@@ -35,6 +35,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import at.mtr.sewfar.R
 import at.mtr.sewfar.domain.Bands
+import at.mtr.sewfar.ui.common.contentWidth
 import at.mtr.sewfar.ui.common.LabeledTextField
 import at.mtr.sewfar.ui.common.formatCm
 import java.text.DecimalFormat
@@ -53,7 +54,7 @@ fun ToolsScreen(onBack: () -> Unit) {
             )
         },
     ) { padding ->
-        Column(Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState()).padding(16.dp)) {
+        Column(Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState()).contentWidth().padding(16.dp)) {
             BandCalculator()
         }
     }

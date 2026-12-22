@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui.projects
 
+import at.mtr.sewfar.ui.common.contentWidth
 import at.mtr.sewfar.ui.common.currencyOf
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -210,7 +211,7 @@ fun ProjectDetailScreen(
     ) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 8.dp),
+                .contentWidth().padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             // The cover on top once there is a photo (SPEC 3.2); a new project starts with the status.

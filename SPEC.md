@@ -29,6 +29,10 @@ screens, fields and tabs).
   switches to dynamic colour (Android 12 and later; older phones do not show the setting).
 - Screen changes use short (250 ms) slide transitions, also for the predictive back gesture; the default 700 ms fades
   feel sluggish.
+- **Tablets (2026-12-22):** the phone layout with limits, no second layout: the content of pages, lists and full-screen
+  forms is at most 640 dp wide and centred (so the 4:3 cover of §3.2 fits a landscape tablet too), and photo grids
+  show as many columns of at least 160 dp as fit, but always at least two, so phones have two. The project list is
+  640 dp wide as a whole, so its Done gallery lines up with the cards; the fabrics grid uses the full width.
 
 ## 2. Navigation
 
@@ -169,7 +173,7 @@ screens, fields and tabs).
   left it). Inside a section the project with a running timer comes first, then by last activity (any change to the
   project or its links, time or photos).
 - A card shows the cover photo, name, first pattern and person, total time, and a start/stop timer button.
-- **Done as a gallery (2026-11-28):** Done projects show as a two-column grid of tiles instead of cards: the cover
+- **Done as a gallery (2026-11-28):** Done projects show as a grid of tiles (two columns on a phone, §1) instead of cards: the cover
   photo (square, cropped; a garment icon without one), below it the name and "person · finish month" (e.g.
   "Anna · Mar 2026"). A tap opens the project; tiles have no timer. Also while searching.
 - Search matches name, person, pattern names, tags, size (also each pattern's), adjustments, linked fabrics (name, type, colour, print) and notes. While the search field is empty it shows
@@ -181,7 +185,7 @@ screens, fields and tabs).
 
 One scrolling page. The top bar shows the name with ✎ (rename dialog), share as PDF (§3.6) and delete (with Undo).
 
-Above the sections, the cover photo (§3.5) fills the width at 4:3 (cropped) once the project has a photo
+Above the sections, the cover photo (§3.5) fills the content width at 4:3 (cropped) once the project has a photo
 (2026-11-28); a tap opens it in the viewer. A project without photos starts with the status.
 
 1. Status: Planned · In progress · Done (segmented buttons).
@@ -471,7 +475,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   It is computed, never stored, so finishing a project opens no dialog (§3.4), Undo needs nothing extra and a later
   sync has nothing to merge. A fabric is **used up** once its remaining amount is
   0 or less; without an amount it is never used up.
-- **List** (Sewing room → Fabrics): a two-column grid of tiles like the Done gallery (§3.1): the cover (square,
+- **List** (Sewing room → Fabrics): a grid of tiles like the Done gallery (§3.1; two columns on a phone, more on a tablet, §1): the cover (square,
   cropped; without a photo just the fabric's colour, or a fabric icon on a plain background without one), below it the
   label (wrapping onto up to three lines, so the pattern stays readable) and "1.5 m left · Jersey" (only
   the type while no amount is known; without the type when the label already starts with it; the line stays, also

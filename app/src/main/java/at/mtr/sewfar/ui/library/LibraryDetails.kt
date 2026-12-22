@@ -41,6 +41,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import at.mtr.sewfar.AppContainer
 import at.mtr.sewfar.R
+import at.mtr.sewfar.ui.common.contentWidth
 import at.mtr.sewfar.ui.common.EditableChoice
 import at.mtr.sewfar.ui.common.ChipChoice
 import at.mtr.sewfar.ui.common.FormDialog
@@ -145,7 +146,7 @@ fun <T : Any> RecordScreen(
         },
     ) { padding ->
         Column(
-            Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).padding(16.dp),
+            Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).contentWidth().padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             view(record)

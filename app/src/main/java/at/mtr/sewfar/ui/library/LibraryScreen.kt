@@ -57,6 +57,7 @@ import androidx.lifecycle.viewModelScope
 import at.mtr.sewfar.AppContainer
 import at.mtr.sewfar.R
 import androidx.compose.foundation.layout.Box
+import at.mtr.sewfar.ui.common.contentWidth
 import at.mtr.sewfar.ui.common.label
 import at.mtr.sewfar.ui.common.GroupHeader
 import at.mtr.sewfar.domain.FabricType
@@ -237,7 +238,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
         } else listOf(null to list)
         LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 88.dp)) {
             groups.forEach { (label, rows) ->
-                if (label != null) item(key = "header-$label") { Box(Modifier.padding(horizontal = 16.dp)) { GroupHeader(stringResource(label), rows.size) } }
+                if (label != null) item(key = "header-$label") { Box(Modifier.contentWidth().padding(horizontal = 16.dp)) { GroupHeader(stringResource(label), rows.size) } }
                 items(rows, key = { it.id }) { item ->
                     ListItem(
                         headlineContent = { Text(item.title.ifBlank { stringResource(R.string.untitled) }) },
@@ -247,7 +248,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
                             else -> null
                         },
                         leadingContent = if (tab == LibraryTab.PATTERNS) ({ CoverThumbnail(item.coverPhotoId, Icons.Outlined.ContentCut, 48.dp) }) else null,
-                        modifier = Modifier.clickable { onOpen(tab, item.id) },
+                        modifier = Modifier.contentWidth().clickable { onOpen(tab, item.id) },
                     )
                 }
             }

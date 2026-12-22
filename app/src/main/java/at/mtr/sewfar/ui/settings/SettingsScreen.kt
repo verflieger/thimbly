@@ -34,6 +34,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.mtr.sewfar.R
 import at.mtr.sewfar.AppContainer
+import at.mtr.sewfar.ui.common.contentWidth
 import at.mtr.sewfar.ui.common.currencyOf
 import at.mtr.sewfar.ui.common.SectionHeader
 import at.mtr.sewfar.ui.common.currentLocale
@@ -67,7 +68,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
             )
         },
     ) { padding ->
-        Column(Modifier.padding(padding).verticalScroll(rememberScrollState())) {
+        Column(Modifier.padding(padding).verticalScroll(rememberScrollState()).contentWidth()) {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) { // dynamic colour, the only Appearance setting, needs Android 12
                 SectionHeader(stringResource(R.string.settings_appearance))
                 ListItem(

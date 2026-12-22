@@ -47,6 +47,7 @@ import androidx.compose.ui.unit.dp
 import at.mtr.sewfar.AppContainer
 import at.mtr.sewfar.R
 import at.mtr.sewfar.data.db.ProjectRef
+import at.mtr.sewfar.ui.common.contentWidth
 import at.mtr.sewfar.ui.common.DateField
 import at.mtr.sewfar.ui.common.EditableChoice
 import at.mtr.sewfar.ui.common.EditableText
@@ -94,7 +95,7 @@ fun PurchaseList(purchases: List<PurchaseEntity>, currency: Currency, padding: P
     LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 88.dp)) {
         item(key = "filter") {
             Row(
-                Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
+                Modifier.contentWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 PurchaseCategory.entries.forEach { category ->
@@ -108,7 +109,7 @@ fun PurchaseList(purchases: List<PurchaseEntity>, currency: Currency, padding: P
             }
         }
         item(key = "total") {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.contentWidth().padding(horizontal = 16.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.purchases_total), style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                 Text(money(shown.sumOf { it.priceCents }), style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("total"))
             }
@@ -117,13 +118,13 @@ fun PurchaseList(purchases: List<PurchaseEntity>, currency: Currency, padding: P
             item(key = "nothing") {
                 Text(
                     stringResource(R.string.search_nothing_found), style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.padding(16.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.contentWidth().padding(16.dp),
                 )
             }
         }
         shown.groupBy { it.boughtOn.year }.forEach { (year, rows) ->
             item(key = "year-$year") {
-                Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)) {
+                Row(Modifier.contentWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)) {
                     val style = MaterialTheme.typography.titleSmall
                     val color = MaterialTheme.colorScheme.primary
                     Text(year.toString(), style = style, color = color, modifier = Modifier.weight(1f))
@@ -135,7 +136,7 @@ fun PurchaseList(purchases: List<PurchaseEntity>, currency: Currency, padding: P
                     headlineContent = { Text(purchase.name) },
                     supportingContent = { Text(purchase.boughtOn.format() + " · " + stringResource(purchase.category.label)) },
                     trailingContent = { Text(money(purchase.priceCents), style = MaterialTheme.typography.bodyLarge) },
-                    modifier = Modifier.clickable { onOpen(purchase) },
+                    modifier = Modifier.contentWidth().clickable { onOpen(purchase) },
                 )
             }
         }

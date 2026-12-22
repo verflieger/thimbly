@@ -160,11 +160,7 @@ guiding rule).
 - Size suggestion from measurements: patterns get a size chart (size → body measurements), the project page suggests
   a size from the person's newest measurements. Needs a new table and rules for between-size cases; the Size field
   stays free text.
-- Tablets (checked 2026-12-13, from the code only): the app runs and rotates, but it is the phone layout
-  stretched. The two square photo columns (Done gallery, fabrics) make huge tiles; the project page's 4:3 cover is
-  taller than a landscape screen; rows, status buttons and fields span the full width. Smallest fix: adaptive grid
-  columns (`GridCells.Adaptive(160.dp)`) and a centred maximum content width (~640 dp) for pages and forms. No
-  list-and-page side by side (a second layout). Tablet screenshots for the Play listing.
+- Tablet screenshots for the Play listing (the tablet layout itself is done, SPEC 1).
 - More measurements (2026-12-15): the seven are too few for serious projects. Options: an "expert mode" that
   reveals more fields, the user's own measurements, or all common ones grouped by level (see
   freesewing.eu/docs/measurements). New keys need no schema change (`measurement_value.key`); ask the tester first

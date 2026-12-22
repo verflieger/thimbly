@@ -2,6 +2,7 @@ package at.mtr.sewfar.ui.library
 
 import android.content.res.Resources
 import androidx.compose.ui.platform.LocalResources
+import at.mtr.sewfar.ui.common.PhotoGridCells
 import at.mtr.sewfar.ui.common.DateField
 import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.format
@@ -65,7 +66,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -451,7 +451,7 @@ fun FabricGrid(fabrics: List<FabricItem>, padding: PaddingValues, query: String,
             return@Column
         }
         LazyVerticalGrid(
-            GridCells.Fixed(2), Modifier.fillMaxSize(),
+            PhotoGridCells, Modifier.fillMaxSize(),
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

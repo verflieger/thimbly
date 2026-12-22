@@ -30,6 +30,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.mtr.sewfar.R
+import at.mtr.sewfar.ui.common.contentWidth
 import at.mtr.sewfar.ui.common.SectionHeader
 import at.mtr.sewfar.ui.common.currencyOf
 import at.mtr.sewfar.ui.common.currentLocale
@@ -68,7 +69,7 @@ fun SewingRoomScreen(viewModel: LibraryViewModel, onBack: () -> Unit, onOpenList
         // A machine's subtitle is its setting count (LibraryViewModel).
         val settings = machines.sumOf { it.subtitle.toInt() }
         val yearSum = expenses.filter { it.boughtOn.year == year }.sumOf { it.priceCents }
-        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(bottom = 16.dp)) {
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).contentWidth().padding(bottom = 16.dp)) {
             SectionHeader(stringResource(R.string.room_material))
             RoomRow(LibraryTab.PATTERNS, lists.getValue(LibraryTab.PATTERNS).size.takeIf { it > 0 }
                 ?.let { pluralStringResource(R.plurals.pattern_count, it, it) } ?: none, onOpenList)

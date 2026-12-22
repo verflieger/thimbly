@@ -11,12 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import at.mtr.sewfar.domain.ProjectStatus
+import at.mtr.sewfar.ui.common.PhotoGridCells
+import at.mtr.sewfar.ui.common.contentSidePadding
 import at.mtr.sewfar.ui.common.PhotoTile
 import at.mtr.sewfar.ui.common.currentLocale
 import java.time.format.DateTimeFormatter
@@ -206,11 +207,12 @@ fun ProjectsScreen(
             EmptyState(stringResource(R.string.search_nothing_found), padding, Icons.Outlined.SearchOff)
             return@Scaffold
         }
-        // Done is a two-column gallery (SPEC 3.1); everything else spans the full width.
+        // Done is a photo grid (SPEC 3.1); everything else spans the full width.
         val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
+        val side = contentSidePadding() + 16.dp
         LazyVerticalGrid(
-            columns = GridCells.Fixed(2),
-            contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 88.dp), // room for "New project" (above the nav bar)
+            columns = PhotoGridCells,
+            contentPadding = PaddingValues(start = side, end = side, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 88.dp), // room for "New project" (above the nav bar)
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             state = gridState,

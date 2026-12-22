@@ -1,10 +1,16 @@
 package at.mtr.sewfar.ui.common
 
+import androidx.compose.ui.unit.Density
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.layout.wrapContentWidth
+import androidx.compose.foundation.layout.widthIn
 import android.content.res.Resources
 import androidx.compose.ui.platform.LocalResources
 import androidx.core.view.WindowCompat
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -98,10 +104,22 @@ import at.mtr.sewfar.R
 import java.time.LocalDate
 
 /** Centered hint shown while a list is empty, under the list's [icon] (SPEC 2). */
+private val MaxContentWidth = 640.dp
+
+/** The width of a page's or form's content: all of a phone's, at most 640 dp and centred on a tablet (SPEC 1). */
+fun Modifier.contentWidth(): Modifier = fillMaxWidth().wrapContentWidth().widthIn(max = MaxContentWidth).fillMaxWidth()
+
+/** [contentWidth] as the side padding of a full-width lazy list, so its margins still scroll. */
+@Composable
+fun contentSidePadding(): Dp {
+    val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
+    return ((window - MaxContentWidth) / 2).coerceAtLeast(0.dp)
+}
+
 @Composable
 fun EmptyState(text: String, padding: PaddingValues, icon: ImageVector) {
     Column(
-        Modifier.fillMaxSize().padding(padding).padding(24.dp),
+        Modifier.fillMaxSize().padding(padding).contentWidth().padding(24.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
     ) {
         Icon(icon, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -375,7 +393,7 @@ fun TextDialog(
             // Borderless, like a notes app; the name is the title and the placeholder (SPEC 2, long texts).
             TextField(
                 field, { field = it },
-                modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
+                modifier = Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding().contentWidth()
                     .focusRequester(focus).testTag("dialogText").semantics { contentDescription = label },
                 textStyle = MaterialTheme.typography.bodyLarge,
                 placeholder = { Text(label) },
@@ -564,7 +582,7 @@ fun FormDialog(
         FullScreenDialog(title, onBack, onDismiss, saveButton) { padding ->
             Column(
                 Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
-                    .verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp),
+                    .verticalScroll(rememberScrollState()).contentWidth().padding(horizontal = 24.dp, vertical = 8.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp), content = content,
             )
         }
@@ -641,6 +659,14 @@ fun AddChip(label: String, tag: String, onClick: () -> Unit) {
         leadingIcon = { Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)) },
         modifier = Modifier.testTag(tag),
     )
+}
+
+/** Columns of a photo grid (SPEC 1): as many of at least 160 dp as fit, but two on any phone, however narrow. */
+object PhotoGridCells : GridCells {
+    override fun Density.calculateCrossAxisCellSizes(availableSize: Int, spacing: Int): List<Int> {
+        val count = maxOf(2, (availableSize + spacing) / (160.dp.roundToPx() + spacing))
+        return with(GridCells.Fixed(count)) { calculateCrossAxisCellSizes(availableSize, spacing) }
+    }
 }
 
 /**
