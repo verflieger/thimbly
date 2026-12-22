@@ -345,8 +345,28 @@ class BackupRepository(
         swapMarker.delete()
     }
 
+    /**
+     * [withTransaction], but throws the error of [block] itself: on a full storage SQLite rolls back on its own, so
+     * Android's rollback fails too and its error would hide the cause.
+     */
+    private suspend fun transaction(block: suspend () -> Unit) {
+        var cause: Throwable? = null
+        try {
+            db.withTransaction {
+                try {
+                    block()
+                } catch (e: Throwable) {
+                    cause = e
+                    throw e
+                }
+            }
+        } catch (e: Throwable) {
+            throw cause ?: e
+        }
+    }
+
     private suspend fun replaceTables(tables: JsonObject, format: Int) {
-        db.withTransaction {
+        transaction {
             val sql = db.openHelper.writableDatabase
             // Rows arrive in any order; foreign keys are checked at commit (SPEC 8).
             sql.execSQL("PRAGMA defer_foreign_keys = ON")

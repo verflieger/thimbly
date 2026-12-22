@@ -746,6 +746,29 @@ class BackupTest {
         assertTrue(t.photoFiles.file(photo).exists())
     }
 
+    /** SQLite then rolls back by itself, so Android's own rollback fails and must not hide the cause. */
+    @Test
+    fun aStorageThatFillsUpWhileTheTablesAreReplacedIsNamed() = runTest {
+        val project = t.projects.create("Shirt")
+        val root = ZipInputStream(exportBytes().inputStream()).use { z ->
+            z.nextEntry
+            Json.parseToJsonElement(z.readBytes().decodeToString()).jsonObject
+        }
+        val tables = root.getValue("tables").jsonObject
+        val row = tables.getValue("project").jsonArray.single().jsonObject
+        val many = JsonArray((1..3_000).map { JsonObject(row + ("id" to JsonPrimitive("p$it"))) })
+        val big = JsonObject(root + ("tables" to JsonObject(tables + ("project" to many))))
+        val plan = backup.prepareImport(zipOf("backup.json" to big.toString().toByteArray()).inputStream())
+        // SQLite never goes below the current size.
+        t.db.openHelper.writableDatabase.query("PRAGMA max_page_count = 1").use { it.moveToFirst() }
+
+        val failure = runCatching { backup.import(plan) }.exceptionOrNull()
+
+        assertTrue("$failure, cause ${failure?.cause}", failure!!.isStorageFull())
+        assertNotNull(t.projects.get(project))
+        assertEquals(1, t.count("project"))
+    }
+
     /** SPEC 8.2: a full storage is told apart by its cause, also inside the error of a failed commit. */
     @Test
     fun aFullStorageIsRecognisedByItsCause() {
