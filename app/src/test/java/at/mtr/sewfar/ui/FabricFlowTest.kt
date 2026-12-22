@@ -10,6 +10,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
@@ -212,8 +213,9 @@ class FabricFlowTest {
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("150 cm")
         assertEquals(355 to 150, stored())
-        // Emptied: not known, and "+ Amount" asks the same question.
-        compose.onNodeWithTag("amount").performScrollTo().performClick()
+        // ✎ asks it too. Emptied: not known, and "+ Amount" asks the same question.
+        compose.onNodeWithTag("edit-amount").assertContentDescriptionEquals("Edit")
+        compose.onNodeWithTag("edit-amount").performScrollTo().performClick()
         compose.onNodeWithTag("field-amount").performTextClearance()
         compose.onNodeWithTag("dialogSave").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("add-amount").fetchSemanticsNodes().isNotEmpty() }

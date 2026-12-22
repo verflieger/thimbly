@@ -127,6 +127,7 @@ class NotionFlowTest {
         compose.waitUntil(5_000) { runBlocking { c.fabrics.observe(id).first()!!.fabric.notionKind == NotionKind.ELASTIC } }
         runBlocking { c.fabrics.edit(id) { it.copy(amountCm = 300) } }
         waitForTag("amount")
+        compose.onNodeWithTag("edit-amount").assertExists() // ✎ as on a fabric (SPEC 4.4)
         compose.onNodeWithTag("edit-kind").performScrollTo().performClick()
         for (k in NotionKind.entries) compose.onNodeWithTag("type-$k").run { if (k.inPieces) assertDoesNotExist() else assertExists() }
     }

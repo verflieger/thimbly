@@ -55,6 +55,7 @@ import at.mtr.sewfar.domain.FabricGroup
 import at.mtr.sewfar.domain.FabricPattern
 import at.mtr.sewfar.domain.enumOrNull
 import at.mtr.sewfar.domain.group
+import at.mtr.sewfar.ui.common.EditButton
 import at.mtr.sewfar.ui.common.EditableRow
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -774,12 +775,18 @@ private fun TypeMenu(open: Boolean, selected: FabricType?, viewModel: FabricView
 private fun FabricTextDetail(t: FabricText, f: FabricEntity, viewModel: FabricViewModel, adds: MutableList<@Composable () -> Unit>) =
     EditableText(stringResource(t.label), t.value(f), t.key, adds, t.singleLine) { s -> viewModel.edit { t.set(it, s) } }
 
-/** "1.8 m left" large, "1 m planned" below it while projects plan some (SPEC 4.4). A tap asks what is left now. */
+/** "1.8 m left" large, "1 m planned" below it while projects plan some (SPEC 4.4). A tap or ✎ asks what is left now. */
 @Composable
 private fun AmountBlock(item: FabricWithUse, onEdit: () -> Unit) {
     val kind = item.fabric.notionKind
     Column(Modifier.fillMaxWidth().clickable(onClick = onEdit).testTag("amount")) {
-        item.remainingCm?.let { Text(stringResource(R.string.fabric_left, formatAmount(maxOf(it, 0), kind)), style = MaterialTheme.typography.headlineSmall) }
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                item.remainingCm?.let { stringResource(R.string.fabric_left, formatAmount(maxOf(it, 0), kind)) }.orEmpty(),
+                style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f),
+            )
+            EditButton("amount", onEdit)
+        }
         if (item.plannedTotalCm > 0) Text(
             stringResource(R.string.fabric_link_planned, formatAmount(item.plannedTotalCm, kind)),
             style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,

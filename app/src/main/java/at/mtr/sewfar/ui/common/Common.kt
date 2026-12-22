@@ -142,9 +142,15 @@ fun SectionLabel(text: String, modifier: Modifier = Modifier) {
 fun EditHeader(title: String, tag: String, onEdit: () -> Unit) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         SectionLabel(title, Modifier.weight(1f))
-        IconButton(onClick = onEdit, modifier = Modifier.testTag("edit-$tag")) {
-            Icon(Icons.Outlined.Edit, stringResource(R.string.action_edit), Modifier.size(20.dp))
-        }
+        EditButton(tag, onEdit)
+    }
+}
+
+/** ✎ at the right edge of a value's first line; its tag is `edit-<tag>`. */
+@Composable
+fun EditButton(tag: String, onEdit: () -> Unit) {
+    IconButton(onClick = onEdit, modifier = Modifier.testTag("edit-$tag")) {
+        Icon(Icons.Outlined.Edit, stringResource(R.string.action_edit), Modifier.size(20.dp))
     }
 }
 

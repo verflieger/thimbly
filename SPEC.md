@@ -486,8 +486,8 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   `fabric.colour` / `fabric.print`.
 - **Page:** top bar with the name (✎ renames) and delete (with Undo; the fabric also leaves its projects). Photos
   (§3.5) first. Below them the amount left, large: "1.8 m left", and under it "1 m planned" / "1 m geplant", the sum of its
-  Planned projects, only if there is any. **A tap asks "How much is left now?" / "Wie viel ist jetzt noch da?"
-  (2026-12-22; before, the dialog asked for the total ever bought, and the width):** one number, filled in with what is
+  Planned projects, only if there is any. **A tap on it or its ✎ (at the right edge, like width and colour) asks
+  "How much is left now?" / "Wie viel ist jetzt noch da?" (2026-12-22; before, the dialog asked for the total ever bought, and the width):** one number, filled in with what is
   left. The same question serves counting and buying more. Empty = not known. Without an amount "+ Amount" leads the
   "Add details" chips and asks the same. Then the filled details read-only, a tap or ✎ edits one: width (cm, whole
   numbers; a detail of its own since 2026-12-22), bought (above), type, composition ("95 % cotton, 5 % elastane"), weight (g/m², whole numbers), colour (with its
@@ -560,7 +560,7 @@ is said here.
   colour number or "invisible" go into the name.
 - **Label** without a name: kind · size · colour ("Zipper · 20 cm · Blue" / "Reißverschluss · 20 cm · Blau"); the kind
   Other is left out, and with nothing else set it reads "Notion" / "Kurzware".
-- **Page:** as for a fabric: photos, "8 pcs left" large, "4 pcs planned" under it (a tap asks what is left), the filled
+- **Page:** as for a fabric: photos, "8 pcs left" large, "4 pcs planned" under it (a tap or ✎ asks what is left), the filled
   details (bought, kind, size, colour, storage location, notes), "Add details" for the empty ones, "Used in" with
   "Done · 4 pcs".
 - **Price:** the fabric's "Bought" form and rules (§4.4); the expense it creates has the category Notions.
