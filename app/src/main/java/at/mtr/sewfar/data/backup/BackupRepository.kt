@@ -21,6 +21,8 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
@@ -68,6 +70,9 @@ class BackupRepository(
     private val photosOld get() = File(filesDir, "photos.old")
     private val swapMarker get() = File(filesDir, "photo-swap.marker")
 
+    /** The recovery on start may meet the one of a backup job. */
+    private val recovering = Mutex()
+
     private val running = MutableStateFlow(false)
 
     /** True while a backup job runs ([exclusive]); Settings shows progress and disables its buttons (SPEC 8.2). */
@@ -97,8 +102,12 @@ class BackupRepository(
 
     // ---- Export (SPEC 8.1) ----
 
-    /** Writes a complete backup to [out]. Tables are read in one transaction, so the snapshot is consistent. */
+    /**
+     * Writes a complete backup to [out]. Tables are read in one transaction, so the snapshot is consistent. Finishes an
+     * interrupted photo swap first or throws, as the backup would miss the photos still in `photos.new`.
+     */
     suspend fun export(out: OutputStream) = withContext(Dispatchers.IO) {
+        recoverPhotoSwap()
         val tables = liveRows(
             db.withTransaction {
                 val sql = db.openHelper.readableDatabase
@@ -188,7 +197,8 @@ class BackupRepository(
 
     /**
      * Replaces all data with [plan] (steps 4–7): safety export, photos to `photos.new`, tables in one transaction,
-     * then the photo folder swap. A crash during the swap is resolved by [recoverPhotoSwap] on the next start.
+     * then the photo folder swap. A swap that a crash or an error interrupts is finished by
+     * [recoverPhotoSwap], on the next start or before the next export.
      */
     suspend fun import(plan: ImportPlan) {
         restoringNow.value = true
@@ -205,7 +215,8 @@ class BackupRepository(
 
         val safetyTemp = File(filesDir, "import-safety.zip.tmp")
         try {
-            // 4. Safety export of the current data, kept until the next import.
+            // 4. Safety export of the current data, kept until the next import. It first finishes an earlier import's
+            // photo swap, so photos.new holds nothing needed in step 5.
             safetyTemp.outputStream().use { export(it) }
             safetyTemp.syncToStorage()
             safetyExport.delete()
@@ -224,16 +235,15 @@ class BackupRepository(
         } catch (e: Throwable) {
             // E.g. storage full: the half-written files would keep it full.
             safetyTemp.delete()
-            // With a marker, an earlier restore's swap is unfinished and photos.new may hold the current photos.
+            // With a marker, an earlier import's swap could not be finished and photos.new may hold the current photos.
             if (!swapMarker.exists()) photosNew.deleteRecursively()
             throw e
         }
 
-        // 6. Replace the tables. The marker lists the backup's live photo IDs: after a crash, recovery compares them
-        // with the committed database to tell whether this import committed.
+        // 6. Replace the tables. The marker makes recoverPhotoSwap sort out the photo folders after a crash.
         // Older backups also hold deleted rows; they are dropped as the purge would have.
         val tables = JsonObject(liveRows(backup["tables"] as JsonObject))
-        swapMarker.writeText(livePhotoIds(tables).sorted().joinToString("\n"))
+        swapMarker.writeText("")
         swapMarker.syncToStorage()
         // Photos, marker and safety export must be on storage before the commit makes the database depend on them.
         photosNew.syncToStorage()
@@ -257,23 +267,27 @@ class BackupRepository(
     }
 
     /**
-     * Completes or rolls back a photo swap interrupted by a crash (SPEC 8.2 step 7). The import committed iff the
-     * database's live photo IDs equal the backup's (listed in the marker): then finish the swap, otherwise drop
-     * `photos.new` and put `photos.old` back if the old folder was already moved aside. (Equal ID sets also cover
-     * an uncommitted import of identical photos: photo files are immutable, so either folder fits.)
+     * Finishes a photo swap that a crash or an error interrupted (SPEC 8.2 step 7): each photo in the database gets its
+     * file from `photos.new`, or from `photos.old` if it has none. So it doesn't matter whether the import committed or
+     * what was edited since, and photos added since stay. Throws, with the marker and the files not yet moved in place,
+     * if a file can't be moved.
      */
     suspend fun recoverPhotoSwap() = withContext(Dispatchers.IO) {
-        if (!swapMarker.exists()) return@withContext
-        val expected = swapMarker.readText().lines().filter { it.isNotBlank() }.toSet()
-        val liveIds = db.openHelper.readableDatabase.query("SELECT id FROM photo WHERE deletedAt IS NULL").use { c ->
-            buildSet { while (c.moveToNext()) add(c.getString(0)) }
-        }
-        val committed = liveIds == expected
-        if (committed) {
-            finishSwap()
-        } else {
+        recovering.withLock {
+            if (!swapMarker.exists()) return@withLock
+            val photos = photoFiles.dir.apply { mkdirs() }
+            val ids = db.openHelper.readableDatabase.query("SELECT id FROM photo").use { c ->
+                buildList { while (c.moveToNext()) add(c.getString(0)) }
+            }
+            for (file in ids.map(photoFiles::file)) {
+                val source = File(photosNew, file.name).takeIf { it.exists() }
+                    ?: File(photosOld, file.name).takeIf { it.exists() && !file.exists() } ?: continue
+                if (!source.renameTo(file)) throw IOException("Could not move a photo in place")
+            }
+            photos.syncToStorage()
+            filesDir.syncToStorage() // the photos are on storage before the other folders go
             photosNew.deleteRecursively()
-            photosOld.takeIf { it.exists() && !photoFiles.dir.exists() }?.renameTo(photoFiles.dir)
+            photosOld.deleteRecursively()
             swapMarker.delete()
         }
     }

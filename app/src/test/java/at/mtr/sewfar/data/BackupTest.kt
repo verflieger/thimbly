@@ -452,14 +452,82 @@ class BackupTest {
         // The safety export can't be put in place: a folder with a file in it has its name.
         backup.safetyExport.delete()
         File(backup.safetyExport, "x").mkdirs()
-        // Left by an earlier restore whose photo swap failed: these may be the current photos, so they must stay.
-        File(base, "photo-swap.marker").writeText(photo)
-        val unswapped = File(base, "photos.new/$photo.jpg").apply { parentFile!!.mkdirs(); writeText("x") }
         assertTrue(runCatching { backup.import(backup.prepareImport(exportBytes().inputStream())) }.exceptionOrNull() is IOException)
         assertFalse(File(base, "import-safety.zip.tmp").exists())
-        assertTrue(unswapped.exists())
 
         assertNotNull(t.projects.get(project))
+        assertTrue(t.photoFiles.file(photo).exists())
+    }
+
+    /** Restores a photo whose file is gone, with a photo swap that fails: its only copy is then in `photos.new`. */
+    private suspend fun restoreWithFailedSwap(): Pair<String, String> {
+        val (project, photo) = sampleData()
+        val zip = exportBytes()
+        t.photoFiles.delete(photo)
+        // photos.old can't be removed, so the current folder can't be moved aside.
+        val locked = File(base, "photos.old/locked").apply { mkdirs() }
+        File(locked, "x").writeText("x")
+        locked.setWritable(false)
+        val error = runCatching { backup.import(backup.prepareImport(zip.inputStream())) }.exceptionOrNull()
+        locked.setWritable(true)
+        assertEquals("Could not move photos aside", error?.message)
+        assertTrue(File(base, "photos.new/$photo.jpg").exists())
+        assertFalse(t.photoFiles.file(photo).exists())
+        return project to photo
+    }
+
+    private fun photoNames(zip: ByteArray): Set<String> = ZipInputStream(zip.inputStream()).use { z ->
+        generateSequence { z.nextEntry }.map { it.name }.filter { it.startsWith("photos/") }.toSet()
+    }
+
+    @Test
+    fun aRestoreAfterAFailedSwapKeepsThePhotosInTheSafetyExport() = runTest {
+        val (_, photo) = restoreWithFailedSwap()
+        val empty = zipOf("backup.json" to """{"format":1,"tables":{}}""".toByteArray())
+
+        backup.import(backup.prepareImport(empty.inputStream()))
+        assertEquals(setOf("photos/$photo.jpg"), photoNames(backup.safetyExport.readBytes()))
+
+        backup.import(backup.prepareSafetyRestore()) // "Undo last restore"
+        assertTrue(t.photoFiles.file(photo).exists())
+    }
+
+    @Test
+    fun anExportAfterAFailedSwapHasThePhotos() = runTest {
+        val (_, photo) = restoreWithFailedSwap()
+        assertEquals(setOf("photos/$photo.jpg"), photoNames(exportBytes()))
+    }
+
+    /** Photos added or deleted after the failed swap must not make the recovery take the restore for a rolled back one. */
+    @Test
+    fun aFailedSwapIsRecoveredAfterEdits() = runTest {
+        val (project, photo) = restoreWithFailedSwap()
+        val added = t.photos.add(PhotoOwner.PROJECT, project) { image.inputStream() }
+
+        backup.recoverPhotoSwap()
+
+        assertTrue(t.photoFiles.file(photo).exists())
+        assertTrue(t.photoFiles.file(added).exists())
+        for (left in listOf("photos.new", "photos.old", "photo-swap.marker")) assertFalse(left, File(base, left).exists())
+    }
+
+    @Test
+    fun aRestoreStopsWhileAFailedSwapCantBeRecovered() = runTest {
+        val (project, photo) = restoreWithFailedSwap()
+        val safety = backup.safetyExport.readBytes()
+        val empty = zipOf("backup.json" to """{"format":1,"tables":{}}""".toByteArray())
+        t.photoFiles.dir.setWritable(false)
+        val error = runCatching { backup.import(backup.prepareImport(empty.inputStream())) }.exceptionOrNull()
+        t.photoFiles.dir.setWritable(true)
+
+        assertTrue("expected an error, got $error", error is IOException)
+        assertNotNull(t.projects.get(project))
+        assertTrue(File(base, "photos.new/$photo.jpg").exists())
+        assertTrue(File(base, "photo-swap.marker").exists())
+        assertTrue(safety.contentEquals(backup.safetyExport.readBytes()))
+        assertFalse(File(base, "import-safety.zip.tmp").exists())
+
+        backup.recoverPhotoSwap() // e.g. on the next start
         assertTrue(t.photoFiles.file(photo).exists())
     }
 
