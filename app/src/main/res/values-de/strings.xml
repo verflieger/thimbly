@@ -318,7 +318,6 @@
     <string name="picker_empty_fabric">Noch keine Stoffe – tippe einen Namen ein, um einen anzulegen. Der Vorrat zeigt, wie viel von jedem Stoff übrig ist.</string>
     <string name="project_fabrics">Stoff</string>
     <string name="project_add_fabric">Stoff</string>
-    <string name="fabric_untitled">Stoff</string>
     <string name="fabric_name_optional">Name (optional)</string>
     <string name="fabric_link_used">%1$s verbraucht</string>
     <string name="fabric_link_add_used">Menge hinzufügen</string>
@@ -384,4 +383,38 @@
     <string name="pdf_sewn_for">Genäht für %1$s</string>
     <string name="pdf_footer">Thimbly · %1$s</string>
     <string name="pdf_by">von %1$s</string>
+    <!-- Kurzwaren (SPEC 4.5) -->
+    <string name="notions">Kurzwaren</string>
+    <string name="notion">Kurzware</string>
+    <string name="notion_new">Neue Kurzware</string>
+    <string name="notion_deleted">Kurzware gelöscht</string>
+    <string name="notions_empty">Noch keine Kurzwaren. Lege Knöpfe, Reißverschlüsse oder Gummiband mit einem Foto an; jedes Projekt zeigt, was es verbraucht hat, und der Vorrat, was noch da ist.</string>
+    <string name="picker_choose_notion">Kurzware wählen</string>
+    <string name="picker_empty_notion">Noch keine Kurzwaren – tippe einen Namen ein, um eine anzulegen. Der Vorrat zeigt, wie viel jeweils übrig ist.</string>
+    <string name="notion_open">Kurzware öffnen</string>
+    <string name="notion_kind">Art</string>
+    <string name="notion_by_piece">Stückware</string>
+    <string name="notion_by_metre">Meterware</string>
+    <string name="notion_buttons">Knöpfe</string>
+    <string name="notion_zipper">Reißverschluss</string>
+    <string name="notion_thread">Garn</string>
+    <string name="notion_thread_hint">In Spulen gezählt</string>
+    <string name="notion_thread_used_hint">Leer lassen, bis eine Spule aufgebraucht ist</string>
+    <string name="notion_other">Sonstiges</string>
+    <string name="notion_elastic">Gummiband</string>
+    <string name="notion_endless_zipper">Endlosreißverschluss</string>
+    <string name="notion_endless_zipper_hint">Zum Zuschneiden</string>
+    <string name="notion_hook_and_loop">Klettband</string>
+    <string name="notion_tape">Schrägband &amp; Bänder</string>
+    <string name="notion_tape_hint">Auch Gurtband, Kordel, Spitze</string>
+    <string name="fabric_interfacing">Vlieseline</string>
+    <string name="unit_pcs">Stk.</string>
+    <plurals name="amount_pieces">
+        <item quantity="one">%1$d Stk.</item>
+        <item quantity="other">%1$d Stk.</item>
+    </plurals>
+    <plurals name="notion_count">
+        <item quantity="one">%1$d Kurzware</item>
+        <item quantity="other">%1$d Kurzwaren</item>
+    </plurals>
 </resources>

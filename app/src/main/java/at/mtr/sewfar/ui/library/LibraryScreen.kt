@@ -19,7 +19,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.SearchOff
-import androidx.compose.material.icons.outlined.Texture
 import androidx.compose.material.icons.outlined.Tune
 import at.mtr.sewfar.ui.photos.ImageSource
 import at.mtr.sewfar.data.fabricCovers
@@ -81,7 +80,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /** The Sewing room's lists (SPEC 2), each its own screen opened from the overview. */
-enum class LibraryTab { PATTERNS, FABRICS, PEOPLE, MACHINES, PURCHASES }
+enum class LibraryTab { PATTERNS, FABRICS, NOTIONS, PEOPLE, MACHINES, PURCHASES }
 
 /** A row of a Sewing room list: title, an optional second line and, for patterns, the cover photo (SPEC 3.5) and type (SPEC 4.1). */
 data class LibraryItem(
@@ -106,7 +105,7 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** The fabric stash (SPEC 4.4), newest first, with covers and what is left. */
+    /** The stash of fabrics and notions (SPEC 4.4, 4.5), newest first, with covers and what is left. */
     val fabrics = combine(container.fabrics.observeAll(), container.photos.observeAllOfType(PhotoOwner.FABRIC)) { fabrics, photos ->
         val covers = fabricCovers(fabrics, photos)
         fabrics.map { FabricItem(it, covers[it.fabric.id]) }
@@ -151,6 +150,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
     var creatingPerson by rememberSaveable { mutableStateOf(false) }
     var creatingMachine by rememberSaveable { mutableStateOf(false) }
     var creatingPattern by rememberSaveable { mutableStateOf(false) }
+    val stash = if (tab == LibraryTab.NOTIONS) Stash.NOTIONS else Stash.FABRICS
     var creatingFabric by rememberSaveable { mutableStateOf(false) }
     val fabrics by viewModel.fabrics.collectAsStateWithLifecycle()
     val purchases by viewModel.purchases.collectAsStateWithLifecycle()
@@ -198,7 +198,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
                         LibraryTab.PURCHASES -> creatingPurchase = true
                         LibraryTab.MACHINES -> creatingMachine = true
                         LibraryTab.PATTERNS -> creatingPattern = true
-                        LibraryTab.FABRICS -> creatingFabric = true
+                        LibraryTab.FABRICS, LibraryTab.NOTIONS -> creatingFabric = true
                         LibraryTab.PEOPLE -> creatingPerson = true
                     }
                 },
@@ -206,8 +206,10 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
             ) { Icon(Icons.Outlined.Add, stringResource(tab.addLabel)) }
         },
     ) { padding ->
-        if (tab == LibraryTab.FABRICS) {
-            fabrics?.let { FabricGrid(it, padding, query, onOpen = { id -> onOpen(LibraryTab.FABRICS, id) }) }
+        if (tab == LibraryTab.FABRICS || tab == LibraryTab.NOTIONS) {
+            fabrics?.let { all ->
+                FabricGrid(stash, all.filter { Stash.of(it.fabric.fabric.notionKind) == stash }, padding, query, onOpen = { id -> onOpen(tab, id) })
+            }
             return@Scaffold
         }
         if (tab == LibraryTab.PURCHASES) {
@@ -287,12 +289,12 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
     }
     if (creatingFabric) {
         NewFabricDialog(
-            currency = currency, today = viewModel.today(), stage = viewModel::stagePhoto,
+            stash, currency = currency, today = viewModel.today(), stage = viewModel::stagePhoto,
             onSave = { fabric, photo ->
                 creatingFabric = false
                 scope.launch {
                     val id = viewModel.createFabric(fabric, photo)
-                    withContext(Dispatchers.Main) { onOpen(LibraryTab.FABRICS, id) }
+                    withContext(Dispatchers.Main) { onOpen(tab, id) }
                 }
             },
             onDismiss = { creatingFabric = false },
@@ -313,7 +315,8 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
 internal val LibraryTab.icon: ImageVector
     get() = when (this) {
         LibraryTab.PATTERNS -> Icons.Outlined.ContentCut
-        LibraryTab.FABRICS -> Icons.Outlined.Texture
+        LibraryTab.FABRICS -> Stash.FABRICS.icon
+        LibraryTab.NOTIONS -> Stash.NOTIONS.icon
         LibraryTab.PEOPLE -> Icons.Outlined.Group
         LibraryTab.MACHINES -> Icons.Outlined.Tune
         LibraryTab.PURCHASES -> Icons.AutoMirrored.Outlined.ReceiptLong
@@ -323,6 +326,7 @@ internal val LibraryTab.title: Int
     get() = when (this) {
         LibraryTab.PATTERNS -> R.string.library_patterns
         LibraryTab.FABRICS -> R.string.library_fabrics
+        LibraryTab.NOTIONS -> R.string.notions
         LibraryTab.MACHINES -> R.string.library_machines
         LibraryTab.PEOPLE -> R.string.library_people
         LibraryTab.PURCHASES -> R.string.library_purchases
@@ -332,6 +336,7 @@ private val LibraryTab.addLabel: Int
     get() = when (this) {
         LibraryTab.PATTERNS -> R.string.pattern_new
         LibraryTab.FABRICS -> R.string.fabric_new
+        LibraryTab.NOTIONS -> R.string.notion_new
         LibraryTab.MACHINES -> R.string.machine_new
         LibraryTab.PEOPLE -> R.string.person_new
         LibraryTab.PURCHASES -> R.string.purchase_new
@@ -341,6 +346,7 @@ private val LibraryTab.empty: Int
     get() = when (this) {
         LibraryTab.PATTERNS -> R.string.patterns_empty
         LibraryTab.FABRICS -> R.string.fabrics_empty
+        LibraryTab.NOTIONS -> R.string.notions_empty
         LibraryTab.MACHINES -> R.string.machines_empty
         LibraryTab.PEOPLE -> R.string.people_empty
         LibraryTab.PURCHASES -> R.string.purchases_empty

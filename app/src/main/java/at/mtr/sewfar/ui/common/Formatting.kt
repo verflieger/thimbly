@@ -11,6 +11,9 @@ import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Currency
 import java.util.Locale
+import androidx.compose.ui.platform.LocalResources
+import at.mtr.sewfar.R
+import at.mtr.sewfar.domain.NotionKind
 
 /** The app's current locale (follows the phone or the per-app language setting). */
 val currentLocale: Locale
@@ -37,6 +40,16 @@ fun formatMoney(cents: Long, currency: Currency, locale: Locale): String =
 
 /** A length stored in cm shown in metres with up to two decimals (SPEC 4.4): "1.5 m" / "1,5 m". */
 fun formatMetres(cm: Int, locale: Locale): String = metresInput(cm, locale) + " m"
+
+/** An amount of a fabric ([kind] null) or notion in its unit (SPEC 4.5): "1.5 m" or "8 pcs". The only place that decides it. */
+fun formatAmount(res: Resources, amount: Int, kind: NotionKind?): String =
+    if (kind?.inPieces == true) res.getQuantityString(R.plurals.amount_pieces, amount, amount) else formatMetres(amount, res.configuration.locales[0])
+
+@Composable
+fun formatAmount(amount: Int, kind: NotionKind?): String = formatAmount(LocalResources.current, amount, kind)
+
+/** The editable form of [formatAmount], which [at.mtr.sewfar.domain.Lengths.parseAmount] reads back. */
+fun amountInput(amount: Int, kind: NotionKind?, locale: Locale): String = if (kind?.inPieces == true) amount.toString() else metresInput(amount, locale)
 
 /** The editable form of a length in cm: "1.5" / "1,5", no grouping, so [at.mtr.sewfar.domain.Lengths] reads it back. */
 fun metresInput(cm: Int, locale: Locale): String =

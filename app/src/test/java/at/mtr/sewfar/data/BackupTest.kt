@@ -4,6 +4,7 @@ import at.mtr.sewfar.data.backup.AutoBackup
 import at.mtr.sewfar.data.backup.BackupException
 import at.mtr.sewfar.data.backup.BackupFolder
 import at.mtr.sewfar.data.backup.BackupRepository
+import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.ProjectStatus
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
@@ -342,6 +343,28 @@ class BackupTest {
     fun formatElevenFixtureKeepsTheNewFabricType() = runTest {
         backup.import(backup.prepareImport(javaClass.classLoader!!.getResourceAsStream("backup/format11.zip")!!))
         assertEquals(at.mtr.sewfar.domain.FabricType.SILK, t.fabrics.observeAll().first().single().fabric.type)
+    }
+
+    /** Format 12 adds notions and the fabric type interfacing (SPEC 8.1). */
+    @Test
+    fun formatTwelveFixtureKeepsNotions() = runTest {
+        backup.import(backup.prepareImport(javaClass.classLoader!!.getResourceAsStream("backup/format12.zip")!!))
+        val (notions, fabrics) = t.fabrics.observeAll().first().partition { it.fabric.notionKind != null }
+        assertEquals(at.mtr.sewfar.domain.FabricType.INTERFACING, fabrics.single().fabric.type)
+        val buttons = notions.single()
+        assertEquals(listOf("Fixture buttons", NotionKind.BUTTONS, "11.5 mm", 12, 8), with(buttons) { listOf(fabric.name, fabric.notionKind, fabric.size, fabric.amountCm, remainingCm) })
+    }
+
+    /** SPEC 8.1: every older format still restores, and its fabrics stay fabrics. */
+    @Test
+    fun fabricsOfOlderFormatsStayFabrics() = runTest {
+        for (format in 1..11) {
+            backup.import(backup.prepareImport(javaClass.classLoader!!.getResourceAsStream("backup/format$format.zip")!!))
+            assertTrue("format $format", t.count("project") > 0)
+            val fabrics = t.fabrics.observeAll().first()
+            assertEquals("format $format", if (format < 8) 0 else 1, fabrics.size)
+            for (f in fabrics) assertEquals("format $format", listOf(null, ""), listOf(f.fabric.notionKind, f.fabric.size))
+        }
     }
 
     /** SPEC 8.1: a backup older than format 7 restores like the schema 6 migration: the project's size on its patterns. */

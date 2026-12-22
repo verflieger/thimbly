@@ -14,6 +14,15 @@ class LengthsTest {
         for (bad in listOf("", "abc", "-1", "1,255", "1.5 m")) assertEquals(bad, null, Lengths.parseMetres(bad))
     }
 
+    /** SPEC 4.5: the kind sets the unit; a fabric has none. */
+    @Test
+    fun parsesAmountsInTheKindsUnit() {
+        assertEquals(8, Lengths.parseAmount("8", NotionKind.BUTTONS))
+        assertEquals(null, Lengths.parseAmount("1,5", NotionKind.BUTTONS))
+        assertEquals(150, Lengths.parseAmount("1,5", NotionKind.ELASTIC))
+        assertEquals(800, Lengths.parseAmount("8", null))
+    }
+
     @Test
     fun parsesWholeNumbers() {
         assertEquals(150, Lengths.parseWhole("150"))

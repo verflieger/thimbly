@@ -14,6 +14,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.GraphicsMode
+import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.PurchaseCategory
 import java.time.LocalDate
@@ -177,6 +178,18 @@ class FabricRepositoryTest {
         val purchase = t.purchases.observeAll().first().single()
         assertEquals(listOf("Jersey · Blue", 1250L, t.time.today()), listOf(purchase.name, purchase.priceCents, purchase.boughtOn))
         assertEquals(purchase.id, fabric(jersey).fabric.purchaseId)
+    }
+
+    /** SPEC 4.5: a notion's price is an expense of category Notions, its amounts are counted like a fabric's. */
+    @Test
+    fun aNotionIsPaidAndUsedLikeAFabric() = runTest {
+        val buttons = t.fabrics.create(NewFabric(notionKind = NotionKind.BUTTONS, size = " 11.5 mm ", amountCm = 12, priceCents = 390, expenseName = "Buttons"))
+        assertEquals(listOf(NotionKind.BUTTONS, "11.5 mm"), fabric(buttons).fabric.let { listOf(it.notionKind, it.size) })
+        assertEquals(PurchaseCategory.NOTIONS, t.purchases.observeAll().first().single().category)
+        val project = linkUsing(buttons, 4, ProjectStatus.PLANNED)
+        assertEquals(8, fabric(buttons).remainingCm)
+        val link = t.projects.observeFabrics(project).first().single()
+        assertEquals(listOf(NotionKind.BUTTONS, "11.5 mm"), listOf(link.notionKind, link.size))
     }
 
     /** SPEC 3.2: the dropped fabric notes move to the end of the notes once; running it again changes nothing. */

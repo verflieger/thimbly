@@ -71,7 +71,8 @@ import at.mtr.sewfar.ui.common.MeasurementsView
 import at.mtr.sewfar.ui.common.SectionLabel
 import at.mtr.sewfar.ui.common.TextDialog
 import at.mtr.sewfar.ui.common.format
-import at.mtr.sewfar.ui.common.formatMetres
+import at.mtr.sewfar.ui.common.formatAmount
+import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.ui.common.currentLocale
 import at.mtr.sewfar.ui.common.formatCm
 import at.mtr.sewfar.ui.common.label
@@ -124,6 +125,8 @@ fun <T : Any> RecordScreen(
     /** False for a fabric (SPEC 4.4): its name may be cleared. */
     nameRequired: Boolean = true,
     onRename: (String) -> Unit = {},
+    /** The kind of a notion (SPEC 4.5), which sets the unit of the amounts under "Used in". */
+    notionKindOf: (T) -> NotionKind? = { null },
     view: @Composable ColumnScope.(record: T) -> Unit,
 ) {
     val loaded by viewModel.state.collectAsStateWithLifecycle()
@@ -159,7 +162,7 @@ fun <T : Any> RecordScreen(
                             headlineContent = { Text(p.name.ifBlank { stringResource(R.string.project_untitled) }) },
                             // A fabric's projects also show the amount used (SPEC 4.4).
                             supportingContent = {
-                                Text(listOfNotNull(stringResource(p.status.label), p.usedCm?.let { formatMetres(it, currentLocale) }).joinToString(" · "))
+                                Text(listOfNotNull(stringResource(p.status.label), p.usedCm?.let { formatAmount(it, notionKindOf(record)) }).joinToString(" · "))
                             },
                             colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                             modifier = Modifier.clickable { onOpenProject(p.id) },

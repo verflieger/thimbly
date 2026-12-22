@@ -252,9 +252,10 @@ fun PurchaseScreen(viewModel: PurchaseViewModel, onBack: () -> Unit, onOpenFabri
         AddDetails(adds)
         fabric?.let { (f, cover) ->
             Column {
-                SectionLabel(stringResource(R.string.project_fabrics))
+                val stash = Stash.of(f.notionKind)
+                SectionLabel(stringResource(stash.one))
                 ListItem(
-                    leadingContent = { CoverThumbnail(cover, LibraryTab.FABRICS.icon, 48.dp) },
+                    leadingContent = { CoverThumbnail(cover, stash.icon, 48.dp) },
                     headlineContent = { Text(fabricLabel(f)) },
                     colors = ListItemDefaults.colors(containerColor = Color.Transparent),
                     modifier = Modifier.clickable { onOpenFabric(f.id) }.testTag("purchaseFabric"),

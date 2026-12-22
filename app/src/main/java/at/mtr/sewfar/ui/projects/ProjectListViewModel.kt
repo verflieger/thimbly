@@ -92,7 +92,7 @@ class ProjectListViewModel(private val container: AppContainer) : ViewModel() {
                     // Translated here, in the app's language when the data last changed (a language switch catches up then).
                     fabricNames[p.id].orEmpty().flatMap { f ->
                         listOfNotNull(
-                            f.name, f.type?.let { container.string(it.label) },
+                            f.name, f.type?.let { container.string(it.label) }, f.notionKind?.let { container.string(it.label) }, f.size,
                             enumOrNull<FabricColour>(f.colour)?.let { container.string(it.label) },
                             enumOrNull<FabricPattern>(f.print)?.let { container.string(it.label) },
                         )

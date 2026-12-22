@@ -18,10 +18,10 @@ enum class GarmentType { DRESS, SKIRT, T_SHIRT, HOODIE, TOP, TROUSERS, JACKET, B
 /** SPEC 4.4: what a fabric is. Declaration order = menu order within each [FabricGroup]; stored by name, so inserting is safe. */
 enum class FabricType {
     JERSEY, SWEAT, RIBBING, FRENCH_TERRY, VELOUR, FLEECE, WOVEN_COTTON, LINEN, DENIM, CORDUROY, CANVAS, JACQUARD, VISCOSE, SILK, MUSLIN,
-    WOOL, BOILED_WOOL, SOFTSHELL, OTHER,
+    WOOL, BOILED_WOOL, INTERFACING, SOFTSHELL, OTHER,
 }
 
-/** SPEC 4.4: the groups of the type menu, in menu order; null = the ungrouped rest (Softshell, Other). */
+/** SPEC 4.4: the groups of the type menu, in menu order; null = the ungrouped rest (Interfacing, Softshell, Other). */
 enum class FabricGroup { KNIT, WOVEN }
 
 val FabricType.group: FabricGroup?
@@ -29,8 +29,17 @@ val FabricType.group: FabricGroup?
         FabricType.JERSEY, FabricType.SWEAT, FabricType.RIBBING, FabricType.FRENCH_TERRY, FabricType.VELOUR, FabricType.FLEECE -> FabricGroup.KNIT
         FabricType.WOVEN_COTTON, FabricType.LINEN, FabricType.DENIM, FabricType.CORDUROY, FabricType.CANVAS, FabricType.JACQUARD,
         FabricType.VISCOSE, FabricType.SILK, FabricType.MUSLIN, FabricType.WOOL, FabricType.BOILED_WOOL -> FabricGroup.WOVEN
-        FabricType.SOFTSHELL, FabricType.OTHER -> null
+        FabricType.INTERFACING, FabricType.SOFTSHELL, FabricType.OTHER -> null
     }
+
+/**
+ * SPEC 4.5: what a notion is, stored by name in `fabric.notionKind` (null = a fabric). [inPieces]: its amounts are whole
+ * pieces, else cm like a fabric's. Declaration order = menu order within each unit.
+ */
+enum class NotionKind(val inPieces: Boolean) {
+    BUTTONS(true), ZIPPER(true), THREAD(true), OTHER(true),
+    ELASTIC(false), ENDLESS_ZIPPER(false), HOOK_AND_LOOP(false), TAPE(false),
+}
 
 /** SPEC 4.4: a fabric's main colour, stored by name in `fabric.colour` ("" = none). Declaration order = swatch order. */
 enum class FabricColour { WHITE, BEIGE, BROWN, GREY, BLACK, BLUE, GREEN, YELLOW, ORANGE, RED, PINK, PURPLE, MULTICOLOUR }

@@ -1,6 +1,7 @@
 package at.mtr.sewfar.ui
 
 import at.mtr.sewfar.data.NewFabric
+import at.mtr.sewfar.domain.NotionKind
 import androidx.compose.ui.test.getBoundsInRoot
 import kotlinx.coroutines.runBlocking
 import androidx.compose.ui.test.hasTestTag
@@ -48,6 +49,7 @@ class NavigationTest {
             c.patterns.create("Raglan")
             c.fabrics.create(NewFabric("Jersey blue", amountCm = 250))
             c.fabrics.create(NewFabric("Ribbing"))
+            c.fabrics.create(NewFabric("Soft elastic", notionKind = NotionKind.ELASTIC, amountCm = 500)) // no fabric: not counted
             val juki = c.machines.create("Juki", MachineType.COVERSTITCH)
             c.machines.create("Bernina", MachineType.SEWING_MACHINE)
             c.machines.createSetup(juki, "Hem")
@@ -57,10 +59,11 @@ class NavigationTest {
         compose.onNodeWithTag("library").performClick()
         compose.waitFor("1 pattern")
         compose.onNodeWithText("2 fabrics · 2.5 m").assertExists() // only the fabric with an amount adds metres
+        compose.onNodeWithText("1 notion").assertExists()
         compose.onNodeWithText("None yet").assertExists() // no people
         compose.onNodeWithText("2 machines · 1 setting").assertExists()
         compose.onNodeWithText("$year: €18.50").performScrollTo().assertExists()
-        for ((tab, text) in listOf("PATTERNS" to "Raglan", "FABRICS" to "Jersey blue", "PEOPLE" to "No people yet.", "MACHINES" to "Juki", "PURCHASES" to "Jersey")) {
+        for ((tab, text) in listOf("PATTERNS" to "Raglan", "FABRICS" to "Jersey blue", "NOTIONS" to "Soft elastic", "PEOPLE" to "No people yet.", "MACHINES" to "Juki", "PURCHASES" to "Jersey")) {
             compose.openRoomList(tab)
             compose.waitFor(text)
             compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
@@ -123,7 +126,7 @@ class NavigationTest {
         compose.waitFor("No projects yet.")
         compose.onNodeWithTag("library").performClick()
         compose.waitFor("None yet")
-        assertEquals(5, compose.onAllNodes(hasText("None yet")).fetchSemanticsNodes().size)
+        assertEquals(6, compose.onAllNodes(hasText("None yet")).fetchSemanticsNodes().size)
         compose.onNodeWithTag("add").assertDoesNotExist() // no "+" and no search on the overview
         compose.onNodeWithTag("librarySearch").assertDoesNotExist()
         val c = (compose.activity.application as SewFarApp).container

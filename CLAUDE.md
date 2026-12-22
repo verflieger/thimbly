@@ -41,6 +41,9 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
   people, machines, settings ("setups"), purchases; `settings/` = Settings screen; navigation in `ui/SewFarRoot.kt`, theme in `ui/theme/Theme.kt`).
 - Navigation: no bottom bar; the project list is home; the Sewing room (user-visible name of the Library; dress-form top-bar icon) and Settings (top-bar icon) open from it, "New project" is the one FAB. Keep the short slide
   transitions in `SewFarRoot` (the 700 ms default fades made the app feel laggy).
+- **Notions are fabrics with a `notionKind`** (SPEC 4.5): same table, links, photos, repository, page and form. The queries
+  return both; `Stash` (`ui/library/Fabrics.kt`) splits them and holds the texts that differ. `amountCm`/`usedCm` hold
+  pieces for kinds counted by the piece: show them with `formatAmount`, read them with `Lengths.parseAmount`.
 - **Data rules** (SPEC 1, 6, 7): UUID string keys. Delete through `SoftDeleter`, which stamps `deletedAt` on the row
   and its cascade (SPEC 6) and returns a `DeletionToken`; the UI passes it to `messages.showUndo(text, token)`,
   which undoes through `AppContainer.undo` (repositories have no `undo`). After the 60 s Undo window
@@ -56,7 +59,8 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
   fields are edited alone; only a group of values (measurements, a setting's values, a fabric's "Bought") opens one
   full-screen `FormDialog` (back saves via `backSaves`); state changes (status, timer, links, photos) are written at once.
 - **Frozen formats** (SPEC 7, 8): database schemas 1–9 and backup formats 1–11 are released (v0.1, v0.1.3, v0.2.0, v0.3.0,
-  v0.4.0, v0.6.0, v0.7.0, v0.8.0, v0.9.0; testers use real data). A schema change needs a new `SewFarDatabase.VERSION`, a migration in `SewFarDatabase.MIGRATIONS` and
+  v0.4.0, v0.6.0, v0.7.0, v0.8.0, v0.9.0; testers use real data); schema 10 and backup format 12 (notions, SPEC 4.5)
+  are not released yet and freeze with the next release. A schema change needs a new `SewFarDatabase.VERSION`, a migration in `SewFarDatabase.MIGRATIONS` and
   a case in `MigrationTest` (`SchemaFreezeTest` pins the v1 hash and requires an exported schema and a migration for
   every step); never edit a released schema or drop the database. A backup format change needs a new `BackupRepository.FORMAT`, reading
   of all older formats, and a new fixture. A new enum entry (stored by name) is a backup format change too: an

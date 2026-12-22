@@ -274,7 +274,7 @@ fun SewFarRoot(container: AppContainer) {
                             nav.open(
                                 when (t) {
                                     LibraryTab.PATTERNS -> PatternRoute(id)
-                                    LibraryTab.FABRICS -> FabricRoute(id)
+                                    LibraryTab.FABRICS, LibraryTab.NOTIONS -> FabricRoute(id)
                                     LibraryTab.MACHINES -> MachineRoute(id)
                                     LibraryTab.PEOPLE -> PersonRoute(id)
                                     LibraryTab.PURCHASES -> PurchaseRoute(id)

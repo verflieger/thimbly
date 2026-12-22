@@ -6,7 +6,10 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
+import at.mtr.sewfar.data.NewFabric
+import at.mtr.sewfar.domain.FabricColour
 import at.mtr.sewfar.domain.MachineType
+import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.ProjectStatus
 import java.io.ByteArrayOutputStream
@@ -16,7 +19,7 @@ import kotlinx.coroutines.launch
 
 /**
  * Debug only: `adb shell am broadcast -n at.mtr.sewfar.dbg/at.mtr.sewfar.DemoDataReceiver --es lang de` adds sample projects,
- * patterns, people with measurements and machines (in English or German) for store screenshots. Does nothing if
+ * patterns, people with measurements, machines and notions (in English or German) for store screenshots. Does nothing if
  * projects exist.
  */
 class DemoDataReceiver : BroadcastReceiver() {
@@ -115,6 +118,19 @@ class DemoDataReceiver : BroadcastReceiver() {
         p.addTime(hoodieAnna, today.minusDays(6), 95)
         p.setStatus(hoodieAnna, ProjectStatus.IN_PROGRESS)
         c.photos.add(PhotoOwner.PROJECT, hoodieAnna) { image(0xFFD9A441.toInt(), 0xFF2F6474.toInt(), 2).inputStream() }
+
+        // Notions (SPEC 4.5): one by the piece with a price and one by the metre on projects, two loose
+        val buttons = c.fabrics.create(NewFabric(
+            t("Shell buttons", "Perlmuttknöpfe"), notionKind = NotionKind.BUTTONS, size = t("11.5 mm", "11,5 mm"), colour = FabricColour.WHITE.name, amountCm = 12,
+            priceCents = 390, shop = t("Market", "Stoffmarkt"), boughtOn = today.minusMonths(6), expenseName = t("Shell buttons", "Perlmuttknöpfe"), location = t("Button tin", "Knopfdose"),
+        ))
+        p.addFabric(summer, buttons)
+        p.setFabricUsed(p.observeFabrics(summer).first().last().linkId, 4)
+        val elastic = c.fabrics.create(NewFabric(notionKind = NotionKind.ELASTIC, size = t("2 cm wide", "2 cm breit"), colour = FabricColour.BLACK.name, amountCm = 500))
+        p.addFabric(twirl, elastic)
+        p.setFabricUsed(p.observeFabrics(twirl).first().last().linkId, 60)
+        c.fabrics.create(NewFabric(notionKind = NotionKind.ZIPPER, size = "20 cm", colour = FabricColour.BLUE.name, amountCm = 3))
+        c.fabrics.create(NewFabric(t("Jersey thread", "Overlockgarn"), notionKind = NotionKind.THREAD, colour = FabricColour.PURPLE.name, amountCm = 4))
 
         // Planned
         val winter = p.create(t("Winter coat for Lena", "Wintermantel für Lena"))

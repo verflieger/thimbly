@@ -92,6 +92,7 @@ import at.mtr.sewfar.ui.library.NewPatternDialog
 import at.mtr.sewfar.ui.library.NewPersonDialog
 import at.mtr.sewfar.ui.library.SetupDialog
 import at.mtr.sewfar.ui.library.SetupDraft
+import at.mtr.sewfar.ui.library.Stash
 import at.mtr.sewfar.ui.photos.CoverThumbnail
 import at.mtr.sewfar.ui.photos.PhotoImage
 import at.mtr.sewfar.ui.photos.PhotoStrip
@@ -233,10 +234,12 @@ fun ProjectDetailScreen(
                 // Without patterns the project keeps one size; with them, each pattern has its own (SPEC 3.2).
                 EditableText(stringResource(R.string.project_size), project.size, "size", addChips, singleLine = true, onSave = viewModel::setSize)
             }
-            FabricSection(
-                state, viewModel, addChips,
-                onRemove = { link -> removeWithUndo { viewModel.removeFabric(link) } }, onOpenFabric = onOpenFabric,
-            )
+            Stash.entries.forEach { stash ->
+                FabricSection(
+                    stash, state, viewModel, addChips,
+                    onRemove = { link -> removeWithUndo { viewModel.removeFabric(link) } }, onOpenFabric = onOpenFabric,
+                )
+            }
 
             val person = state.person
             if (person != null) {

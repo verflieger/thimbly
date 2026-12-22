@@ -64,7 +64,7 @@ fun SewingRoomScreen(viewModel: LibraryViewModel, onBack: () -> Unit, onOpenList
         // Nothing until the data is there, so no "None yet" flashes up.
         val lists = items ?: return@Scaffold
         val expenses = purchases ?: return@Scaffold
-        val stash = fabrics ?: return@Scaffold
+        val (stash, notions) = (fabrics ?: return@Scaffold).partition { it.fabric.fabric.notionKind == null }
         val machines = lists.getValue(LibraryTab.MACHINES)
         // A machine's subtitle is its setting count (LibraryViewModel).
         val settings = machines.sumOf { it.subtitle.toInt() }
@@ -79,6 +79,8 @@ fun SewingRoomScreen(viewModel: LibraryViewModel, onBack: () -> Unit, onOpenList
             val fabricLine = if (stash.isEmpty()) none else pluralStringResource(R.plurals.fabric_count, onShelf.size, onShelf.size) +
                 (metres?.let { " · " + formatMetres(it, currentLocale) } ?: "")
             RoomRow(LibraryTab.FABRICS, fabricLine, onOpenList)
+            val unused = notions.count { !it.fabric.usedUp }
+            RoomRow(LibraryTab.NOTIONS, if (notions.isEmpty()) none else pluralStringResource(R.plurals.notion_count, unused, unused), onOpenList)
             SectionHeader(stringResource(R.string.room_people_machines))
             RoomRow(LibraryTab.PEOPLE, lists.getValue(LibraryTab.PEOPLE).size.takeIf { it > 0 }
                 ?.let { pluralStringResource(R.plurals.person_count, it, it) } ?: none, onOpenList)
