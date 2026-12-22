@@ -16,6 +16,8 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import java.io.OutputStream
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
 import java.time.Instant
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -240,8 +242,8 @@ class BackupRepository(
             // photo swap, so photos.new holds nothing needed in step 5.
             safetyTemp.outputStream().use { export(it) }
             safetyTemp.syncToStorage()
-            safetyExport.delete()
-            if (!safetyTemp.renameTo(safetyExport)) throw IOException("Could not store the safety export")
+            // Replaces the old one in one step: a kill or a failure never leaves none.
+            Files.move(safetyTemp.toPath(), safetyExport.toPath(), StandardCopyOption.ATOMIC_MOVE)
 
             // 5. Extract photos.
             photosNew.deleteRecursively()

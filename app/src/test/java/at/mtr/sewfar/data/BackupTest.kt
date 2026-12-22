@@ -489,6 +489,23 @@ class BackupTest {
         assertTrue(t.photoFiles.file(photo).exists())
     }
 
+    @Test
+    fun aFailedRenameKeepsTheOldSafetyExport() = runTest {
+        backup.import(backup.prepareImport(exportBytes().inputStream()))
+        val old = backup.safetyExport.readBytes()
+        val plan = backup.prepareImport(exportBytes().inputStream())
+        val temp = File(base, "import-safety.zip.tmp")
+        // A folder can't replace a file, so the rename fails (unless the old file is deleted first).
+        t.onQuery = { sql -> if (sql == "SELECT * FROM photo" && temp.delete()) temp.mkdir() }
+
+        val failure = runCatching { backup.import(plan) }.exceptionOrNull()
+
+        assertTrue("$failure", failure is IOException)
+        assertTrue(backup.safetyExport.isFile)
+        assertTrue(old.contentEquals(backup.safetyExport.readBytes()))
+        assertFalse(temp.exists())
+    }
+
     /** SPEC 8.2: the same when the marker can't be created, or is created but can't be forced to storage. */
     @Test
     fun aFailedMarkerLeavesNoFilesAndKeepsThePhotos() = runTest {
