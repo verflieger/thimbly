@@ -80,8 +80,7 @@ class StopTimerReceiver : BroadcastReceiver() {
         val pending = goAsync()
         container.appScope.launch {
             try {
-                val long = container.projects.stopTimer(projectId, ask = false)
-                if (long.isNotEmpty()) container.settings.addPendingLongStops(long.map { it.id })
+                container.projects.stopTimer(projectId)
             } finally {
                 pending.finish()
             }

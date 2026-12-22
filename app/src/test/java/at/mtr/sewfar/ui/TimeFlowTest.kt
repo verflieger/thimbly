@@ -72,15 +72,15 @@ class TimeFlowTest {
         Espresso.pressBack()
         waitFor("40 min")
 
-        // A timer stopped after a long run (here: reported directly) asks on whatever screen is open.
-        runBlocking { projects.longStops.send(projects.observeTime(projectId).first().single()) }
+        // A timer stopped after a long run (here: stored directly) asks on whatever screen is open.
+        val settings = (compose.activity.application as SewFarApp).container.settings
+        runBlocking { settings.addPendingLongStops(listOf(entry.id)) }
         waitFor("Shirt – really 40 min?")
         // Rotating the phone (activity recreated) keeps the question.
         compose.activityRule.scenario.recreate()
         waitFor("Shirt – really 40 min?")
         setDuration("0:30")
         waitFor("30 min")
-        val settings = (compose.activity.application as SewFarApp).container.settings
         compose.waitUntil(5_000) { runBlocking { settings.pendingLongStops.first().isEmpty() } } // answered: not asked again
     }
 

@@ -30,7 +30,9 @@ class TestDb {
         .setQueryCallback({ sql, _ -> onQuery(sql) }, { it.run() })
         .build()
     val deleter = SoftDeleter(db, time)
-    val projects = ProjectRepository(db, deleter, time)
+    /** Time entries reported as stopped after a long run (SPEC 3.3). */
+    val longStops = mutableListOf<String>()
+    val projects = ProjectRepository(db, deleter, time) { longStops += it }
     val patterns = PatternRepository(db, deleter, time)
     val persons = PersonRepository(db, deleter, time)
     val machines = MachineRepository(db, deleter, time)

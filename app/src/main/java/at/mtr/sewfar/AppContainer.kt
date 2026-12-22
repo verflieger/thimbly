@@ -51,7 +51,7 @@ class AppContainer(private val context: Context) {
 
     private val deleter: SoftDeleter by lazy { SoftDeleter(database, time, onDelete = ::schedulePurge) }
 
-    val projects: ProjectRepository by lazy { ProjectRepository(database, deleter, time) }
+    val projects: ProjectRepository by lazy { ProjectRepository(database, deleter, time) { settings.addPendingLongStops(it) } }
     val patterns: PatternRepository by lazy { PatternRepository(database, deleter, time) }
     val persons: PersonRepository by lazy { PersonRepository(database, deleter, time) }
     val machines: MachineRepository by lazy { MachineRepository(database, deleter, time) }

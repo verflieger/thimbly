@@ -3,13 +3,10 @@ package at.mtr.sewfar.data
 import at.mtr.sewfar.domain.ProjectStatus
 import java.time.LocalDate
 import java.time.ZoneOffset
-import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -78,8 +75,6 @@ class ProjectRepositoryTest {
     fun onlyLongTimersAreReportedHoweverTheyStop() = runTest {
         val a = t.projects.create("A")
         val b = t.projects.create("B")
-        val reported = mutableListOf<String>()
-        val collecting = backgroundScope.launch(UnconfinedTestDispatcher(testScheduler)) { t.projects.longStops.receiveAsFlow().collect { reported += it.projectId } }
         t.projects.startTimer(a)
         t.time.advance(LongTimerMillis - 1)
         t.projects.stopTimer(a) // just under the limit
@@ -88,11 +83,11 @@ class ProjectRepositoryTest {
         t.projects.startTimer(b) // stops A: forgotten
         t.time.advance(LongTimerMillis)
         t.projects.setStatus(b, ProjectStatus.DONE) // stops B: forgotten
+        assertEquals(listOf(a, b), t.longStops.map { t.projects.getTime(it)!!.projectId })
         t.projects.startTimer(a)
         t.time.advance(LongTimerMillis)
         t.projects.delete(a) // stops A, but the project is going away: no question
-        assertEquals(listOf(a, b), reported)
-        collecting.cancel()
+        assertEquals(2, t.longStops.size)
     }
 
     @Test

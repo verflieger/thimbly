@@ -2,11 +2,14 @@ package at.mtr.sewfar
 
 import android.app.NotificationManager
 import androidx.test.core.app.ApplicationProvider
+import at.mtr.sewfar.data.LongTimerMillis
 import at.mtr.sewfar.data.TestDb
+import at.mtr.sewfar.data.db.TimeEntryEntity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -29,6 +32,18 @@ class TimerNotificationTest {
     private fun waitUntil(condition: () -> Boolean) {
         val end = System.currentTimeMillis() + 5_000
         while (!condition()) { check(System.currentTimeMillis() < end) { "timed out" }; Thread.sleep(20) }
+    }
+
+    /** SPEC 3.3: the question is stored with the stop, not by a screen that Android may close first. */
+    @Test
+    fun aLongStopIsStoredWithoutAnyScreen() = runBlocking {
+        val container = (context as SewFarApp).container
+        val id = container.projects.create("Coat")
+        val start = System.currentTimeMillis() - LongTimerMillis
+        container.database.projectDao().insertTime(TimeEntryEntity("long", id, startedAt = start, createdAt = start, updatedAt = start))
+        container.projects.stopTimer(id)
+        assertTrue("long" in container.settings.pendingLongStops.first())
+        container.settings.removePendingLongStops(listOf("long")) // the DataStore outlives the test
     }
 
     @Test

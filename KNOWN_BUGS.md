@@ -30,10 +30,6 @@ changing it starts with the SPEC text.
 - **Saving a backup over an existing file on Google Drive is unchecked.** The file is now opened in a mode that also
   empties it (`"wt"`), which a storage app could refuse; the export would then fail with a message. `BackupSection.kt`,
   `exportLauncher`. To do: replace a backup on Google Drive once. S, not checked.
-- **The question about a forgotten timer can get lost.** Stop a long timer in the app and Android ends Thimbly before
-  the question is stored: it is never asked, against SPEC 3.3. The gap is very short. `ProjectRepository.kt`,
-  `longStops`; `SewFarRoot.kt`, `ShellViewModel`. Fix: store it right at the stop, as the notification's Stop does,
-  and drop the channel and the `ask` option. S, found by reading.
 - **Search matches across fields.** "box 1" finds a fabric in "Box 3" made of "100 % cotton", because the 1 is found
   in 100. `SearchText.kt`, `matches`. Fix: a word of digits only matches a whole number. S, reproduced.
 - **A setting changed just before leaving Settings may not be saved.** The switches and the currency are written in
