@@ -308,7 +308,7 @@ fun ProjectDetailScreen(
         Picking.Pattern -> EntityPicker(
             title = stringResource(R.string.picker_choose_pattern),
             items = choices.patterns.map { p ->
-                PickerItem(p.id, p.name, p.designer, listOfNotNull(p.garmentType?.let { stringResource(it.label) })) { CoverThumbnail(choices.patternCovers[p.id], Icons.Outlined.ContentCut, 40.dp) }
+                PickerItem(p.id, p.name, p.designer, listOfNotNull(p.designer, p.garmentType?.let { stringResource(it.label) })) { CoverThumbnail(choices.patternCovers[p.id], Icons.Outlined.ContentCut, 40.dp) }
             },
             linked = state.patterns.map { it.patternId }.toSet(),
             onPick = { id -> id?.let(viewModel::addPattern); picking = null },
@@ -359,7 +359,7 @@ fun ProjectDetailScreen(
         )
         Picking.Setup -> EntityPicker(
             title = stringResource(R.string.picker_choose_setup),
-            items = choices.setups.map { PickerItem(it.id, setupLabel(it.title, ""), it.machineName) },
+            items = choices.setups.map { PickerItem(it.id, setupLabel(it.title, ""), it.machineName, listOf(it.machineName)) },
             linked = state.setups.map { it.setupId }.toSet(),
             onPick = { id -> id?.let(viewModel::addSetup); picking = null },
             // Preselected only when there is exactly one machine; it stays visible and changeable (SPEC 5.2).

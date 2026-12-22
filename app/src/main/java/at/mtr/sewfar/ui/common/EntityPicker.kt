@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import at.mtr.sewfar.R
 import at.mtr.sewfar.domain.SearchText
 
-/** One choice in an [EntityPicker]; [keywords] also find it but aren't shown, [leading] is e.g. a cover thumbnail. */
+/** One choice in an [EntityPicker]; the search finds it by [title] and [keywords] (not shown), not by [subtitle], [leading] is e.g. a cover thumbnail. */
 data class PickerItem(val id: String, val title: String, val subtitle: String? = null, val keywords: List<String> = emptyList(), val leading: (@Composable () -> Unit)? = null)
 
 /**
@@ -73,7 +73,7 @@ fun EntityPicker(
     emptyText: String = stringResource(R.string.picker_empty),
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val matches = items.filter { it.id !in linked && SearchText.matches(query, listOfNotNull(it.title, it.subtitle) + it.keywords) }
+    val matches = items.filter { it.id !in linked && SearchText.matches(query, it.keywords + it.title) }
     val shownEmptyText = if (items.isEmpty()) emptyText else stringResource(R.string.picker_empty)
     val exact = (existingNames ?: items.map { it.title }).any { SearchText.fold(it) == SearchText.fold(query.trim()) }
     AlertDialog(

@@ -131,18 +131,22 @@ class FabricFlowTest {
 
     /** SPEC 2: a picker finds a record by the same words as its list, also those its row doesn't show. */
     @Test
-    fun pickersFindAFabricAndAPatternByTheirType() {
+    fun pickersFindARecordByItsWordsButNotByWhatIsLeft() {
         runBlocking {
-            c.fabrics.create(NewFabric("Dino", FabricType.JERSEY, composition = "95 % cotton"))
+            c.fabrics.create(NewFabric("Dino", FabricType.JERSEY, composition = "95 % cotton", amountCm = 150))
             c.fabrics.create(NewFabric("Stars", FabricType.LINEN))
-            c.patterns.create(NewPattern("Raglan", GarmentType.T_SHIRT))
+            c.patterns.create(NewPattern("Raglan", GarmentType.T_SHIRT, designer = "Ottobre"))
+            c.machines.createSetup(c.machines.create("Juki"), "Hem")
             c.projects.create("Shirt")
         }
         waitFor("Shirt")
         compose.onNodeWithText("Shirt").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("addFabric").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("addFabric").performScrollTo().performClick()
-        compose.onNodeWithTag("pickerSearch").performTextInput("jersey")
+        compose.onNodeWithText("1.5 m left").assertExists()
+        compose.onNodeWithTag("pickerSearch").performTextInput("le") // e.g. for "Leinen"
+        compose.onNodeWithText("Dino").assertDoesNotExist()
+        compose.onNodeWithTag("pickerSearch").performTextReplacement("jersey")
         compose.onNodeWithText("Dino").assertExists()
         compose.onNodeWithText("Stars").assertDoesNotExist()
         compose.onNodeWithTag("pickerSearch").performTextReplacement("cotton")
@@ -151,6 +155,12 @@ class FabricFlowTest {
         compose.onNodeWithTag("addPattern").performScrollTo().performClick()
         compose.onNodeWithTag("pickerSearch").performTextInput("t-shirt")
         compose.onNodeWithText("Raglan").assertExists()
+        compose.onNodeWithTag("pickerSearch").performTextReplacement("ottobre")
+        compose.onNodeWithText("Raglan").assertExists()
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithTag("addSetup").performScrollTo().performClick()
+        compose.onNodeWithTag("pickerSearch").performTextInput("juki")
+        compose.onNodeWithText("Hem").assertExists()
     }
 
     @Test
