@@ -120,7 +120,7 @@ class AppContainer(private val context: Context) {
         File(dir, "${Ids.random()}.jpg").also { ImageProcessor.process(open, it, ImageProcessor.FineEdge) }.path
     }
 
-    /** Stores the phone's currency on the first expense, so a later region change doesn't relabel the amounts (SPEC 4.3). */
+    /** Stores the phone's currency when an expense is first saved or edited, so a later region change doesn't relabel the amounts (SPEC 4.3). */
     private suspend fun pinCurrency() {
         if (settings.currency.first() == null) settings.setCurrency(at.mtr.sewfar.ui.common.currencyOf(null).currencyCode)
     }

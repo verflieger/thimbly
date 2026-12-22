@@ -31,13 +31,11 @@ class PurchaseRepository(
         return id
     }
 
-    suspend fun edit(id: String, change: (PurchaseEntity) -> PurchaseEntity) {
+    suspend fun edit(id: String, change: (PurchaseEntity) -> PurchaseEntity) = db.withTransaction {
+        val current = dao.get(id) ?: return@withTransaction
         pinCurrency()
-        db.withTransaction {
-            val current = dao.get(id) ?: return@withTransaction
-            val next = change(current)
-            if (next != current) dao.update(next.copy(updatedAt = time.nowMillis()))
-        }
+        val next = change(current)
+        if (next != current) dao.update(next.copy(updatedAt = time.nowMillis()))
     }
 
     suspend fun delete(id: String): DeletionToken? = deleter.delete("purchase", id)
