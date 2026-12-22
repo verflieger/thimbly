@@ -58,8 +58,10 @@ class ProjectPdfTest {
 
         val state = t.projectPage.state(id).first()
         val values = t.machines.observeValues(setup).first().associate { it.key to it.value }
+        val res = ApplicationProvider.getApplicationContext<android.content.Context>().resources
+        assertEquals(listOf(null, "4 pcs used", null), state.fabrics.map { ProjectPdf.usedText(res, it) })
         val sheet = ProjectPdf.layOut(
-            ApplicationProvider.getApplicationContext<android.content.Context>().resources, state,
+            res, state,
             listOf(SheetSetup(setup, MachineType.SEWING_MACHINE, values, "Walking foot on")), trackTime = true, now = t.time.now, t.photoFiles::file,
         )
         assertTrue("long notes continue on another page", sheet.pageCount >= 2)

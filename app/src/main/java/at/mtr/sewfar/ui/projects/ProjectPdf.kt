@@ -17,6 +17,7 @@ import android.text.TextPaint
 import android.text.TextUtils
 import at.mtr.sewfar.R
 import at.mtr.sewfar.data.ProjectDetailState
+import at.mtr.sewfar.data.db.LinkedFabric
 import at.mtr.sewfar.data.db.doneOn
 import at.mtr.sewfar.domain.Durations
 import at.mtr.sewfar.domain.MachineTemplates
@@ -168,7 +169,7 @@ object ProjectPdf {
             val links = state.fabrics.filter { Stash.of(it.notionKind) == stash }
             if (links.isNotEmpty()) section(stash.section)
             links.forEach { f ->
-                val used = f.usedCm?.let { layout(res.getString(R.string.fabric_link_used, formatAmount(res, it, f.notionKind)), body, 40 * Mm, Layout.Alignment.ALIGN_OPPOSITE) }
+                val used = usedText(res, f)?.let { layout(it, body, 40 * Mm, Layout.Alignment.ALIGN_OPPOSITE) }
                 val name = linkedFabricTitle(res, f)
                 val bold = if (f.name.isNotBlank()) f.name.length else name.length
                 // "95% cotton, 5% elastane · 220 g/m² · 150 cm wide", only what is set.
@@ -244,6 +245,10 @@ object ProjectPdf {
             c.drawText(number, PageW - Margin - footer.measureText(number), baseline, footer)
         }
     }
+
+    /** "4 pcs used", "1.5 m used"; null without an amount. */
+    internal fun usedText(res: Resources, link: LinkedFabric): String? =
+        link.usedCm?.let { res.getString(R.string.fabric_link_used, formatAmount(res, it, link.notionKind)) }
 
     /**
      * Places blocks of the given heights on pages between [top] and [bottom]: index and y of each, page by page. A

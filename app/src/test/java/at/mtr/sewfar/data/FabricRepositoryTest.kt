@@ -192,6 +192,20 @@ class FabricRepositoryTest {
         assertEquals(listOf(NotionKind.BUTTONS, "11.5 mm"), listOf(link.notionKind, link.size))
     }
 
+    /** SPEC 4.5: a removed link still counts as used, since Undo brings its amount back. */
+    @Test
+    fun aRemovedLinkStillCountsAsUsed() = runTest {
+        val buttons = t.fabrics.create(NewFabric(notionKind = NotionKind.BUTTONS))
+        assertFalse(t.fabrics.observeHasUsed(buttons).first())
+        val project = linkUsing(buttons, 4, ProjectStatus.PLANNED)
+        val token = t.projects.removeFabric(t.projects.observeFabrics(project).first().single().linkId)!!
+        assertTrue(t.projects.observeFabrics(project).first().isEmpty())
+        assertTrue(t.fabrics.observeHasUsed(buttons).first())
+        t.deleter.undo(token)
+        assertEquals(4, t.projects.observeFabrics(project).first().single().usedCm)
+        assertTrue(t.fabrics.observeHasUsed(buttons).first())
+    }
+
     /** SPEC 3.2: the dropped fabric notes move to the end of the notes once; running it again changes nothing. */
     @Test
     fun fabricNotesFoldIntoTheNotesOnce() = runTest {

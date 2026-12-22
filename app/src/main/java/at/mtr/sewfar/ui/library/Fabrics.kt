@@ -130,6 +130,7 @@ import at.mtr.sewfar.ui.photos.StagedPhotoField
 import at.mtr.sewfar.ui.common.AddDetails
 import at.mtr.sewfar.ui.photos.ImageSource
 import at.mtr.sewfar.ui.photos.PhotoStrip
+import at.mtr.sewfar.ui.projects.typedLabel
 import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.flow.StateFlow
@@ -186,7 +187,7 @@ fun fabricLabel(res: Resources, link: LinkedFabric): String = fabricLabel(res, l
 /** A linked fabric or notion on a project (SPEC 3.2, 3.6): named "Name · Type" or "Name · Kind", else its label, which says it already. */
 fun linkedFabricTitle(res: Resources, link: LinkedFabric): String =
     if (link.name.isBlank()) fabricLabel(res, link)
-    else listOfNotNull(link.name, (link.type?.label ?: link.notionKind?.label)?.let(res::getString)).joinToString(" · ")
+    else typedLabel(link.name, (link.type?.label ?: link.notionKind?.label)?.let(res::getString))
 
 /** The swatch of a colour (SPEC 4.4); multicolour is a rainbow. */
 private fun FabricColour.brush(): Brush = when (this) {
