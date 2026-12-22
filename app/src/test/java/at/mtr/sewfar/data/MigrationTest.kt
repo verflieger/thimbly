@@ -131,6 +131,22 @@ class MigrationTest {
         }
     }
 
+    @Test
+    fun nineToTenKeepsEveryFabricAFabric() {
+        helper.createDatabase(DB, 9).use { db ->
+            db.execSQL(
+                "INSERT INTO fabric (id, name, composition, amountCm, colour, print, location, notes, createdAt, updatedAt) " +
+                    "VALUES ('f1', 'Jersey', '', 300, 'BLUE', '', '', '', 1, 1)",
+            )
+        }
+        helper.runMigrationsAndValidate(DB, 10, true, *SewFarDatabase.MIGRATIONS).use { db ->
+            db.query("SELECT name, amountCm, notionKind, size FROM fabric WHERE id = 'f1'").use { c ->
+                c.moveToFirst()
+                assertEquals(listOf("Jersey", "300", null, ""), (0..3).map { c.getString(it) })
+            }
+        }
+    }
+
     private companion object {
         const val DB = "migration-test"
     }

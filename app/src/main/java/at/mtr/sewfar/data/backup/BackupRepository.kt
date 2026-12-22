@@ -439,9 +439,10 @@ class BackupRepository(
          * `project_pattern.size` and `.adjustments` (older backups restore with empty ones, each project's size copied onto its pattern links). 8: `fabric`,
          * `project_fabric` and fabric photos (older backups restore without fabrics). 9: `purchase.shop` (older expenses
          * restore without where bought, from the column default). 10: `pattern.url` (older patterns restore without a link). 11: fabric types
-         * `SILK` and `BOILED_WOOL` (older apps would crash on them; nothing else changed).
+         * `SILK` and `BOILED_WOOL` (older apps would crash on them; nothing else changed). 12: `fabric.notionKind`, `fabric.size` and fabric type
+         * `INTERFACING` (older backups restore their fabrics as fabrics, from the column defaults).
          */
-        const val FORMAT = 11
+        const val FORMAT = 12
         private const val LogTable = "deletion_log"
 
         /** Tables in a backup, in restore order. */

@@ -5,6 +5,7 @@ import at.mtr.sewfar.data.NewFabric
 import at.mtr.sewfar.data.TestDb
 import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.domain.MachineType
+import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.ProjectStatus
 import at.mtr.sewfar.ui.projects.ProjectPdf
@@ -44,6 +45,10 @@ class ProjectPdfTest {
         t.projects.addFabric(id, t.fabrics.create(NewFabric(
             name = "Striped jersey", amountCm = 300, composition = "95% cotton, 5% elastane", weightGsm = 220, widthCm = 150,
         )))
+        val buttons = t.fabrics.create(NewFabric("Shell buttons", notionKind = NotionKind.BUTTONS, size = "11.5 mm", amountCm = 12))
+        t.projects.addFabric(id, buttons)
+        t.projects.setFabricUsed(t.projects.observeFabrics(id).first().last().linkId, 4)
+        t.projects.addFabric(id, t.fabrics.create(NewFabric(notionKind = NotionKind.ZIPPER, size = "20 cm", colour = "BLUE")))
         val machine = t.machines.create("Brother", MachineType.SEWING_MACHINE)
         val setup = t.machines.createSetup(machine, "Jersey hem", mapOf("stitch_length" to "3.0", "needle" to "80 jersey"))
         t.projects.addSetup(id, setup)
@@ -53,8 +58,10 @@ class ProjectPdfTest {
 
         val state = t.projectPage.state(id).first()
         val values = t.machines.observeValues(setup).first().associate { it.key to it.value }
+        val res = ApplicationProvider.getApplicationContext<android.content.Context>().resources
+        assertEquals(listOf(null, "4 pcs used", null), state.fabrics.map { ProjectPdf.usedText(res, it) })
         val sheet = ProjectPdf.layOut(
-            ApplicationProvider.getApplicationContext<android.content.Context>().resources, state,
+            res, state,
             listOf(SheetSetup(setup, MachineType.SEWING_MACHINE, values, "Walking foot on")), trackTime = true, now = t.time.now, t.photoFiles::file,
         )
         assertTrue("long notes continue on another page", sheet.pageCount >= 2)

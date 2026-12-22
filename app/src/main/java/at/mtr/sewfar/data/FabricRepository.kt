@@ -12,11 +12,13 @@ import at.mtr.sewfar.data.db.SewFarDatabase
 import at.mtr.sewfar.data.db.SoftDeleter
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.Ids
+import at.mtr.sewfar.domain.NotionKind
 import kotlinx.coroutines.flow.Flow
 
 /**
  * What "New fabric" asks (SPEC 4.4); colour and print hold enum names, "" = none. A [priceCents] creates the fabric's
- * expense with [shop] and [boughtOn], named [expenseName] (the fabric's name or label).
+ * expense with [shop] and [boughtOn], named [expenseName] (the fabric's name or label). With a [notionKind] it is a
+ * notion (SPEC 4.5), its [amountCm] in that kind's unit.
  */
 data class NewFabric(
     val name: String = "", val type: FabricType? = null, val colour: String = "", val print: String = "",
@@ -24,9 +26,10 @@ data class NewFabric(
     /** Null = today. */
     val boughtOn: LocalDate? = null, val expenseName: String = "",
     val composition: String = "", val weightGsm: Int? = null, val location: String = "", val notes: String = "",
+    val notionKind: NotionKind? = null, val size: String = "",
 )
 
-/** The fabric stash (SPEC 4.4). Deleting a fabric also removes it from its projects (with Undo). */
+/** The stash of fabrics and notions (SPEC 4.4, 4.5). Deleting a fabric also removes it from its projects (with Undo). */
 class FabricRepository(
     private val db: SewFarDatabase,
     private val deleter: SoftDeleter,
@@ -41,6 +44,9 @@ class FabricRepository(
     fun observe(id: String): Flow<FabricWithUse?> = dao.observeOne(id)
     fun observeProjects(id: String): Flow<List<ProjectRef>> = dao.observeProjects(id)
 
+    /** Whether a project, deleted or not, says how much of it was used: then its unit must stay (SPEC 4.5). */
+    fun observeHasUsed(id: String): Flow<Boolean> = dao.observeHasUsed(id)
+
     /** The name is optional (SPEC 4.4): without one, the fabric is shown by type · colour · print. */
     suspend fun create(f: NewFabric): String = db.withTransaction {
         val id = Ids.random()
@@ -49,6 +55,7 @@ class FabricRepository(
             FabricEntity(
                 id, f.name.trim(), type = f.type, colour = f.colour, print = f.print, amountCm = f.amountCm, widthCm = f.widthCm,
                 composition = f.composition.trim(), weightGsm = f.weightGsm, location = f.location.trim(), notes = f.notes.trim(),
+                notionKind = f.notionKind, size = f.size.trim(),
                 createdAt = now, updatedAt = now,
             ),
         )
@@ -66,7 +73,7 @@ class FabricRepository(
     fun observeByPurchase(purchaseId: String): Flow<FabricWithUse?> = dao.observeByPurchase(purchaseId)
 
     /**
-     * Price, shop and date of fabric [id] (SPEC 4.4): changes its expense, or creates one of category Fabric named
+     * Price, shop and date of fabric [id] (SPEC 4.4): changes its expense, or creates one of category Fabric or Notions named
      * [name] and links it. The price lives only on the expense, so totals stay in one table.
      */
     suspend fun setBought(id: String, name: String, priceCents: Long, shop: String, boughtOn: LocalDate) = db.withTransaction {
@@ -80,7 +87,8 @@ class FabricRepository(
             if (next != current) purchaseDao.update(next.copy(updatedAt = now))
         } else {
             val purchaseId = Ids.random()
-            purchaseDao.insert(PurchaseEntity(purchaseId, name.trim(), PurchaseCategory.FABRIC, priceCents, boughtOn, shop = shop.trim(), createdAt = now, updatedAt = now))
+            val category = if (fabric.notionKind != null) PurchaseCategory.NOTIONS else PurchaseCategory.FABRIC
+            purchaseDao.insert(PurchaseEntity(purchaseId, name.trim(), category, priceCents, boughtOn, shop = shop.trim(), createdAt = now, updatedAt = now))
             dao.update(fabric.copy(purchaseId = purchaseId, updatedAt = now))
         }
     }

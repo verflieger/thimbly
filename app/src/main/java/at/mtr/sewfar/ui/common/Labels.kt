@@ -8,6 +8,7 @@ import at.mtr.sewfar.domain.FabricPattern
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.domain.MachineType
+import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.domain.ProjectStatus
 import at.mtr.sewfar.domain.PurchaseCategory
 
@@ -105,8 +106,30 @@ val FabricType.label: Int
         FabricType.WOOL -> R.string.fabric_wool
         FabricType.SILK -> R.string.fabric_silk
         FabricType.BOILED_WOOL -> R.string.fabric_boiled_wool
+        FabricType.INTERFACING -> R.string.fabric_interfacing
         FabricType.SOFTSHELL -> R.string.fabric_softshell
         FabricType.OTHER -> R.string.fabric_other
+    }
+
+val NotionKind.label: Int
+    get() = when (this) {
+        NotionKind.BUTTONS -> R.string.notion_buttons
+        NotionKind.ZIPPER -> R.string.notion_zipper
+        NotionKind.THREAD -> R.string.notion_thread
+        NotionKind.OTHER -> R.string.notion_other
+        NotionKind.ELASTIC -> R.string.notion_elastic
+        NotionKind.ENDLESS_ZIPPER -> R.string.notion_endless_zipper
+        NotionKind.HOOK_AND_LOOP -> R.string.notion_hook_and_loop
+        NotionKind.TAPE -> R.string.notion_tape
+    }
+
+/** Shown under the name in the kind menu (SPEC 4.5): "where does this go?". */
+val NotionKind.hint: Int?
+    get() = when (this) {
+        NotionKind.THREAD -> R.string.notion_thread_hint
+        NotionKind.ENDLESS_ZIPPER -> R.string.notion_endless_zipper_hint
+        NotionKind.TAPE -> R.string.notion_tape_hint
+        else -> null
     }
 
 val FabricGroup.label: Int

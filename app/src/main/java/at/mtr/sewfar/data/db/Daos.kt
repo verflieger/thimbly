@@ -34,6 +34,8 @@ data class LinkedFabric(
     val print: String, val usedCm: Int?, val amountCm: Int?, val usedTotalCm: Int,
     /** For the project sheet (SPEC 3.6). */
     val composition: String = "", val weightGsm: Int? = null, val widthCm: Int? = null,
+    /** Null = a fabric, else a notion with its [size] (SPEC 4.5). */
+    val notionKind: at.mtr.sewfar.domain.NotionKind? = null, val size: String = "",
 ) {
     val remainingCm: Int? get() = remainingWith(usedCm)
 
@@ -41,9 +43,10 @@ data class LinkedFabric(
     fun remainingWith(used: Int?): Int? = amountCm?.minus(usedTotalCm - (usedCm ?: 0) + (used ?: 0))
 }
 
-/** What the list's search finds of a linked fabric (SPEC 3.1): its name, type, colour and print. */
+/** What the list's search finds of a linked fabric (SPEC 3.1): its name, type, colour and print, or a notion's kind and size. */
 data class ProjectFabricName(
     val projectId: String, val name: String, val type: at.mtr.sewfar.domain.FabricType?, val colour: String, val print: String,
+    val notionKind: at.mtr.sewfar.domain.NotionKind?, val size: String,
 )
 
 /**
@@ -240,7 +243,7 @@ interface ProjectDao {
 
     @Query(
         "SELECT l.id AS linkId, f.id AS fabricId, f.name, f.type, f.colour, f.print, l.usedCm, f.amountCm, $UsedTotalCm, " +
-            "f.composition, f.weightGsm, f.widthCm FROM project_fabric l " +
+            "f.composition, f.weightGsm, f.widthCm, f.notionKind, f.size FROM project_fabric l " +
             "JOIN fabric f ON f.id = l.fabricId " +
             "WHERE l.projectId = :projectId AND l.deletedAt IS NULL AND f.deletedAt IS NULL ORDER BY l.sortOrder",
     )
@@ -248,7 +251,7 @@ interface ProjectDao {
 
     /** Linked fabric names per project, for the list's search. */
     @Query(
-        "SELECT l.projectId, f.name, f.type, f.colour, f.print FROM project_fabric l JOIN fabric f ON f.id = l.fabricId " +
+        "SELECT l.projectId, f.name, f.type, f.colour, f.print, f.notionKind, f.size FROM project_fabric l JOIN fabric f ON f.id = l.fabricId " +
             "WHERE l.deletedAt IS NULL AND f.deletedAt IS NULL ORDER BY l.sortOrder",
     )
     fun observeAllFabricNames(): Flow<List<ProjectFabricName>>
@@ -436,9 +439,16 @@ interface FabricDao {
     @Query("SELECT f.*, $UsedTotalCm FROM fabric f WHERE f.purchaseId = :purchaseId AND f.deletedAt IS NULL LIMIT 1")
     fun observeByPurchase(purchaseId: String): Flow<FabricWithUse?>
 
-    /** Newest first (SPEC 4.4). */
+    /** Fabrics and notions, newest first (SPEC 4.4, 4.5). */
     @Query("SELECT f.*, $UsedTotalCm FROM fabric f WHERE f.deletedAt IS NULL ORDER BY f.createdAt DESC")
     fun observeAll(): Flow<List<FabricWithUse>>
+
+    /**
+     * Whether any project's link has an amount used (SPEC 4.5), also a deleted link or one of a deleted project: Undo or
+     * linking again brings it back.
+     */
+    @Query("SELECT EXISTS(SELECT 1 FROM project_fabric WHERE fabricId = :id AND usedCm IS NOT NULL)")
+    fun observeHasUsed(id: String): Flow<Boolean>
 
     /** "Used in" (SPEC 4.4): the projects linking it, with the amount each used. */
     @Query(

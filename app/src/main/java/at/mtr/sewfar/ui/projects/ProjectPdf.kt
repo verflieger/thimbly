@@ -17,15 +17,19 @@ import android.text.TextPaint
 import android.text.TextUtils
 import at.mtr.sewfar.R
 import at.mtr.sewfar.data.ProjectDetailState
+import at.mtr.sewfar.data.db.LinkedFabric
 import at.mtr.sewfar.data.db.doneOn
 import at.mtr.sewfar.domain.Durations
 import at.mtr.sewfar.domain.MachineTemplates
 import at.mtr.sewfar.domain.MachineType
 import at.mtr.sewfar.ui.common.fieldLabel
 import at.mtr.sewfar.ui.common.formatDuration
-import at.mtr.sewfar.ui.common.formatMetres
+import at.mtr.sewfar.ui.common.formatAmount
 import at.mtr.sewfar.ui.common.label
-import at.mtr.sewfar.ui.library.fabricLabel
+import at.mtr.sewfar.ui.library.linkedFabricTitle
+import at.mtr.sewfar.ui.library.Stash
+import at.mtr.sewfar.domain.FabricColour
+import at.mtr.sewfar.domain.enumOrNull
 import java.io.File
 import java.io.OutputStream
 import java.time.Instant
@@ -161,14 +165,18 @@ object ProjectPdf {
             section(R.string.project_size)
             lines(layout(project.size, body, ContentW))
         }
-        if (state.fabrics.isNotEmpty()) {
-            section(R.string.project_fabrics)
-            state.fabrics.forEach { f ->
-                val used = f.usedCm?.let { layout(res.getString(R.string.fabric_link_used, formatMetres(it, locale)), body, 40 * Mm, Layout.Alignment.ALIGN_OPPOSITE) }
-                val name = if (f.name.isNotBlank()) typedLabel(f.name, f.type?.let { res.getString(it.label) }) else fabricLabel(res, f.name, f.type, f.colour, f.print)
+        Stash.entries.forEach { stash ->
+            val links = state.fabrics.filter { Stash.of(it.notionKind) == stash }
+            if (links.isNotEmpty()) section(stash.section)
+            links.forEach { f ->
+                val used = usedText(res, f)?.let { layout(it, body, 40 * Mm, Layout.Alignment.ALIGN_OPPOSITE) }
+                val name = linkedFabricTitle(res, f)
                 val bold = if (f.name.isNotBlank()) f.name.length else name.length
                 // "95% cotton, 5% elastane · 220 g/m² · 150 cm wide", only what is set.
-                val details = listOfNotNull(
+                // Below a named notion its size and colour; without a name they are in its label (SPEC 4.5).
+                val details = if (f.notionKind != null) listOfNotNull(
+                    f.size.takeIf { it.isNotEmpty() }, enumOrNull<FabricColour>(f.colour)?.let { res.getString(it.label) },
+                ).takeIf { f.name.isNotBlank() }.orEmpty().joinToString(" · ") else listOfNotNull(
                     f.composition.trim().takeIf { it.isNotEmpty() },
                     f.weightGsm?.let { "$it ${res.getString(R.string.unit_gsm)}" },
                     f.widthCm?.let { res.getString(R.string.fabric_wide, "$it ${res.getString(R.string.unit_cm)}") },
@@ -237,6 +245,10 @@ object ProjectPdf {
             c.drawText(number, PageW - Margin - footer.measureText(number), baseline, footer)
         }
     }
+
+    /** "4 pcs used", "1.5 m used"; null without an amount. */
+    internal fun usedText(res: Resources, link: LinkedFabric): String? =
+        link.usedCm?.let { res.getString(R.string.fabric_link_used, formatAmount(res, it, link.notionKind)) }
 
     /**
      * Places blocks of the given heights on pages between [top] and [bottom]: index and y of each, page by page. A

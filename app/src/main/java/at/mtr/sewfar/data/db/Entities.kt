@@ -8,6 +8,7 @@ import androidx.room.PrimaryKey
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.domain.MachineType
+import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.ProjectStatus
 import at.mtr.sewfar.domain.PurchaseCategory
@@ -133,6 +134,7 @@ data class ProjectPatternEntity(
 /**
  * A fabric in the stash (SPEC 4.4, schema 7). Lengths in whole cm, shown in metres; the remaining amount is computed
  * from all its projects' links, never stored. [purchaseId] is the fabric's expense: its price and where bought (SPEC 4.4).
+ * With a [notionKind] it is a notion (SPEC 4.5) and [amountCm] holds whole pieces if that kind is counted by the piece.
  */
 @Entity(
     tableName = "fabric",
@@ -154,12 +156,15 @@ data class FabricEntity(
     // Pinned cover (SPEC 3.5); no FK, like pattern.coverPhotoId.
     val coverPhotoId: String? = null,
     val purchaseId: String? = null,
+    // Schema 10 (SPEC 4.5): null = a fabric; the size is a notion's, as typed.
+    val notionKind: NotionKind? = null,
+    @ColumnInfo(defaultValue = "") val size: String = "",
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long? = null,
 )
 
-/** A fabric used by a project (SPEC 3.2, schema 7); [usedCm] null = not known. */
+/** A fabric or notion used by a project (SPEC 3.2, schema 7); [usedCm] null = not known, in pieces like its amount. */
 @Entity(
     tableName = "project_fabric",
     foreignKeys = [

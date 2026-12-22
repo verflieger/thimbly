@@ -320,7 +320,6 @@
     <string name="picker_empty_fabric">No fabrics yet – type a name above. The stash shows how much of each fabric is left.</string>
     <string name="project_fabrics">Fabric</string>
     <string name="project_add_fabric">Fabric</string>
-    <string name="fabric_untitled">Fabric</string>
     <string name="fabric_name_optional">Name (optional)</string>
     <string name="fabric_link_used">%1$s used</string>
     <string name="fabric_link_add_used">Add amount</string>
@@ -386,4 +385,38 @@
     <string name="pdf_sewn_for">Sewn for %1$s</string>
     <string name="pdf_footer">Thimbly · %1$s</string>
     <string name="pdf_by">by %1$s</string>
+    <!-- Notions (SPEC 4.5) -->
+    <string name="notions">Notions</string>
+    <string name="notion">Notion</string>
+    <string name="notion_new">New notion</string>
+    <string name="notion_deleted">Notion deleted</string>
+    <string name="notions_empty">No notions yet. Add buttons, zippers or elastic with a photo; each project shows what it used and the stash what is left.</string>
+    <string name="picker_choose_notion">Choose notion</string>
+    <string name="picker_empty_notion">No notions yet – type a name above. The stash shows how much of each is left.</string>
+    <string name="notion_open">Open notion</string>
+    <string name="notion_kind">Kind</string>
+    <string name="notion_by_piece">By the piece</string>
+    <string name="notion_by_metre">By the metre</string>
+    <string name="notion_buttons">Buttons</string>
+    <string name="notion_zipper">Zipper</string>
+    <string name="notion_thread">Thread</string>
+    <string name="notion_thread_hint">Counted in spools</string>
+    <string name="notion_thread_used_hint">Leave empty until a spool is used up</string>
+    <string name="notion_other">Other</string>
+    <string name="notion_elastic">Elastic</string>
+    <string name="notion_endless_zipper">Endless zipper</string>
+    <string name="notion_endless_zipper_hint">Cut to length</string>
+    <string name="notion_hook_and_loop">Hook-and-loop tape</string>
+    <string name="notion_tape">Bias tape &amp; ribbon</string>
+    <string name="notion_tape_hint">Also webbing, cord, lace</string>
+    <string name="fabric_interfacing">Interfacing</string>
+    <string name="unit_pcs">pcs</string>
+    <plurals name="amount_pieces">
+        <item quantity="one">%1$d pc</item>
+        <item quantity="other">%1$d pcs</item>
+    </plurals>
+    <plurals name="notion_count">
+        <item quantity="one">%1$d notion</item>
+        <item quantity="other">%1$d notions</item>
+    </plurals>
 </resources>
