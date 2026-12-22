@@ -161,10 +161,13 @@ guiding rule).
   a size from the person's newest measurements. Needs a new table and rules for between-size cases; the Size field
   stays free text.
 - Tablet screenshots for the Play listing (the tablet layout itself is done, SPEC 1).
-- More measurements (2026-12-15): the seven are too few for serious projects. Options: an "expert mode" that
-  reveals more fields, the user's own measurements, or all common ones grouped by level (see
-  freesewing.eu/docs/measurements). New keys need no schema change (`measurement_value.key`); ask the tester first
-  which ones they use.
+- More measurements (2026-12-15): the seven are too few for serious projects. Suggested (2026-12-22): a longer built-in
+  list in body order, top to bottom (see freesewing.eu/docs/measurements); a person's page shows only the filled ones.
+  Stash Hub users ask for the same: more fields (one keeps 22), the same fields for every person without retyping, and
+  a sensible order. Alternatives: an "expert mode" that reveals more fields, or the user's own measurements. New keys
+  need no schema change (`measurement_value.key`); ask the tester first which ones they use.
+- Measurements of a favourite garment, to compare with a pattern's finished measurements (2026-12-22, wanted by Stash
+  Hub users). Until then: a note.
 - Shopping list (could become planned purchases).
 - Phone transfer: `allowBackup=false` also blocks Android's device-to-device transfer. Allow it while keeping cloud
   backup off (`dataExtractionRules`). Not needed for now (2026-11-28); the backup reminder (SPEC 8.2) covers the
