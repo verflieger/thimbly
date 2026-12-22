@@ -11,6 +11,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.lifecycle.Lifecycle
 import at.mtr.sewfar.MainActivity
 import at.mtr.sewfar.SewFarApp
 import java.io.ByteArrayOutputStream
@@ -18,6 +19,7 @@ import java.io.File
 import java.io.IOException
 import java.io.InputStream
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -62,6 +64,33 @@ class RestoreFlowTest {
         compose.waitForIdle()
         compose.onNodeWithText("Replace all data?").assertDoesNotExist()
         assertFalse(importCopy.exists())
+    }
+
+    private fun tapRestore() {
+        waitFor("Restore backup")
+        compose.onNodeWithText("Restore backup").performScrollTo().performClick()
+        compose.waitForIdle()
+    }
+
+    private fun pickersOpened() = generateSequence { shadowOf(compose.activity).nextStartedActivityForResult }.count()
+
+    @Test
+    fun aDoubleTapOpensOnePickerAndTheButtonWorksAgainAfterwards() {
+        compose.onNodeWithTag("settings").performClick()
+        tapRestore()
+        tapRestore()
+        assertEquals(1, pickersOpened())
+
+        // The picker covers the app and is cancelled.
+        compose.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        compose.activityRule.scenario.moveToState(Lifecycle.State.RESUMED)
+        tapRestore()
+        assertEquals(1, pickersOpened())
+
+        // Rotated, or recreated after process death, while the picker is open.
+        compose.activityRule.scenario.recreate()
+        tapRestore()
+        assertEquals(1, pickersOpened())
     }
 
     private fun failing(cause: Exception) = object : InputStream() {

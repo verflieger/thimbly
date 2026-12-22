@@ -16,14 +16,19 @@ import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import at.mtr.sewfar.AppContainer
 import at.mtr.sewfar.R
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.dropUnlessResumed
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.mtr.sewfar.data.backup.AutoBackup
 import at.mtr.sewfar.data.backup.AutoBackupWorker
@@ -102,6 +107,9 @@ fun BackupSection(container: AppContainer) {
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) work(null) { backup.pendingImport.value = backup.prepareImport(appContext.contentResolver.openInputStream(uri)!!) }
     }
+    // A double tap must not open two pickers, as both would write the same copy. Back on this screen, none is open.
+    var picking by remember { mutableStateOf(false) }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { picking = false }
     val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri: Uri? ->
         if (uri != null) container.appScope.launch { if (!container.useAutoBackupFolder(uri)) messages.show(failedText) }
     }
@@ -121,7 +129,15 @@ fun BackupSection(container: AppContainer) {
         )
         ListItem(
             headlineContent = { Text(stringResource(R.string.backup_import)) },
-            modifier = Modifier.clickable(enabled = !busy) { importLauncher.launch(arrayOf("application/zip", "application/octet-stream")) },
+            modifier = Modifier.clickable(
+                enabled = !busy,
+                onClick = dropUnlessResumed {
+                    if (!picking) {
+                        picking = true
+                        importLauncher.launch(arrayOf("application/zip", "application/octet-stream"))
+                    }
+                },
+            ),
         )
         if (safetyExists) {
             ListItem(
