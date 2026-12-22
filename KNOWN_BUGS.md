@@ -27,9 +27,9 @@ changing it starts with the SPEC text.
 - **"Measured on" covers values not measured then.** Change only the waist today, and last year's height also reads
   "Measured on" today. `PersonRepository.kt`, `saveMeasurements`. Fix: a date for each value. M, reproduced.
   **Decision** (SPEC 4.2). See "A date for each value" in ROADMAP.md.
-- **Exporting over an older, larger backup may leave its end in the file.** Some zip programs then refuse it.
-  `BackupSection.kt`, `exportLauncher`. Fix: open the file with mode `"wt"`; check once that Google Drive accepts it.
-  S, found by reading.
+- **Saving a backup over an existing file on Google Drive is unchecked.** The file is now opened in a mode that also
+  empties it (`"wt"`), which a storage app could refuse; the export would then fail with a message. `BackupSection.kt`,
+  `exportLauncher`. To do: replace a backup on Google Drive once. S, not checked.
 - **The question about a forgotten timer can get lost.** Stop a long timer in the app and Android ends Thimbly before
   the question is stored: it is never asked, against SPEC 3.3. The gap is very short. `ProjectRepository.kt`,
   `longStops`; `SewFarRoot.kt`, `ShellViewModel`. Fix: store it right at the stop, as the notification's Stop does,

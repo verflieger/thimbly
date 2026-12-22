@@ -102,7 +102,10 @@ fun BackupSection(container: AppContainer) {
     fun fileName() = BackupRepository.fileName("thimbly-backup", LocalDateTime.now())
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
-        if (uri != null) work(savedText) { appContext.contentResolver.openOutputStream(uri)!!.use { backup.export(it) } }
+        if (uri != null) work(savedText) {
+            // "wt": a replaced file that was longer must not keep its old end.
+            appContext.contentResolver.openOutputStream(uri, "wt")!!.use { backup.export(it) }
+        }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
         if (uri != null) work(null) { backup.pendingImport.value = backup.prepareImport(appContext.contentResolver.openInputStream(uri)!!) }
