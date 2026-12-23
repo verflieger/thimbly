@@ -15,8 +15,8 @@ changing it starts with the SPEC text.
 - **A "Save backup" that fails leaves its cut-off file behind.** On a full storage the message is right, but the broken
   zip stays in the picked folder and takes the last free space; the automatic backup and sharing delete theirs.
   `BackupSection.kt`, `exportLauncher`. Deleting is only safe for a new file, not for one being replaced. S, reproduced.
-
-## Wording and small steps
-
-
-## Code upkeep
+- **An automatic backup cut off by Android stays and counts.** If Android kills the app while an automatic backup is
+  written, the unfinished zip is not deleted and counts as one of the 5 kept, so an older good one can be deleted. The
+  newest good one always stays. `AutoBackup.kt`, `run` and `prune`. S, found by reading.
+- **"Back up now" can do nothing visible.** With 0 bytes free the job can't be stored, and nothing says so.
+  `AutoBackup.kt`, `runNow` ignores the result. S, found by reading.
