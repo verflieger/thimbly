@@ -11,10 +11,13 @@ import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.ProjectStatus
+import android.content.Context
+import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteFullException
 import android.system.ErrnoException
 import android.system.OsConstants
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,11 +64,13 @@ class BackupTest {
     private lateinit var backup: BackupRepository
     private lateinit var base: File
     private lateinit var settings: SettingsRepository
-    private val settingsScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    private var settingsScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
     private val image = TestDb.jpeg(40, 30)
 
-    @Before fun setUp() = runTest {
-        t = TestDb()
+    @Before fun setUp() = open(TestDb())
+
+    private fun open(db: TestDb) = runTest {
+        t = db
         base = t.photoFiles.dir.parentFile!!.apply { mkdirs() }
         val cache = File(base, "cache").apply { mkdirs() }
         settings = SettingsRepository(PreferenceDataStoreFactory.create(scope = settingsScope) { File(base, "settings.preferences_pb") })
@@ -644,6 +649,111 @@ class BackupTest {
         assertTrue(t.photoFiles.file(photo).exists())
     }
 
+    private val dbFile get() = ApplicationProvider.getApplicationContext<Context>().getDatabasePath("test.db")
+
+    /** Like the app: a database file in WAL mode. */
+    private fun useDatabaseFile() {
+        t.close()
+        base.deleteRecursively()
+        settingsScope.cancel()
+        settingsScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+        open(TestDb(dbFile.name))
+    }
+
+    /** The first value of [sql] after the worst power loss now: all commits not yet forced to storage are gone. */
+    private fun afterPowerLoss(sql: String): Int {
+        val left = File(base, "left.db")
+        dbFile.copyTo(left, overwrite = true) // without the -wal file
+        return SQLiteDatabase.openDatabase(left.path, null, SQLiteDatabase.OPEN_READWRITE)
+            .use { db -> db.rawQuery(sql, null).use { it.moveToFirst(); it.getInt(0) } }
+    }
+
+    /** SPEC 8.2: the old copy and the old photos go only once a power loss can't bring the old tables back. */
+    @Test
+    fun theReplacedTablesAreOnStorageBeforeTheOldFilesGo() = runTest {
+        useDatabaseFile()
+        sampleData()
+        var projects = -1
+        t.onQuery = { sql -> if (sql == "PRAGMA application_id = 0") projects = afterPowerLoss("SELECT COUNT(*) FROM project") }
+        backup.import(backup.prepareImport(emptyZip().inputStream()))
+        assertEquals("the old safety export was already replaced", 0, projects)
+    }
+
+    /** Else the next start would take a half-written safety export for a finished one. */
+    @Test
+    fun theMarkOfAFinishedRestoreIsOffStorageBeforeTheNextSafetyExport() = runTest {
+        useDatabaseFile()
+        sampleData()
+        backup.import(backup.prepareImport(emptyZip().inputStream()))
+        // As if only the last commit was lost: the mark is still on storage.
+        t.db.openHelper.writableDatabase.execSQL("PRAGMA application_id = 1")
+        t.db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").use { it.moveToFirst() }
+        assertEquals(1, afterPowerLoss("PRAGMA application_id"))
+        t.db.openHelper.writableDatabase.execSQL("PRAGMA application_id = 0")
+
+        var mark = -1
+        t.onQuery = { sql -> if (sql == "SELECT * FROM photo" && mark == -1) mark = afterPowerLoss("PRAGMA application_id") }
+        backup.import(backup.prepareImport(emptyZip().inputStream()))
+        assertEquals(0, mark)
+    }
+
+    /** A long read stops the database from being forced to storage: the restore counts, the old files stay for later. */
+    @Test
+    fun aRestoreThatCantBeForcedToStorageKeepsTheOldFiles() = runTest {
+        useDatabaseFile()
+        backup.import(backup.prepareImport(emptyZip().inputStream()))
+        val old = backup.safetyExport.readBytes()
+        val (project, photo) = sampleData()
+        val temp = File(base, "import-safety.zip.tmp")
+        val oldPhoto = File(base, "photos.old/$photo.jpg")
+
+        val reader = SQLiteDatabase.openDatabase(dbFile.path, null, SQLiteDatabase.OPEN_READWRITE or SQLiteDatabase.ENABLE_WRITE_AHEAD_LOGGING)
+        val plan = backup.prepareImport(emptyZip().inputStream())
+        reader.beginTransactionReadOnly()
+        reader.rawQuery("SELECT * FROM project", null).use { it.moveToFirst() }
+        backup.import(plan)
+
+        assertEquals(0, t.count("project"))
+        assertTrue("the old one stays", old.contentEquals(backup.safetyExport.readBytes()))
+        val new = temp.readBytes()
+        assertTrue("the old photo stays", oldPhoto.exists())
+        assertTrue(backup.photoSwapPending)
+
+        // The next restore stops before it writes over the new safety export, and the recovery keeps the old photos.
+        assertTrue(runCatching { backup.import(backup.prepareImport(emptyZip().inputStream())) }.exceptionOrNull() is IOException)
+        assertTrue(new.contentEquals(temp.readBytes()))
+        assertTrue(runCatching { backup.recoverPhotoSwap() }.exceptionOrNull() is IOException)
+        assertTrue(oldPhoto.exists())
+
+        reader.endTransaction()
+        reader.close()
+        restart()
+        assertFalse(backup.photoSwapPending)
+        backup.import(backup.prepareSafetyRestore())
+        assertNotNull(t.projects.get(project))
+        assertTrue(t.photoFiles.file(photo).exists())
+    }
+
+    /** Android leaves the transaction open when the commit itself fails, and every later write would then fail. */
+    @Test
+    fun aBrokenForeignKeyIsRejectedAndTheAppCanStillWrite() = runTest {
+        val (project, photo) = sampleData()
+        // The text "true" is taken for the same id as the value true, which is stored as 1.
+        val root = ZipInputStream(exportBytes().inputStream()).use { z -> z.nextEntry; Json.parseToJsonElement(z.readBytes().decodeToString()).jsonObject }
+        val tables = root.getValue("tables").jsonObject
+        val person = JsonObject(tables.getValue("person").jsonArray.single().jsonObject + ("id" to JsonPrimitive("true")))
+        val shirt = JsonObject(tables.getValue("project").jsonArray.single().jsonObject + ("personId" to JsonPrimitive(true)))
+        val broken = JsonObject(root + ("tables" to JsonObject(tables + ("person" to JsonArray(listOf(person))) + ("project" to JsonArray(listOf(shirt))))))
+        val file = zipOf("backup.json" to broken.toString().toByteArray())
+
+        val error = runCatching { backup.import(backup.prepareImport(file.inputStream())) }.exceptionOrNull()
+
+        assertEquals("Backup data is inconsistent", error?.message)
+        t.patterns.create("Another")
+        assertNotNull(t.projects.get(project))
+        assertTrue(t.photoFiles.file(photo).exists())
+    }
+
     /** The same without a restart: "Undo last restore" and the next restore first finish what is left. */
     @Test
     fun theNextRestoreFirstPutsTheSafetyExportInPlace() = runTest {
@@ -660,7 +770,7 @@ class BackupTest {
     }
 
     @Test
-    fun failedCommitKeepsOldDataAndPhotos() = runTest {
+    fun aFailedInsertKeepsOldDataAndPhotos() = runTest {
         val (project, photo) = sampleData()
         val broken = damagedZip(photo)
         val error = runCatching { backup.import(backup.prepareImport(broken.inputStream())) }.exceptionOrNull()

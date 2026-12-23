@@ -19,13 +19,15 @@ class FakeTime(var now: Long = 1_000_000L, var day: LocalDate = LocalDate.of(202
     fun advance(millis: Long = 1_000) { now += millis }
 }
 
-/** In-memory database with all repositories. */
-class TestDb {
+/** Database with all repositories: in memory, or in WAL mode in the database file [name]. */
+class TestDb(name: String? = null) {
     val time = FakeTime()
 
     /** Called with each SQL statement on its own thread, before it runs. */
     @Volatile var onQuery: (String) -> Unit = {}
-    val db: SewFarDatabase = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), SewFarDatabase::class.java)
+    val db: SewFarDatabase = (if (name == null) Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), SewFarDatabase::class.java)
+        else Room.databaseBuilder(ApplicationProvider.getApplicationContext(), SewFarDatabase::class.java, name)
+            .setJournalMode(androidx.room.RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING))
         .allowMainThreadQueries()
         .setQueryCallback({ sql, _ -> onQuery(sql) }, { it.run() })
         .build()

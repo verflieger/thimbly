@@ -1,6 +1,7 @@
 package at.mtr.sewfar.data.backup
 
 import android.database.Cursor
+import android.database.sqlite.SQLiteConstraintException
 import android.database.sqlite.SQLiteFullException
 import android.system.ErrnoException
 import android.system.OsConstants
@@ -242,6 +243,7 @@ class BackupRepository(
         validate(plan.file) // the file could have changed since the confirm dialog
         val backup = readJson(plan.file)
         finishSafetyExport() // an earlier import's, before its file is written again
+        syncDatabase() // or a power loss could bring its mark back, and the half-written file would count as finished
 
         try {
             // 4. Safety export of the current data, kept until the next import. It first finishes an earlier import's
@@ -252,6 +254,7 @@ class BackupRepository(
             // 5. Extract photos.
             photosNew.deleteRecursively()
             photosNew.mkdirs()
+            filesDir.syncToStorage() // no old marker may come back beside half-written photos
             ZipInputStream(plan.file.inputStream().buffered()).use { zip ->
                 generateSequence { zip.nextEntry }.forEach { entry ->
                     if (!entry.isDirectory && PhotoEntry.matches(entry.name)) {
@@ -284,7 +287,7 @@ class BackupRepository(
         try {
             replaceTables(tables, plan.format)
         } catch (e: Exception) {
-            // Rolled back (e.g. a foreign key violation at commit): the old data, photos and safety export stay.
+            // Rolled back (e.g. a foreign key violation): the old data, photos and safety export stay.
             safetyTemp.delete()
             photosNew.deleteRecursively()
             swapMarker.delete()
@@ -306,13 +309,24 @@ class BackupRepository(
      * Puts the new safety export in place of the old one if an import has replaced the tables, also after a crash in
      * between. The import's transaction sets SQLite's `application_id` (0 otherwise, part of no schema or backup), so
      * exactly then the new one holds the data from before the last restore. The move is one step: a kill never leaves none.
+     * If a power loss brings the mark back after the move, there is no new one left to move, so nothing happens.
      */
     private suspend fun finishSafetyExport() = withContext(Dispatchers.IO) {
         val replaced = db.openHelper.readableDatabase.query("PRAGMA application_id").use { it.moveToFirst() && it.getInt(0) != 0 }
         if (!replaced) return@withContext
+        syncDatabase() // or a power loss could undo the import but not the move
         if (safetyTemp.exists()) Files.move(safetyTemp.toPath(), safetyExport.toPath(), StandardCopyOption.ATOMIC_MOVE)
         filesDir.syncToStorage() // before the database forgets that the move was due
         db.withTransaction { db.openHelper.writableDatabase.execSQL("PRAGMA application_id = 0") }
+    }
+
+    /**
+     * Forces all commits so far to storage: in WAL mode a power loss can otherwise undo the last ones. Throws if a
+     * long read or write is in the way. Not inside a transaction.
+     */
+    private fun syncDatabase() {
+        val busy = db.openHelper.writableDatabase.query("PRAGMA wal_checkpoint(FULL)").use { !it.moveToFirst() || it.getInt(0) != 0 }
+        if (busy) throw IOException("Could not force the database to storage")
     }
 
     /**
@@ -331,11 +345,14 @@ class BackupRepository(
         while (!exclusive(remove)) busy.first { !it }
     }
 
+    /** A photo swap is not finished, so photo files without a row may still be needed (SPEC 8.2). */
+    val photoSwapPending: Boolean get() = swapMarker.exists()
+
     /**
      * Finishes a photo swap that a crash or an error interrupted (SPEC 8.2 step 7): each photo in the database gets its
      * file from `photos.new`, or from `photos.old` if it has none. So it doesn't matter whether the import committed or
      * what was edited since, and photos added since stay. Throws, with the marker and the files not yet moved in place,
-     * if a file can't be moved.
+     * if a file can't be moved or a power loss could still undo the import.
      */
     suspend fun recoverPhotoSwap() = withContext(Dispatchers.IO) {
         recovering.withLock {
@@ -351,6 +368,7 @@ class BackupRepository(
             }
             photos.syncToStorage()
             filesDir.syncToStorage() // the photos are on storage before the other folders go
+            syncDatabase()
             photosNew.deleteRecursively()
             photosOld.deleteRecursively()
             swapMarker.delete()
@@ -365,12 +383,14 @@ class BackupRepository(
             if (!photosNew.renameTo(photos)) throw IOException("Could not move imported photos in place")
             filesDir.syncToStorage() // the swap is on storage before the old photos go
         }
+        // The restore is done, but a power loss could still undo it: recoverPhotoSwap removes the old photos later.
+        if (runCatching { syncDatabase() }.isFailure) return
         photosOld.deleteRecursively()
         swapMarker.delete()
     }
 
     /**
-     * [withTransaction], but throws the error of [block] itself: on a full storage SQLite rolls back on its own, so
+     * [withTransaction] that also checks the foreign keys, but throws the error of [block] itself: on a full storage SQLite rolls back on its own, so
      * Android's rollback fails too and its error would hide the cause.
      */
     private suspend fun transaction(block: suspend () -> Unit) {
@@ -379,6 +399,9 @@ class BackupRepository(
             db.withTransaction {
                 try {
                     block()
+                    // Checked here, as Android leaves the transaction open if the commit itself fails on one.
+                    val broken = db.openHelper.writableDatabase.query("PRAGMA foreign_key_check").use { it.moveToFirst() }
+                    if (broken) throw SQLiteConstraintException("Foreign key without a row")
                 } catch (e: Throwable) {
                     cause = e
                     throw e

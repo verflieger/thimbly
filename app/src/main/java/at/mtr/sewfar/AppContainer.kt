@@ -186,7 +186,7 @@ class AppContainer(private val context: Context) {
 
     /** Removes deleted rows whose Undo window has passed, then the photo files left without a row (SPEC 6). */
     private suspend fun purge() {
-        runCatching { deleter.purge(); photos.purgeFiles() }.onFailure { android.util.Log.e("SewFar", "Purge failed", it) }
+        runCatching { deleter.purge(); if (!backup.photoSwapPending) photos.purgeFiles() }.onFailure { android.util.Log.e("SewFar", "Purge failed", it) }
     }
 }
 

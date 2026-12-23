@@ -14,6 +14,8 @@ import androidx.compose.ui.test.performScrollTo
 import androidx.lifecycle.Lifecycle
 import at.mtr.sewfar.MainActivity
 import at.mtr.sewfar.SewFarApp
+import at.mtr.sewfar.data.db.PhotoEntity
+import at.mtr.sewfar.domain.PhotoOwner
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -114,5 +116,30 @@ class RestoreFlowTest {
         importCopy.writeText("x")
         app.container.purgeInBackground() // what SewFarApp does on start
         compose.waitUntil(5_000) { !importCopy.exists() }
+    }
+
+    /** SPEC 8.2: while a photo swap is unfinished, the purge on start leaves photo files without a row alone. */
+    @Test
+    fun theAppStartKeepsPhotoFilesOfAnUnfinishedSwap() {
+        val photos = app.container.photoFiles.dir
+        val old = File(photos, "old.jpg").apply { parentFile!!.mkdirs(); writeText("x"); setLastModified(0) }
+        // The swap can't be finished: a folder with a file in it is in the photo's place.
+        File(photos, "new.jpg/x").mkdirs()
+        File(app.filesDir, "photos.new").mkdirs()
+        File(app.filesDir, "photos.new/new.jpg").writeText("x")
+        val marker = File(app.filesDir, "photo-swap.marker").apply { writeText("") }
+        runBlocking { app.container.database.photoDao().insert(PhotoEntity(id = "new", ownerType = PhotoOwner.PROJECT, ownerId = "p", sortOrder = 0, createdAt = 1, updatedAt = 1)) }
+        fun start() {
+            importCopy.writeText("x")
+            app.container.purgeInBackground()
+            compose.waitUntil(5_000) { !importCopy.exists() } // its last step
+        }
+
+        start()
+        assertTrue(old.exists())
+
+        File(photos, "new.jpg").deleteRecursively()
+        start()
+        compose.waitUntil(5_000) { !marker.exists() && !old.exists() }
     }
 }
