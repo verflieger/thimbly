@@ -111,6 +111,7 @@ class FabricFlowTest {
         compose.onNodeWithText("1.8 m left").assertExists()
         compose.onNodeWithText("of 3 m", substring = true).assertDoesNotExist()
         compose.onNodeWithText("140 cm").assertExists() // the width is a detail of its own
+        waitFor("Done · 1.2 m") // loaded apart from the fabric
         compose.onNodeWithText("Done · 1.2 m").performScrollTo().assertExists() // Used in, with the amount
         val purchase = runBlocking { c.purchases.observeAll().first().single() }
         assertEquals(listOf("Linen", 1250L, "Market"), listOf(purchase.name, purchase.priceCents, purchase.shop))
@@ -132,6 +133,7 @@ class FabricFlowTest {
         compose.onNodeWithTag("status-DONE").performClick()
         fun pick(id: String) {
             compose.onNodeWithTag("addFabric").performScrollTo().performClick()
+            compose.waitUntil(5_000) { compose.onAllNodesWithTag("pick-$id").fetchSemanticsNodes().isNotEmpty() }
             compose.onNodeWithTag("pick-$id").performClick()
             waitForDialog()
         }
@@ -307,7 +309,7 @@ class FabricFlowTest {
         compose.onNodeWithText("Shirt").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("addFabric").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("addFabric").performScrollTo().performClick()
-        compose.onNodeWithText("1.5 m left").assertExists()
+        waitFor("1.5 m left")
         compose.onNodeWithTag("pickerSearch").performTextInput("le") // e.g. for "Leinen"
         compose.onNodeWithText("Dino").assertDoesNotExist()
         compose.onNodeWithTag("pickerSearch").performTextReplacement("jersey")
@@ -602,15 +604,15 @@ class FabricFlowTest {
     fun thePickerListsUsedUpFabricsLast() {
         runBlocking {
             c.projects.create("Shirt")
-            for ((name, amount) in listOf("Old" to 100, "Unknown" to null, "Gone" to 0)) {
-                c.fabrics.create(NewFabric(name, amountCm = amount))
-                kotlinx.coroutines.delay(5) // the order follows the time in ms
+            listOf("Old" to 100, "Unknown" to null, "Gone" to 0).forEachIndexed { i, (name, amount) ->
+                c.fabrics.edit(c.fabrics.create(NewFabric(name, amountCm = amount))) { it.copy(createdAt = i.toLong()) }
             }
         }
         waitFor("Shirt")
         compose.onNodeWithText("Shirt").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("addFabric").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("addFabric").performScrollTo().performClick()
+        waitFor("Gone")
         val shown = listOf("Old", "Unknown", "Gone").sortedBy { compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.top }
         assertEquals(listOf("Unknown", "Old", "Gone"), shown)
     }
@@ -661,7 +663,7 @@ class FabricFlowTest {
         for ((add, name) in listOf("addFabric" to "Dino", "addNotion" to "Shell")) {
             compose.onNodeWithTag(add).performScrollTo().performClick()
             compose.onNodeWithTag("pickerSearch").performTextInput("white")
-            compose.onNodeWithText(name).assertExists()
+            waitFor(name)
             compose.onNodeWithTag("pickerSearch").performTextReplacement("green")
             compose.onNodeWithText(name).assertDoesNotExist()
             compose.onNodeWithText("Cancel").performClick()

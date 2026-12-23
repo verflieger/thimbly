@@ -85,7 +85,7 @@ class ProjectDialogsTest {
             c.projects.addSetup(id, c.machines.createSetup(c.machines.create("Juki"), "Hem"))
             c.projects.addTag(id, "Gift")
         }
-        waitFor("Gift")
+        for (text in listOf("Juna", "Lena", "Hem", "Gift")) waitFor(text) // each is loaded on its own
         // Filled sections stand above "Add details", which keeps the rest.
         assertEquals(listOf("addPattern", "remove-${person(id)}", "addSetup", "addTag", "addFabric", "addNotion", "add-notes"), order(*chips, "remove-${person(id)}"))
     }
@@ -100,6 +100,7 @@ class ProjectDialogsTest {
         compose.onNodeWithTag("pickerSearch").performTextInput("Jun")
         rotate()
         compose.onNodeWithTag("pickerSearch").assertTextContains("Jun")
+        waitFor("Juna")
         compose.onNodeWithText("Juna").performClick()
         compose.waitUntil(5_000) { links().size == 1 }
         val link = links().single().linkId
@@ -146,6 +147,7 @@ class ProjectDialogsTest {
         val id = project()
         open("addPerson")
         rotate()
+        waitForTag("pick-$lena")
         open("pick-$lena")
         waitForTag("remove-$lena")
         assertEquals(0, count("pickerSearch"))
@@ -159,10 +161,11 @@ class ProjectDialogsTest {
 
     @Test
     fun aNewSettingIsKeptWhileItsMachineIsAddedAndRemovingCanBeUndone() {
-        val juki = runBlocking { c.machines.create("Juki", MachineType.COVERSTITCH) }
+        val juki = runBlocking { c.machines.create("Juki", MachineType.COVERSTITCH).also { c.machines.createSetup(it, "Seam") } }
         val id = project()
         fun links() = runBlocking { c.projects.observeSetups(id).first() }
         open("addSetup")
+        waitFor("Seam") // the machine to preselect is loaded together with its settings
         compose.onNodeWithTag("pickerSearch").performTextInput("Hem")
         rotate()
         compose.onNodeWithTag("pickerSearch").assertTextContains("Hem")
@@ -216,13 +219,14 @@ class ProjectDialogsTest {
         compose.onNodeWithTag("dialogText").performTextReplacement("Winter")
         pressBack() // editing: back saves, and returns to the picker
         waitForLabels("Winter")
+        compose.onNodeWithTag("pickerSearch").performTextInput("Wint") // brings a leftover "Wintr" into view
         waitForTag("pick-Winter")
-        assertEquals(0, count("pick-Wintr"))
+        waitGone("pick-Wintr")
         compose.onNodeWithTag("pick-Winter").performClick()
         waitForLabels()
         rotate()
         // No longer in use, but still listed so it can be ticked again; the search brings it into view.
-        compose.onNodeWithTag("pickerSearch").performTextInput("Winter")
+        compose.onNodeWithTag("pickerSearch").performTextReplacement("Winter")
         waitForTag("pick-Winter")
         compose.onNodeWithTag("pick-Winter").performClick()
         waitForLabels("Winter")

@@ -3,7 +3,7 @@ package at.mtr.sewfar.data
 import java.time.LocalDate
 import java.time.ZoneId
 import java.util.TimeZone
-import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class TimeSourceTest {
@@ -15,7 +15,8 @@ class TimeSourceTest {
             TimeZone.setDefault(TimeZone.getTimeZone("Pacific/Kiritimati"))
             val time = TimeSource()
             TimeZone.setDefault(TimeZone.getTimeZone("Etc/GMT+12"))
-            assertEquals(LocalDate.now(ZoneId.of("Etc/GMT+12")), time.today())
+            val before = LocalDate.now(ZoneId.of("Etc/GMT+12"))
+            assertTrue(time.today() in before..LocalDate.now(ZoneId.of("Etc/GMT+12"))) // midnight may pass in between
         } finally {
             TimeZone.setDefault(original)
         }

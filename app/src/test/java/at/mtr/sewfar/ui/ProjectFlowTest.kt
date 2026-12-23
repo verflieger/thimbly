@@ -47,6 +47,8 @@ class ProjectFlowTest {
     private fun waitFor(text: String) =
         compose.waitUntil(5_000) { compose.onAllNodes(hasText(text, substring = true)).fetchSemanticsNodes().isNotEmpty() }
 
+    private fun waitForTag(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+
     private fun pageOpen() =
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("status-DONE").fetchSemanticsNodes().isNotEmpty() }
 
@@ -147,6 +149,7 @@ class ProjectFlowTest {
             waitFor("Planned")
         }
         compose.onNodeWithContentDescription("Search").performClick()
+        waitForTag("suggest-Alteration")
         compose.onNodeWithTag("suggest-Alteration").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Skirt")).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithText("Jeans").assertExists()
@@ -223,12 +226,13 @@ class ProjectFlowTest {
     @Test
     fun aSingleMachineIsPreselectedButAnotherCanBeAdded() {
         val container = (compose.activity.application as SewFarApp).container
-        runBlocking { container.machines.create("Juki", MachineType.COVERSTITCH) }
+        runBlocking { container.machines.createSetup(container.machines.create("Juki", MachineType.COVERSTITCH), "Seam") }
         compose.onNodeWithTag("newProject").performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Skirt")
         compose.onNodeWithTag("dialogSave").performClick()
         pageOpen()
         compose.onNodeWithTag("addSetup").performScrollTo().performClick()
+        waitFor("Seam") // the machine to preselect is loaded together with its settings
         compose.onNodeWithTag("pickerSearch").performTextInput("Hem")
         compose.onNodeWithText("New setting “Hem”").performClick()
         // The only machine is chosen but visible: its coverstitch fields show at once.
@@ -245,7 +249,7 @@ class ProjectFlowTest {
         waitFor("Hem · Brother")
         runBlocking {
             assertEquals(listOf("Brother", "Juki"), container.machines.observeAll().first().map { it.name })
-            val setup = container.machines.observeSetups().first().single()
+            val setup = container.machines.observeSetups().first().single { it.title == "Hem" }
             assertEquals(mapOf("stitch_length" to "3"), container.machines.observeValues(setup.id).first().associate { it.key to it.value })
         }
     }
@@ -276,7 +280,9 @@ class ProjectFlowTest {
         runBlocking { container.machines.create("Juki", MachineType.COVERSTITCH) }
         compose.onNodeWithTag("library").performClick()
         compose.openRoomList("MACHINES")
+        waitFor("Juki")
         compose.onNodeWithText("Juki").performClick()
+        waitForTag("newSetup")
         compose.onNodeWithTag("newSetup").performScrollTo().performClick()
         compose.onNodeWithText("Juki · Coverstitch").assertExists() // the machine is fixed, shown as a line
         compose.onNodeWithTag("newMachine").assertDoesNotExist()
@@ -301,7 +307,9 @@ class ProjectFlowTest {
         }
         compose.onNodeWithTag("library").performClick()
         compose.openRoomList("MACHINES")
+        waitFor("Juki")
         compose.onNodeWithText("Juki").performClick()
+        waitFor("Hem")
         compose.onNodeWithText("Hem").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("edit-values").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Presser foot pressure").assertDoesNotExist() // the page shows only filled values
@@ -333,7 +341,9 @@ class ProjectFlowTest {
         runBlocking { container.machines.create("Juki", MachineType.COVERSTITCH) }
         compose.onNodeWithTag("library").performClick()
         compose.openRoomList("MACHINES")
+        waitFor("Juki")
         compose.onNodeWithText("Juki").performClick()
+        waitForTag("edit")
         compose.onNodeWithTag("edit").performClick()
         compose.onNodeWithTag("dialogText").performTextReplacement("Juki MO")
         compose.onNodeWithTag("dialogSave").performClick()
@@ -379,7 +389,7 @@ class ProjectFlowTest {
         compose.onNodeWithTag("add").performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Raglan")
         compose.onNodeWithTag("dialogSave").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Raglan")).fetchSemanticsNodes().isNotEmpty() }
+        waitForTag("add-designer")
         // Empty texts are chips in "Add details" (SPEC 2).
         compose.onNodeWithTag("add-designer").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Studio X")
@@ -602,6 +612,7 @@ class ProjectFlowTest {
     fun timeTrackingOffHidesTheTimer() {
         compose.onNodeWithTag("settings").performClick()
         compose.onNodeWithTag("trackTime").performClick()
+        compose.waitUntil(5_000) { runBlocking { !(compose.activity.application as SewFarApp).container.settings.trackTime.first() } }
         back()
         compose.onNodeWithTag("newProject").performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Apron")

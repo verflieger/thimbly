@@ -30,7 +30,9 @@ class PhotoRepositoryTest {
 
     @After fun tearDown() = t.close()
 
+    /** The file dated by the test clock, however long the test took to get here. */
     private suspend fun addPhoto(projectId: String) = t.photos.add(PhotoOwner.PROJECT, projectId) { image.inputStream() }
+        .also { t.photoFiles.file(it).setLastModified(t.time.now) }
 
     private suspend fun photosOf(owner: PhotoOwner, id: String) = t.photos.observe(owner, id).first()
 

@@ -40,6 +40,7 @@ class PhotoCaptionTest {
         compose.onNodeWithText("Skirt").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("status-DONE")).fetchSemanticsNodes().isNotEmpty() }
         // The cover above the sections opens the viewer like the row's thumbnail.
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Photo").fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithContentDescription("Photo").onFirst().performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Add caption")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("photoCaption").performClick()

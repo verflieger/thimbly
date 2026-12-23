@@ -66,7 +66,8 @@ class SaveBackupTest {
 
     @Test
     fun aNewFileIsDeleted() {
-        failingSave { file.createNewFile() }
+        // A file system may round the time down to before the tap.
+        failingSave { file.createNewFile(); file.setLastModified(System.currentTimeMillis()) }
         assertFalse(file.exists())
     }
 

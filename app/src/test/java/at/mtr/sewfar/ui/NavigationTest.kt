@@ -39,7 +39,8 @@ private fun androidx.compose.ui.test.junit4.AndroidComposeTestRule<*, *>.waitFor
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
 class NavigationTest {
-    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+    @get:Rule(order = 0) val atNoon = AtNoon()
+    @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
 
     /** SPEC 2: the Sewing room overview lists the types with a line each; a row opens its list, back returns. */
     @Test
@@ -65,7 +66,7 @@ class NavigationTest {
         compose.onNodeWithText("1 notion").assertExists()
         compose.onNodeWithText("None yet").assertExists() // no people
         compose.onNodeWithText("2 machines · 1 setting").assertExists()
-        compose.onNodeWithText("$year: €18.50").performScrollTo().assertExists()
+        compose.waitFor("$year: €18.50") // the currency is loaded on its own
         for ((tab, text) in listOf("PATTERNS" to "Raglan", "FABRICS" to "Jersey blue", "NOTIONS" to "Soft elastic", "PEOPLE" to "No people yet.", "MACHINES" to "Juki", "PURCHASES" to "Jersey")) {
             compose.openRoomList(tab)
             compose.waitFor(text)
@@ -121,6 +122,7 @@ class NavigationTest {
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("purchaseFabric")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("purchaseFabric").performScrollTo().performClick()
         compose.waitFor("€9.90")
+        compose.waitFor("Shirt") // "Used in" is loaded apart from the fabric
         compose.onNodeWithText("Shirt").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("€9.90", substring = true)).fetchSemanticsNodes().isEmpty() }
         back()
@@ -131,6 +133,7 @@ class NavigationTest {
         compose.onNodeWithText("Linen").performScrollTo().performClick() // the "used" dialog links to the fabric
         compose.onNodeWithTag("openFabric").performClick()
         compose.waitFor("€9.90")
+        compose.waitFor("Shirt") // "Used in" is loaded apart from the fabric
         compose.onNodeWithText("Shirt").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("€9.90", substring = true)).fetchSemanticsNodes().isEmpty() }
         back()
@@ -141,9 +144,10 @@ class NavigationTest {
         compose.onNodeWithText("Linen").performScrollTo().performClick()
         compose.onNodeWithTag("openFabric").performClick()
         compose.waitFor("€9.90")
+        compose.waitFor("Dress")
         compose.onNodeWithText("Dress").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("€9.90", substring = true)).fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithText("Dress").assertExists()
+        compose.waitFor("Dress")
         compose.onNodeWithText("Shirt").assertDoesNotExist()
     }
 
@@ -166,7 +170,7 @@ class NavigationTest {
         }
         compose.waitFor("2 machines")
         compose.onNodeWithText("2 machines").assertExists() // no "· 0 settings"
-        compose.onNodeWithText("$year: €0.00").performScrollTo().assertExists()
+        compose.waitFor("$year: €0.00")
     }
 
     @Test

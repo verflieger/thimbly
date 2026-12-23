@@ -67,7 +67,7 @@ class PurchaseFlowTest {
 
         add("Jersey 2 m", "18,50", "FABRIC")
         add("Scissors", "24.9", "TOOLS")
-        compose.onNodeWithTag("total").assertTextEquals("€43.40")
+        compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("total").assertTextEquals("€43.40") }.isSuccess }
 
         compose.onNodeWithTag("filter-TOOLS").performClick()
         compose.onNodeWithTag("total").assertTextEquals("€24.90")
@@ -122,6 +122,7 @@ class PurchaseFlowTest {
         compose.onNodeWithTag("filter-OTHER").performClick()
 
         compose.onNodeWithText("Shears").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("delete").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("delete").performClick()
         compose.onNodeWithTag("confirmDelete").performClick()
         waitFor("Expense deleted")

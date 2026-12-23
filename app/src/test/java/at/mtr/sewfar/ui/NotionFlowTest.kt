@@ -95,6 +95,7 @@ class NotionFlowTest {
         compose.onNodeWithTag("colour-BLUE").performClick()
         waitFor("White/Red/Blue")
         compose.onNodeWithText("Done").performClick()
+        waitFor("Done · 4 pcs") // loaded apart from the notion
         compose.onNodeWithText("Done · 4 pcs").performScrollTo().assertExists() // Used in
         compose.onNodeWithTag("add-weight").assertDoesNotExist() // only a fabric has one
         assertEquals(PurchaseCategory.NOTIONS, runBlocking { c.purchases.observeAll().first().single() }.category)
@@ -185,6 +186,7 @@ class NotionFlowTest {
         }
         openProject("Bag")
         compose.onNodeWithTag("addNotion").performScrollTo().performClick()
+        waitForTag("pick-$thread")
         compose.onNodeWithTag("pick-$thread").performClick()
         waitFor("Mara · Thread")
         compose.onNodeWithTag("field-used").assertDoesNotExist()
@@ -223,7 +225,7 @@ class NotionFlowTest {
 
         openProject("Shirt")
         compose.onNodeWithTag("addFabric").performScrollTo().performClick()
-        compose.onNodeWithText("Dino").assertExists()
+        waitFor("Dino")
         compose.onNodeWithText("Endless zipper", substring = true).assertDoesNotExist()
         compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithTag("addNotion").performScrollTo().performClick()

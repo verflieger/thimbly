@@ -46,9 +46,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runTest
-import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -939,18 +937,21 @@ class BackupTest {
     @Test
     fun aSecondRecoveryWaitsForTheFirst() = runTest {
         val (_, photo) = restoreWithFailedSwap()
+        var second: Job? = null
         var tried = false
         var secondFinished = false
         t.onQuery = { sql ->
             if (sql == "SELECT id FROM photo" && !tried) { // the first recovery is halfway
                 tried = true
-                secondFinished = runBlocking { withTimeoutOrNull(500) { backup.recoverPhotoSwap() } } != null
+                second = launch(Dispatchers.IO, CoroutineStart.UNDISPATCHED) { backup.recoverPhotoSwap() } // returns once it waits or is done
+                secondFinished = second!!.isCompleted
             }
         }
 
         backup.recoverPhotoSwap()
 
         assertTrue(tried)
+        second!!.join()
         assertFalse("the second recovery ran during the first", secondFinished)
         assertTrue(t.photoFiles.file(photo).exists())
     }
@@ -1075,16 +1076,19 @@ class BackupTest {
         backup.removeLeftovers()
         assertTrue("the restore still needs the copy", plan.file.exists())
 
+        var cleanup: Job? = null
         var tried = false
         var finished = false
         t.onQuery = { sql ->
             if (sql == "SELECT * FROM photo" && !tried) { // the safety export is being written
                 tried = true
-                finished = runBlocking { withTimeoutOrNull(500) { backup.removeLeftovers() } } != null
+                cleanup = launch(Dispatchers.IO, CoroutineStart.UNDISPATCHED) { backup.removeLeftovers() } // returns once it waits or is done
+                finished = cleanup!!.isCompleted
             }
         }
         assertTrue(backup.exclusive { backup.import(plan) })
         assertTrue(tried)
+        cleanup!!.join()
         assertFalse("the cleanup ran during the restore", finished)
         assertNotNull(t.projects.get(project))
         assertTrue(t.photoFiles.file(photo).exists())

@@ -25,6 +25,7 @@ import java.time.format.FormatStyle
 import java.util.Locale
 import java.util.TimeZone
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Rule
@@ -37,10 +38,12 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
 class MeasurementFlowTest {
-    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
-    private val persons get() = (compose.activity.application as SewFarApp).container.persons
-    private val today = LocalDate.now()
-    private val yesterday = today.minusDays(1)
+    @get:Rule(order = 0) val atNoon = AtNoon()
+    @get:Rule(order = 1) val compose = createAndroidComposeRule<MainActivity>()
+    private val container get() = (compose.activity.application as SewFarApp).container
+    private val persons get() = container.persons
+    private val today get() = LocalDate.now()
+    private val yesterday get() = today.minusDays(1)
     private val may = LocalDate.of(2026, 5, 15)
 
     private fun waitFor(text: String) =
@@ -55,15 +58,25 @@ class MeasurementFlowTest {
         assertEquals(expected, now())
     }
 
-    /** Lena with these waists, oldest first, her page open. */
+    /** Runs [act] and waits for all it started in the app scope, where a wrong new set would be written. */
+    private fun withItsWrites(act: () -> Unit) {
+        val jobs = container.appScope.coroutineContext.job.children
+        val before = jobs.toSet()
+        act()
+        compose.waitForIdle()
+        compose.waitUntil(5_000) { jobs.all { it in before } }
+    }
+
+    /** Lena with these waists, each from another day, her page open. */
     private fun lena(vararg waists: Pair<LocalDate, Double?>): String {
         val id = runBlocking {
             persons.create("Lena").also { id ->
-                for ((on, waist) in waists) { persons.addMeasurements(id, waist?.let { mapOf("waist" to it) }.orEmpty(), on); Thread.sleep(2) }
+                for ((on, waist) in waists) persons.addMeasurements(id, waist?.let { mapOf("waist" to it) }.orEmpty(), on)
             }
         }
         compose.onNodeWithTag("library").performClick()
         compose.openRoomList("PEOPLE")
+        waitFor("Lena")
         compose.onNodeWithText("Lena").performClick()
         waitForTag("edit-measurements")
         return id
@@ -82,9 +95,7 @@ class MeasurementFlowTest {
         compose.onNodeWithTag("edit-measurements").performClick()
         compose.onNodeWithText("Correct measurements").assertExists()
         compose.onNodeWithTag("measure-waist").assertTextContains("74.25") // exact, not rounded
-        compose.onNodeWithTag("dialogSave").performClick()
-        compose.waitForIdle()
-        Thread.sleep(300) // a wrong new set would be written in the app scope
+        withItsWrites { compose.onNodeWithTag("dialogSave").performClick() }
         waitForSets(id, listOf(yesterday to 74.25))
 
         compose.onNodeWithTag("edit-measurements").performClick()
@@ -108,9 +119,8 @@ class MeasurementFlowTest {
         compose.onNodeWithTag("measure-hips").performTextInput("9")
         compose.onNodeWithTag("measure-hips").performTextClearance() // typed and removed: no change
         compose.waitForIdle()
-        Espresso.pressBack()
+        withItsWrites { Espresso.pressBack() }
         waitForTag("measure-waist", 0)
-        Thread.sleep(300)
         waitForSets(id, listOf(yesterday to 74.25))
 
         compose.onNodeWithTag("measureAgain").performScrollTo().performClick()
@@ -164,9 +174,8 @@ class MeasurementFlowTest {
             compose.activityRule.scenario.recreate()
             waitForTag("measuredOn")
             compose.waitForIdle()
-            Espresso.pressBack()
+            withItsWrites { Espresso.pressBack() }
             waitForTag("measuredOn", 0)
-            Thread.sleep(300) // a wrong new set would be written in the app scope
             waitForSets(id, listOf(may to 57.0))
         } finally {
             TimeZone.setDefault(zone)
@@ -178,9 +187,8 @@ class MeasurementFlowTest {
         val id = lena(may to 57.0)
         compose.onNodeWithTag("measureAgain").performScrollTo().performClick()
         val save = compose.onNodeWithTag("dialogSave").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
-        compose.runOnUiThread { save(); save() } // both before the next frame
+        withItsWrites { compose.runOnUiThread { save(); save() } } // both before the next frame
         waitForTag("measuredOn", 0)
-        Thread.sleep(300)
         waitForSets(id, listOf(today to 57.0, may to 57.0))
     }
 

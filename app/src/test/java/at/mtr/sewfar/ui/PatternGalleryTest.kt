@@ -41,9 +41,12 @@ class PatternGalleryTest {
         compose.openRoomList("PATTERNS")
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Raglan")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Raglan").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("readOnlyPhotos")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("readOnlyPhotos").performScrollTo()
         // The project photo is the only photo on the page.
+        compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("Photo").fetchSemanticsNodes().isNotEmpty() }
         compose.onAllNodesWithContentDescription("Photo").onLast().performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("photoCaption")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("photoDelete").assertDoesNotExist()
         compose.onNodeWithTag("photoCaption").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("status-DONE")).fetchSemanticsNodes().isNotEmpty() }
