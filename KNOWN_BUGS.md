@@ -12,9 +12,6 @@ changing it starts with the SPEC text.
 - **Saving a backup over an existing file on Google Drive is unchecked.** The file is now opened in a mode that also
   empties it (`"wt"`), which a storage app could refuse; the export would then fail with a message. `BackupSection.kt`,
   `exportLauncher`. To do: replace a backup on Google Drive once. S, not checked.
-- **A "Save backup" that fails leaves its cut-off file behind.** On a full storage the message is right, but the broken
-  zip stays in the picked folder and takes the last free space; the automatic backup and sharing delete theirs.
-  `BackupSection.kt`, `exportLauncher`. Deleting is only safe for a new file, not for one being replaced. S, reproduced.
 - **An automatic backup cut off by Android stays and counts.** If Android kills the app while an automatic backup is
   written, the unfinished zip is not deleted and counts as one of the 5 kept, so an older good one can be deleted. The
   newest good one always stays. `AutoBackup.kt`, `run` and `prune`. S, found by reading.

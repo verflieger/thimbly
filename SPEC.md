@@ -768,7 +768,8 @@ are rejected with their own message.
   file goes when copying fails, the file is rejected, the user cancels or the restore ends; what a killed restore left (that copy, a
   half-written safety export, `photos.new` without a marker) goes on the next start, never while a backup job runs (2026-12-22). If saving, sharing or restoring a
   backup fails because the storage is full, the message says so (2026-12-22); the automatic backup says so in Settings. A backup counts as
-  saved only once its file is forced to storage, as Android may notice a full storage only then (2026-12-23). Photo rows without a file are accepted. After the tables, the backup's settings are applied
+  saved only once its file is forced to storage, as Android may notice a full storage only then (2026-12-23). A failed save deletes its
+  cut-off file only if the save certainly created it (it was empty and last changed after the tap on "Save backup"), never a replaced one (2026-12-23). Photo rows without a file are accepted. After the tables, the backup's settings are applied
   (§8.1); the safety export holds the previous settings, so "Undo last restore" brings them back too.
   While a restore runs, a dialog over the whole app ("Restoring backup…", "This may take a minute. Keep Thimbly open.",
   a spinner, no buttons, back does nothing) blocks all editing, since changes made meanwhile would be lost, also from

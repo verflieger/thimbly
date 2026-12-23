@@ -1,6 +1,8 @@
 package at.mtr.sewfar.ui.settings
 
+import android.content.ContentResolver
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
@@ -16,8 +18,10 @@ import androidx.compose.material3.TextButton
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -49,6 +53,15 @@ import kotlinx.coroutines.launch
 
 private const val Loading = "\u0000loading"
 private const val NoFolder = "\u0000none"
+
+/**
+ * True only if the picker certainly created [uri] after [since], instead of returning a file to replace: it is empty and
+ * was last changed after that. False if the storage app doesn't tell.
+ */
+private fun ContentResolver.isNewFile(uri: Uri, since: Long): Boolean = runCatching {
+    val changedAt = query(uri, arrayOf(DocumentsContract.Document.COLUMN_LAST_MODIFIED), null, null, null)!!.use { if (it.moveToFirst()) it.getLong(0) else 0 }
+    changedAt >= since && openInputStream(uri)!!.use { it.read() } == -1
+}.getOrDefault(false)
 
 /** Settings → Backup (SPEC 8.2, 9). */
 @Composable
@@ -99,10 +112,20 @@ fun BackupSection(container: AppContainer) {
 
     fun fileName() = BackupRepository.fileName("thimbly-backup", LocalDateTime.now())
 
+    // Saved, as Android may recreate the screen behind the picker. Unknown: no file counts as new.
+    var saveTappedAt by rememberSaveable { mutableLongStateOf(Long.MAX_VALUE) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
+        val since = saveTappedAt
         if (uri != null) work(savedText) {
-            // "wt": a replaced file that was longer must not keep its old end.
-            appContext.contentResolver.openOutputStream(uri, "wt")!!.use { backup.export(it) }
+            val resolver = appContext.contentResolver
+            val isNew = resolver.isNewFile(uri, since)
+            try {
+                // "wt": a replaced file that was longer must not keep its old end.
+                resolver.openOutputStream(uri, "wt")!!.use { backup.export(it) }
+            } catch (e: Throwable) {
+                if (isNew) runCatching { DocumentsContract.deleteDocument(resolver, uri) }
+                throw e
+            }
         }
     }
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri: Uri? ->
@@ -120,7 +143,10 @@ fun BackupSection(container: AppContainer) {
         if (busy && !restoring) LinearProgressIndicator(Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         ListItem(
             headlineContent = { Text(stringResource(R.string.backup_export)) },
-            modifier = Modifier.clickable(enabled = !busy) { exportLauncher.launch(fileName()) },
+            modifier = Modifier.clickable(enabled = !busy) {
+                saveTappedAt = System.currentTimeMillis()
+                exportLauncher.launch(fileName())
+            },
         )
         ListItem(
             headlineContent = { Text(stringResource(R.string.backup_share)) },
