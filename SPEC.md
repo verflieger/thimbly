@@ -106,6 +106,8 @@ screens, fields and tabs).
   Delete; 2026-11-29, the icon sits next to ✎ and a project went with one tap), followed by the Undo snackbar (§6).
   A project that is In progress or Done and has an amount used adds one line (2026-12-22): "Fabric and notions it used
   stay used." / "Verbrauchte Stoffe und Kurzwaren bleiben verbraucht." (§4.4).
+  A person's measurements are deleted with the trash icon in their form (2026-12-23, §4.2), which asks the same question
+  with their date as the name.
   Photos (viewer), links, tags and time entries are removed where they are shown, with Undo only.
 - **Editing (2026-11-24, one way everywhere since 2026-11-25):** texts are edited in a dialog with Save; state
   changes apply at once.
@@ -234,7 +236,8 @@ Above the sections, the cover photo (§3.5) fills the content width at 4:3 (crop
 5. Sewn for (one person, same chip pattern). Below it, read-only, the person's measurements (§4.2) under a heading
    "Measurements from <date> (<count>)": the newest ones, or once Done, the newest ones measured on or before the
    finish date (none if there are none). They start collapsed on every visit (2026-12-01, they crowded the page); a tap
-   on the heading shows or hides them, a tap on them opens the person.
+   on the heading shows or hides them, a tap on them opens the person. Corrected, redated or deleted measurements (§4.2)
+   show here at once; a project stores no copy.
 6. Machine settings (chips "Setting · Machine"; tap opens it, × unlinks, "+ Machine setting" picks or creates one,
    §5.2).
 7. Tags, shown as "Labels" (chips; × removes with Undo; "+ Label" opens the picker in its several-at-once mode: the
@@ -401,13 +404,24 @@ without cover or delete; the shown photo's project name sits at the bottom and o
 Name, measurements, notes, "Used in". A deleted person no longer shows on projects.
 
 **Measurements (2026-11-25):** a fixed set: height, bust / chest, waist, hips, back length, arm length, inside leg;
-in cm, numbers only (comma or dot), the field shows "cm". The page shows the filled ones two per row under
-"Measured on <date>", or "Not measured yet". They are edited in a full-screen form (a tap on them or ✎; Save is
-disabled while a value is not a number between 1 and 300; 2026-12-03, before the page itself turned into the form). Saving changed values stores today's measuring: a measuring from today is
-corrected, otherwise a new one is added and older ones stay hidden, so finished projects keep showing what they were
-sewn with. Unchanged values store nothing. In "New person" (§2, 2026-12-03) "+ Measurements" opens the same form in
-place of it (Save there keeps the values in "New person"); once filled they show as on the page under "Measurements",
-a tap edits them, and Save in "New person" stores them as today's measuring with the person.
+in cm, numbers only (comma or dot), the field shows "cm". The page shows the newest ones, only the filled values, two per
+row under "Measured on <date>", or "Not measured yet".
+**A tap on them or ✎ corrects them (2026-12-23; before, it stored changed values as today's measuring, and older ones
+stayed hidden):** a full-screen form titled "Correct measurements" / "Maße korrigieren" with the date on top ("Measured
+on" / "Gemessen am"; the picker offers no day after today) and all fields. Save is disabled while a value is not a number
+between 1 and 300 or all are empty. Unchanged, it stores nothing. The trash icon beside Save asks "Delete “<date>”?" and
+closes the form; the snackbar "Measurements deleted" / "Maße gelöscht" offers Undo (§6).
+**"+ Measure again" / "+ Neu messen"** below the values, once there are any, opens the same form titled "Measurements",
+without the trash icon, dated today and filled in with the newest values. Save always adds a measuring, also with
+unchanged values (measured again, nothing changed); back without a change adds nothing. While nothing is measured yet, a
+tap on "Not measured yet" opens this form empty.
+**"Earlier measurements (2)" / "Frühere Maße (2)"** below that, only if there are any: a heading that starts collapsed on
+every visit, below it one row per older measuring with its date, newest first. A tap opens it in the form to correct it.
+Several measurings may have the same date; the one added last counts as the newer one. Finished projects show the newest
+one measured on or before the finish date (§3.2), so a correction, another date or a deletion shows there too.
+In "New person" (§2, 2026-12-03) "+ Measurements" opens the form for new ones on top of it (Save there keeps the values
+and the date in "New person", and may leave all empty); once filled they show as on the page, a tap edits them, and Save
+in "New person" stores them with the person.
 
 ### 4.3 Expenses
 
@@ -753,7 +767,8 @@ automatic backup's folder, §8.1), About
 - Unit tests (JVM + Robolectric): status dates, timer (one running, Done stops it), manual time, link and tag revival,
   cascade and undo, purge, photo pipeline and cleanup, backup round trip / every format's fixture / rejections /
   interrupted swaps, schema migrations, auto-backup pruning, amounts (planned and used by status, typing what is
-  left, deleting a project before and after the purge, with Undo, and in a backup made in between), duration and price parsing, search, purchases.
+  left, deleting a project before and after the purge, with Undo, and in a backup made in between), measurements (correcting, redating and deleting with Undo, and
+  what a finished project then shows; two on one day), duration and price parsing, search, purchases.
 - Compose UI tests: navigation, creating a project with a pattern (New pattern dialog with type) and a machine
   setting (New machine dialog) inline, a tag from the suggestions filtering the search, a pattern type grouping the
   Sewing room (picked, changed, deselected), adding a purchase, filtering the totals by category and editing and deleting
