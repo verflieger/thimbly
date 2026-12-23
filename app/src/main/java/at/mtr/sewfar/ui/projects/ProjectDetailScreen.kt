@@ -65,6 +65,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.mtr.sewfar.R
+import at.mtr.sewfar.data.ProjectDetailState
 import at.mtr.sewfar.data.db.DeletionToken
 import at.mtr.sewfar.data.db.LinkedPattern
 import at.mtr.sewfar.data.db.doneOn
@@ -101,29 +102,8 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
-/** Which picker is open; one dialog at a time. Serializable, so an open dialog survives rotating the phone (SPEC 2). */
-private sealed interface Picking : java.io.Serializable {
-    data object Pattern : Picking
-    data object Person : Picking
-    data object Setup : Picking
-    /** The label picker; [atOpen] = the project's labels when it opened (plus ones created there), kept listed. */
-    data class Tag(val atOpen: List<String>) : Picking
-    /** Renaming label [name] on every project, then back to the picker [back]. */
-    data class RenameTag(val name: String, val back: Tag) : Picking
-    /** The "New setting" dialog (SPEC 5.2). */
-    data class NewSetup(val draft: SetupDraft) : Picking
-    /** "New machine" opened from the "New setting" dialog; back to it with [draft] after (SPEC 5.2). */
-    data class SetupNewMachine(val draft: SetupDraft) : Picking
-    /** "New pattern" dialog with the typed [name] filled in (SPEC 4.1). */
-    data class NewPattern(val name: String) : Picking
-    /** "New person" dialog with the typed [name] filled in (SPEC 4.2). */
-    data class NewPerson(val name: String) : Picking
-    /** Size and adjustments of the linked pattern [linkId] (SPEC 3.2). */
-    data class PatternDetails(val linkId: String) : Picking
-    data object Rename : Picking
-    data object StartDate : Picking
-    data object FinishDate : Picking
-}
+/** The page's own open dialog; each section below holds its own. */
+private enum class PageDialog { RENAME, START_DATE, FINISH_DATE }
 
 /** One project on one screen, edited in place (SPEC 3). */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -140,12 +120,11 @@ fun ProjectDetailScreen(
     onOpenFabric: (String) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val choices by viewModel.choices.collectAsStateWithLifecycle()
     val messages = LocalMessages.current
     val scope = rememberCoroutineScope()
     val deletedText = stringResource(R.string.project_deleted)
     val removedText = stringResource(R.string.removed)
-    var picking by rememberSaveable { mutableStateOf<Picking?>(null) }
+    var dialog by rememberSaveable { mutableStateOf<PageDialog?>(null) }
     var sharing by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -163,7 +142,7 @@ fun ProjectDetailScreen(
     DetailScaffold(
         title = project.name.ifBlank { stringResource(R.string.project_untitled) },
         onBack = onBack,
-        onEdit = { picking = Picking.Rename },
+        onEdit = { dialog = PageDialog.RENAME },
         deleteNote = stringResource(R.string.project_delete_used).takeIf { state.fabrics.any { !it.planned && (it.usedCm ?: 0) > 0 } },
         actions = {
             if (sharing) {
@@ -224,18 +203,7 @@ fun ProjectDetailScreen(
             // Empty sections fold into one "Add details" row below the filled ones (SPEC 3.2).
             val addChips = mutableListOf<@Composable () -> Unit>()
 
-            if (state.patterns.isNotEmpty()) {
-                PatternRows(
-                    state.patterns,
-                    onEdit = { link -> picking = Picking.PatternDetails(link) },
-                    onRemove = { link -> removeWithUndo { viewModel.removePattern(link) } },
-                    onAdd = { picking = Picking.Pattern },
-                )
-            } else {
-                addChips += { AddChip(stringResource(R.string.project_add_pattern), "addPattern") { picking = Picking.Pattern } }
-                // Without patterns the project keeps one size; with them, each pattern has its own (SPEC 3.2).
-                EditableText(stringResource(R.string.project_size), project.size, "size", addChips, singleLine = true, onSave = viewModel::setSize)
-            }
+            PatternSection(state, viewModel, addChips, onRemove = { link -> removeWithUndo { viewModel.removePattern(link) } }, onOpenPattern = onOpenPattern)
             Stash.entries.forEach { stash ->
                 FabricSection(
                     stash, state, viewModel, addChips,
@@ -243,45 +211,16 @@ fun ProjectDetailScreen(
                 )
             }
 
-            val person = state.person
-            if (person != null) {
-                Links(stringResource(R.string.project_person), "", "addPerson",
-                    listOf(Triple(person.id, person.name, person.id)),
-                    onOpen = onOpenPerson,
-                    onRemove = { personId ->
-                        viewModel.setPerson(null)
-                        messages.showUndo(removedText) { viewModel.setPerson(personId) }
-                    },
-                    onAdd = {}, canAdd = false)
-                // Read-only here; they are edited on the person's page (SPEC 3.2).
-                val m = state.measurements
-                if (m != null && m.valuesCm.isNotEmpty()) {
-                    // Collapsed on every visit; a tap on the heading shows them, a tap on them opens the person.
-                    var measurementsOpen by rememberSaveable(project.id) { mutableStateOf(false) }
-                    Box(Modifier.testTag("measurementsHeader")) {
-                        GroupHeader(stringResource(R.string.measurements_from, m.measuredOn.format()), m.valuesCm.size, !measurementsOpen) {
-                            measurementsOpen = !measurementsOpen
-                        }
-                    }
-                    if (measurementsOpen) {
-                        MeasurementsView(null, m.valuesCm, Modifier.fillMaxWidth().clickable { onOpenPerson(person.id) }.testTag("measurements"))
-                    }
-                }
-            } else addChips += { AddChip(stringResource(R.string.project_add_person), "addPerson") { picking = Picking.Person } }
-
-            if (state.setups.isNotEmpty()) {
-                Links(stringResource(R.string.project_setups), stringResource(R.string.project_add_setup), "addSetup",
-                    state.setups.map { Triple(it.linkId, setupLabel(it.title, it.machineName), it.setupId) },
-                    onOpen = onOpenSetup, onRemove = { link -> removeWithUndo { viewModel.removeSetup(link) } },
-                    onAdd = { picking = Picking.Setup })
-            } else addChips += { AddChip(stringResource(R.string.project_add_setup), "addSetup") { picking = Picking.Setup } }
-
-            if (state.tags.isNotEmpty()) {
-                Links(stringResource(R.string.project_tags), stringResource(R.string.project_add_tag), "addTag",
-                    state.tags.map { Triple(it.linkId, it.name, it.linkId) },
-                    onOpen = {}, onRemove = { link -> removeWithUndo { viewModel.removeTag(link) } },
-                    onAdd = { picking = Picking.Tag(state.tags.map { it.name }) })
-            } else addChips += { AddChip(stringResource(R.string.project_add_tag), "addTag") { picking = Picking.Tag(emptyList()) } }
+            PersonSection(
+                state, viewModel, addChips,
+                onRemove = { personId ->
+                    viewModel.setPerson(null)
+                    messages.showUndo(removedText) { viewModel.setPerson(personId) }
+                },
+                onOpenPerson = onOpenPerson,
+            )
+            SetupSection(state, viewModel, addChips, onRemove = { link -> removeWithUndo { viewModel.removeSetup(link) } }, onOpenSetup = onOpenSetup)
+            TagSection(state, viewModel, addChips, onRemove = { link -> removeWithUndo { viewModel.removeTag(link) } })
 
             EditableText(stringResource(R.string.project_notes), project.notes, "notes", addChips, onSave = viewModel::setNotes)
 
@@ -294,12 +233,12 @@ fun ProjectDetailScreen(
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
                     project.startedOn?.let {
                         Box(Modifier.weight(1f).testTag("startedOn")) {
-                            EditableValue(stringResource(R.string.project_started), "startedOn", it.format()) { picking = Picking.StartDate }
+                            EditableValue(stringResource(R.string.project_started), "startedOn", it.format()) { dialog = PageDialog.START_DATE }
                         }
                     }
                     finishedOn?.let {
                         Box(Modifier.weight(1f).testTag("finishedOn")) {
-                            EditableValue(stringResource(R.string.project_finished), "finishedOn", it.format()) { picking = Picking.FinishDate }
+                            EditableValue(stringResource(R.string.project_finished), "finishedOn", it.format()) { dialog = PageDialog.FINISH_DATE }
                         }
                     }
                     if (project.startedOn == null || finishedOn == null) Spacer(Modifier.weight(1f))
@@ -309,24 +248,243 @@ fun ProjectDetailScreen(
         }
     }
 
-    when (val p = picking) {
-        Picking.Pattern -> EntityPicker(
+    when (dialog) {
+        PageDialog.RENAME -> TextDialog(
+            stringResource(R.string.project_rename), stringResource(R.string.project_name), initial = project.name,
+            onSave = { viewModel.rename(it); dialog = null }, onDismiss = { dialog = null },
+        )
+        PageDialog.START_DATE -> DatePickDialog(
+            project.startedOn ?: LocalDate.now(),
+            onPick = { viewModel.setStartedOn(it); dialog = null }, onDismiss = { dialog = null },
+            max = listOfNotNull(LocalDate.now(), project.doneOn).min(),
+        )
+        PageDialog.FINISH_DATE -> DatePickDialog(
+            project.finishedOn ?: LocalDate.now(),
+            onPick = { viewModel.setFinishedOn(it); dialog = null }, onDismiss = { dialog = null },
+            min = project.startedOn, max = LocalDate.now(),
+        )
+        null -> Unit
+    }
+}
+
+/** The patterns section's open dialog. Serializable, so it survives rotating the phone (SPEC 2), like those of the sections below. */
+private sealed interface PatternDialog : java.io.Serializable {
+    data object Picker : PatternDialog
+    /** "New pattern" with the typed [name] filled in (SPEC 4.1). */
+    data class New(val name: String) : PatternDialog
+    /** Size and adjustments of the linked pattern [linkId] (SPEC 3.2). */
+    data class Details(val linkId: String) : PatternDialog
+}
+
+/**
+ * The linked patterns, one row each (SPEC 3.2): name · type, below it this project's size and adjustments ("Add size
+ * and adjustments" while both are empty); a tap edits them, × unlinks, the chip below links another. Without patterns
+ * a chip in [adds] and the project's own size.
+ */
+@Composable
+private fun PatternSection(
+    state: ProjectDetailState, viewModel: ProjectDetailViewModel, adds: MutableList<@Composable () -> Unit>,
+    onRemove: (String) -> Unit, onOpenPattern: (String) -> Unit,
+) {
+    val choices by viewModel.choices.collectAsStateWithLifecycle()
+    var dialog by rememberSaveable { mutableStateOf<PatternDialog?>(null) }
+    if (state.patterns.isNotEmpty()) {
+        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            SectionLabel(stringResource(R.string.project_patterns))
+            state.patterns.forEach { link ->
+                val details = listOfNotNull(
+                    link.size.takeIf { it.isNotBlank() }?.let { stringResource(R.string.pattern_link_size, it) },
+                    link.adjustments.takeIf { it.isNotBlank() }?.replace("\n", " · "),
+                ).joinToString(" · ")
+                LinkRow(
+                    typedLabel(link.name.ifBlank { stringResource(R.string.untitled) }, link.garmentType?.let { stringResource(it.label) }),
+                    details.ifEmpty { stringResource(R.string.pattern_link_add_details) }, "pattern-${link.linkId}", "remove-${link.linkId}",
+                    onEdit = { dialog = PatternDialog.Details(link.linkId) }, onRemove = { onRemove(link.linkId) },
+                )
+            }
+            AddChip(stringResource(R.string.project_add_pattern), "addPattern") { dialog = PatternDialog.Picker }
+        }
+    } else {
+        adds += { AddChip(stringResource(R.string.project_add_pattern), "addPattern") { dialog = PatternDialog.Picker } }
+        // Without patterns the project keeps one size; with them, each pattern has its own (SPEC 3.2).
+        EditableText(stringResource(R.string.project_size), state.project?.size.orEmpty(), "size", adds, singleLine = true, onSave = viewModel::setSize)
+    }
+
+    when (val d = dialog) {
+        PatternDialog.Picker -> EntityPicker(
             title = stringResource(R.string.picker_choose_pattern),
             items = choices.patterns.map { p ->
                 PickerItem(p.id, p.name, p.designer, listOfNotNull(p.designer, p.garmentType?.let { stringResource(it.label) })) { CoverThumbnail(choices.patternCovers[p.id], Icons.Outlined.ContentCut, 40.dp) }
             },
             linked = state.patterns.map { it.patternId }.toSet(),
-            onPick = { id -> id?.let(viewModel::addPattern); picking = null },
-            onCreate = { name -> picking = Picking.NewPattern(name) },
-            onDismiss = { picking = null },
+            onPick = { id -> id?.let(viewModel::addPattern); dialog = null },
+            onCreate = { name -> dialog = PatternDialog.New(name) },
+            onDismiss = { dialog = null },
             emptyText = stringResource(R.string.picker_empty_pattern),
         )
-        is Picking.Tag -> {
+        is PatternDialog.New -> NewPatternDialog(
+            initialName = d.name, stage = viewModel::stagePhoto,
+            onSave = { pattern, photo -> viewModel.createPattern(pattern, photo); dialog = null },
+            onDismiss = { dialog = null },
+        )
+        is PatternDialog.Details -> state.patterns.firstOrNull { it.linkId == d.linkId }?.let { link ->
+            PatternDetailsDialog(
+                link,
+                onSave = { size, adjustments -> viewModel.setPatternDetails(link.linkId, size, adjustments); dialog = null },
+                onOpenPattern = { size, adjustments ->
+                    viewModel.setPatternDetails(link.linkId, size, adjustments)
+                    dialog = null
+                    onOpenPattern(link.patternId)
+                },
+                onDismiss = { dialog = null },
+            )
+        } ?: run { dialog = null }
+        null -> Unit
+    }
+}
+
+/** The person section's open dialog. */
+private sealed interface PersonDialog : java.io.Serializable {
+    data object Picker : PersonDialog
+    /** "New person" with the typed [name] filled in (SPEC 4.2). */
+    data class New(val name: String) : PersonDialog
+}
+
+/** Who the project is for, with their measurements (SPEC 3.2); without a person only a chip in [adds]. */
+@Composable
+private fun PersonSection(
+    state: ProjectDetailState, viewModel: ProjectDetailViewModel, adds: MutableList<@Composable () -> Unit>,
+    onRemove: (String) -> Unit, onOpenPerson: (String) -> Unit,
+) {
+    val choices by viewModel.choices.collectAsStateWithLifecycle()
+    var dialog by rememberSaveable { mutableStateOf<PersonDialog?>(null) }
+    val person = state.person
+    if (person != null) {
+        Links(stringResource(R.string.project_person), "", "addPerson",
+            listOf(Triple(person.id, person.name, person.id)),
+            onOpen = onOpenPerson,
+            onRemove = onRemove,
+            onAdd = {}, canAdd = false)
+        // Read-only here; they are edited on the person's page (SPEC 3.2).
+        val m = state.measurements
+        if (m != null && m.valuesCm.isNotEmpty()) {
+            // Collapsed on every visit; a tap on the heading shows them, a tap on them opens the person.
+            var measurementsOpen by rememberSaveable { mutableStateOf(false) }
+            Box(Modifier.testTag("measurementsHeader")) {
+                GroupHeader(stringResource(R.string.measurements_from, m.measuredOn.format()), m.valuesCm.size, !measurementsOpen) {
+                    measurementsOpen = !measurementsOpen
+                }
+            }
+            if (measurementsOpen) {
+                MeasurementsView(null, m.valuesCm, Modifier.fillMaxWidth().clickable { onOpenPerson(person.id) }.testTag("measurements"))
+            }
+        }
+    } else adds += { AddChip(stringResource(R.string.project_add_person), "addPerson") { dialog = PersonDialog.Picker } }
+
+    when (val d = dialog) {
+        PersonDialog.Picker -> EntityPicker(
+            title = stringResource(R.string.picker_choose_person),
+            items = choices.persons.map { PickerItem(it.id, it.name) },
+            onPick = { id -> viewModel.setPerson(id); dialog = null },
+            onCreate = { name -> dialog = PersonDialog.New(name) },
+            onDismiss = { dialog = null },
+            emptyText = stringResource(R.string.picker_empty_person),
+        )
+        is PersonDialog.New -> NewPersonDialog(
+            initialName = d.name,
+            onSave = { name, notes, measurements, measuredOn -> viewModel.createPerson(name, notes, measurements, measuredOn); dialog = null },
+            onDismiss = { dialog = null },
+        )
+        null -> Unit
+    }
+}
+
+/** The settings section's open dialog. */
+private sealed interface SetupSectionDialog : java.io.Serializable {
+    data object Picker : SetupSectionDialog
+    /** "New setting" (SPEC 5.2). */
+    data class New(val draft: SetupDraft) : SetupSectionDialog
+    /** "New machine" opened from "New setting"; back to it with [draft] after (SPEC 5.2). */
+    data class NewMachine(val draft: SetupDraft) : SetupSectionDialog
+}
+
+/** The linked machine settings (SPEC 3.2); without any only a chip in [adds]. */
+@Composable
+private fun SetupSection(
+    state: ProjectDetailState, viewModel: ProjectDetailViewModel, adds: MutableList<@Composable () -> Unit>,
+    onRemove: (String) -> Unit, onOpenSetup: (String) -> Unit,
+) {
+    val choices by viewModel.choices.collectAsStateWithLifecycle()
+    var dialog by rememberSaveable { mutableStateOf<SetupSectionDialog?>(null) }
+    if (state.setups.isNotEmpty()) {
+        Links(stringResource(R.string.project_setups), stringResource(R.string.project_add_setup), "addSetup",
+            state.setups.map { Triple(it.linkId, setupLabel(it.title, it.machineName), it.setupId) },
+            onOpen = onOpenSetup, onRemove = onRemove, onAdd = { dialog = SetupSectionDialog.Picker })
+    } else adds += { AddChip(stringResource(R.string.project_add_setup), "addSetup") { dialog = SetupSectionDialog.Picker } }
+
+    when (val d = dialog) {
+        SetupSectionDialog.Picker -> EntityPicker(
+            title = stringResource(R.string.picker_choose_setup),
+            items = choices.setups.map { PickerItem(it.id, setupLabel(it.title, ""), it.machineName, listOf(it.machineName)) },
+            linked = state.setups.map { it.setupId }.toSet(),
+            onPick = { id -> id?.let(viewModel::addSetup); dialog = null },
+            // Preselected only when there is exactly one machine; it stays visible and changeable (SPEC 5.2).
+            onCreate = { title -> dialog = SetupSectionDialog.New(SetupDraft(title, machineId = choices.machines.singleOrNull()?.id)) },
+            onDismiss = { dialog = null },
+            // The same name may exist on another machine, so "New setting" is always offered.
+            existingNames = emptyList(),
+            createLabel = R.string.picker_create_setup,
+            emptyText = stringResource(R.string.picker_empty_setup),
+        )
+        is SetupSectionDialog.New -> SetupDialog(
+            d.draft, { dialog = SetupSectionDialog.New(it) }, machines = choices.machines,
+            onNewMachine = { dialog = SetupSectionDialog.NewMachine(d.draft) },
+            onSave = { title, draft, values ->
+                val pending = draft.newMachine?.takeIf { draft.machineId == null }
+                viewModel.createSetup(title, draft.machineId, pending?.first, pending?.second, values, draft.notes)
+                dialog = null
+            },
+            onDismiss = { dialog = null },
+        )
+        is SetupSectionDialog.NewMachine -> NewMachineDialog(
+            // The machine is created with the setting, so cancelling the setting leaves none behind (SPEC 5.2).
+            withNotes = false,
+            onSave = { name, type, _ -> dialog = SetupSectionDialog.New(d.draft.copy(machineId = null, newMachine = name to type)) },
+            onDismiss = { dialog = SetupSectionDialog.New(d.draft) },
+        )
+        null -> Unit
+    }
+}
+
+/** The labels section's open dialog. */
+private sealed interface TagDialog : java.io.Serializable {
+    /** [atOpen] = the project's labels when it opened (plus ones created there), kept listed. */
+    data class Picker(val atOpen: List<String>) : TagDialog
+    /** Renaming label [name] on every project, then back to the picker [back]. */
+    data class Rename(val name: String, val back: Picker) : TagDialog
+}
+
+/** The project's labels (SPEC 3.2); without any only a chip in [adds]. */
+@Composable
+private fun TagSection(
+    state: ProjectDetailState, viewModel: ProjectDetailViewModel, adds: MutableList<@Composable () -> Unit>, onRemove: (String) -> Unit,
+) {
+    val choices by viewModel.choices.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
+    var dialog by rememberSaveable { mutableStateOf<TagDialog?>(null) }
+    if (state.tags.isNotEmpty()) {
+        Links(stringResource(R.string.project_tags), stringResource(R.string.project_add_tag), "addTag",
+            state.tags.map { Triple(it.linkId, it.name, it.linkId) },
+            onOpen = {}, onRemove = onRemove, onAdd = { dialog = TagDialog.Picker(state.tags.map { it.name }) })
+    } else adds += { AddChip(stringResource(R.string.project_add_tag), "addTag") { dialog = TagDialog.Picker(emptyList()) } }
+
+    when (val d = dialog) {
+        is TagDialog.Picker -> {
             // Tags in use plus the starter suggestions (SPEC 3.2); one entry per name, ignoring case.
             val own = state.tags.map { SearchText.fold(it.name) }.toSet()
             // Ticked labels come first, above a line (EntityPicker). The project's labels at opening stay listed, so one
             // unticked by mistake (and now unused) can be ticked again.
-            val names = (choices.tags + p.atOpen + stringArrayResource(R.array.tag_suggestions)).distinctBy { SearchText.fold(it) }
+            val names = (choices.tags + d.atOpen + stringArrayResource(R.array.tag_suggestions)).distinctBy { SearchText.fold(it) }
                 .sortedBy { SearchText.fold(it) }
             val inUse = choices.tags.map { SearchText.fold(it) }.toSet()
             // Several at once: a tap ticks (adds) or unticks (removes, no Undo: tick again) right away.
@@ -338,119 +496,23 @@ fun ProjectDetailScreen(
                     val link = state.tags.firstOrNull { SearchText.fold(it.name) == SearchText.fold(name.orEmpty()) }
                     if (link != null) scope.launch { viewModel.removeTag(link.linkId) } else name?.let(viewModel::addTag)
                 },
-                onCreate = { name -> picking = p.copy(atOpen = p.atOpen + name); viewModel.addTag(name) },
-                onDismiss = { picking = null },
+                onCreate = { name -> dialog = d.copy(atOpen = d.atOpen + name); viewModel.addTag(name) },
+                onDismiss = { dialog = null },
                 searchHint = stringResource(R.string.tag_search_hint),
                 // Labels in use can be renamed (a typo); unused suggestions have nothing to fix.
                 editable = names.filter { SearchText.fold(it) in inUse }.toSet(),
-                onEdit = { name -> picking = Picking.RenameTag(name, p) },
+                onEdit = { name -> dialog = TagDialog.Rename(name, d) },
             )
         }
-        is Picking.RenameTag -> TextDialog(
-            stringResource(R.string.tag_rename), stringResource(R.string.tag_rename), initial = p.name,
+        is TagDialog.Rename -> TextDialog(
+            stringResource(R.string.tag_rename), stringResource(R.string.tag_rename), initial = d.name,
             onSave = { name ->
-                viewModel.renameTag(p.name, name)
-                picking = p.back.copy(atOpen = p.back.atOpen.map { if (SearchText.fold(it) == SearchText.fold(p.name)) name.trim() else it })
+                viewModel.renameTag(d.name, name)
+                dialog = d.back.copy(atOpen = d.back.atOpen.map { if (SearchText.fold(it) == SearchText.fold(d.name)) name.trim() else it })
             },
-            onDismiss = { picking = p.back },
-        )
-        Picking.Person -> EntityPicker(
-            title = stringResource(R.string.picker_choose_person),
-            items = choices.persons.map { PickerItem(it.id, it.name) },
-            onPick = { id -> viewModel.setPerson(id); picking = null },
-            onCreate = { name -> picking = Picking.NewPerson(name) },
-            onDismiss = { picking = null },
-            emptyText = stringResource(R.string.picker_empty_person),
-        )
-        Picking.Setup -> EntityPicker(
-            title = stringResource(R.string.picker_choose_setup),
-            items = choices.setups.map { PickerItem(it.id, setupLabel(it.title, ""), it.machineName, listOf(it.machineName)) },
-            linked = state.setups.map { it.setupId }.toSet(),
-            onPick = { id -> id?.let(viewModel::addSetup); picking = null },
-            // Preselected only when there is exactly one machine; it stays visible and changeable (SPEC 5.2).
-            onCreate = { title -> picking = Picking.NewSetup(SetupDraft(title, machineId = choices.machines.singleOrNull()?.id)) },
-            onDismiss = { picking = null },
-            // The same name may exist on another machine, so "New setting" is always offered.
-            existingNames = emptyList(),
-            createLabel = R.string.picker_create_setup,
-            emptyText = stringResource(R.string.picker_empty_setup),
-        )
-        is Picking.NewSetup -> SetupDialog(
-            p.draft, { picking = Picking.NewSetup(it) }, machines = choices.machines,
-            onNewMachine = { picking = Picking.SetupNewMachine(p.draft) },
-            onSave = { title, draft, values ->
-                val pending = draft.newMachine?.takeIf { draft.machineId == null }
-                viewModel.createSetup(title, draft.machineId, pending?.first, pending?.second, values, draft.notes)
-                picking = null
-            },
-            onDismiss = { picking = null },
-        )
-        is Picking.SetupNewMachine -> NewMachineDialog(
-            // The machine is created with the setting, so cancelling the setting leaves none behind (SPEC 5.2).
-            withNotes = false,
-            onSave = { name, type, _ -> picking = Picking.NewSetup(p.draft.copy(machineId = null, newMachine = name to type)) },
-            onDismiss = { picking = Picking.NewSetup(p.draft) },
-        )
-        is Picking.NewPattern -> NewPatternDialog(
-            initialName = p.name, stage = viewModel::stagePhoto,
-            onSave = { pattern, photo -> viewModel.createPattern(pattern, photo); picking = null },
-            onDismiss = { picking = null },
-        )
-        is Picking.NewPerson -> NewPersonDialog(
-            initialName = p.name,
-            onSave = { name, notes, measurements, measuredOn -> viewModel.createPerson(name, notes, measurements, measuredOn); picking = null },
-            onDismiss = { picking = null },
-        )
-        Picking.Rename -> TextDialog(
-            stringResource(R.string.project_rename), stringResource(R.string.project_name), initial = project.name,
-            onSave = { viewModel.rename(it); picking = null }, onDismiss = { picking = null },
-        )
-        is Picking.PatternDetails -> state.patterns.firstOrNull { it.linkId == p.linkId }?.let { link ->
-            PatternDetailsDialog(
-                link,
-                onSave = { size, adjustments -> viewModel.setPatternDetails(link.linkId, size, adjustments); picking = null },
-                onOpenPattern = { size, adjustments ->
-                    viewModel.setPatternDetails(link.linkId, size, adjustments)
-                    picking = null
-                    onOpenPattern(link.patternId)
-                },
-                onDismiss = { picking = null },
-            )
-        } ?: run { picking = null }
-        Picking.StartDate -> DatePickDialog(
-            project.startedOn ?: LocalDate.now(),
-            onPick = { viewModel.setStartedOn(it); picking = null }, onDismiss = { picking = null },
-            max = listOfNotNull(LocalDate.now(), project.doneOn).min(),
-        )
-        Picking.FinishDate -> DatePickDialog(
-            project.finishedOn ?: LocalDate.now(),
-            onPick = { viewModel.setFinishedOn(it); picking = null }, onDismiss = { picking = null },
-            min = project.startedOn, max = LocalDate.now(),
+            onDismiss = { dialog = d.back },
         )
         null -> Unit
-    }
-}
-
-/**
- * The linked patterns, one row each (SPEC 3.2): name · type, below it this project's size and adjustments ("Add size
- * and adjustments" while both are empty); a tap edits them, × unlinks, the chip below links another.
- */
-@Composable
-private fun PatternRows(patterns: List<LinkedPattern>, onEdit: (String) -> Unit, onRemove: (String) -> Unit, onAdd: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SectionLabel(stringResource(R.string.project_patterns))
-        patterns.forEach { link ->
-            val details = listOfNotNull(
-                link.size.takeIf { it.isNotBlank() }?.let { stringResource(R.string.pattern_link_size, it) },
-                link.adjustments.takeIf { it.isNotBlank() }?.replace("\n", " · "),
-            ).joinToString(" · ")
-            LinkRow(
-                typedLabel(link.name.ifBlank { stringResource(R.string.untitled) }, link.garmentType?.let { stringResource(it.label) }),
-                details.ifEmpty { stringResource(R.string.pattern_link_add_details) }, "pattern-${link.linkId}", "remove-${link.linkId}",
-                onEdit = { onEdit(link.linkId) }, onRemove = { onRemove(link.linkId) },
-            )
-        }
-        AddChip(stringResource(R.string.project_add_pattern), "addPattern", onAdd)
     }
 }
 
