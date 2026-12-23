@@ -1,6 +1,6 @@
 # Privacy Policy – Thimbly
 
-Last updated: 13 December 2026
+Last updated: 23 December 2026
 
 Thimbly is an offline sewing project tracker for Android, published on Google Play by the developer "Thimbly".
 
@@ -8,7 +8,7 @@ Thimbly is an offline sewing project tracker for Android, published on Google Pl
 
 - **No network access.** The app does not have Android's internet permission, so it cannot send anything anywhere.
   There are no ads, no analytics, no crash reports, no accounts and no tracking.
-- **Your data stays on your device.** Projects, patterns, people and their measurements, machines, expenses and
+- **Your data stays on your device.** Projects, patterns, fabrics, notions, people and their measurements, machines, expenses and
   photos are stored only in the app's private storage on your phone. Android's cloud backup is switched off for
   Thimbly. Uninstalling the app deletes this data.
 - **Photos.** Photos you take open your camera app; photos you pick come from Android's photo picker. Thimbly stores
@@ -27,7 +27,7 @@ Questions: open an issue at [github.com/verflieger/thimbly/issues](https://githu
 
 # Datenschutzerklärung – Thimbly
 
-Stand: 13. Dezember 2026
+Stand: 23. Dezember 2026
 
 Thimbly ist eine Offline-App für Android, um Nähprojekte zu verwalten, auf Google Play veröffentlicht vom Entwickler „Thimbly“.
 
@@ -35,7 +35,7 @@ Thimbly ist eine Offline-App für Android, um Nähprojekte zu verwalten, auf Goo
 
 - **Kein Netzwerkzugriff.** Die App hat keine Internet-Berechtigung und kann daher nichts senden. Es gibt keine
   Werbung, keine Analyse, keine Absturzberichte, kein Konto und kein Tracking.
-- **Deine Daten bleiben auf deinem Gerät.** Projekte, Schnittmuster, Personen und ihre Maße, Maschinen, Ausgaben und
+- **Deine Daten bleiben auf deinem Gerät.** Projekte, Schnittmuster, Stoffe, Kurzwaren, Personen und ihre Maße, Maschinen, Ausgaben und
   Fotos werden nur im privaten Speicher der App auf deinem Handy gespeichert. Die Android-Cloud-Sicherung ist für
   Thimbly ausgeschaltet. Wenn du die App deinstallierst, werden diese Daten gelöscht.
 - **Fotos.** Zum Fotografieren öffnet sich deine Kamera-App, ausgewählte Fotos kommen aus der Fotoauswahl von Android.

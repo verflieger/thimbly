@@ -41,7 +41,7 @@ abstract class SewFarDatabase : RoomDatabase() {
 
         /**
          * Schema 10 (SPEC 4.4): the old fabric types that were materials move to `material`, "Other" becomes none. Also run after every
-         * restore: a format 12 backup from before the release still has them. Running it again changes nothing.
+         * restore: a format 12 backup from before v0.13.0 may still have them. Running it again changes nothing.
          */
         val SORT_FABRIC_TYPES = listOf(
             "UPDATE fabric SET material = COALESCE(material, CASE type WHEN 'WOVEN_COTTON' THEN 'COTTON' ELSE type END), " +

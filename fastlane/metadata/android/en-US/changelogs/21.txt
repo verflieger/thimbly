@@ -1,0 +1,7 @@
+New: Notions. Record zippers, buttons, thread and more in your stash.
+Fabrics now have a material, such as cotton or linen. The app sorts your fabrics automatically.
+Fabrics can have more than one colour.
+Planned fabric stays in stock until you start the project.
+Tap measurements to correct them. Tap "+ Measure again" to add new ones.
+If the storage is full, the app no longer reports a damaged backup as saved.
+The app keeps all your data.

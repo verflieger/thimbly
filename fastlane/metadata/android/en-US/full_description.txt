@@ -15,7 +15,7 @@ Found the right tension for that slippery jersey? Save it as a setting and link 
 "New project" opens the project at once. Add a pattern, a person or a machine on the project page by typing its name.
 
 <b>Your sewing room</b>
-All your patterns, with photos of everything you sewed from them. The people you sew for, with their measurements over time. Your machines and their settings. And an expenses log that shows what the hobby costs each year.
+All your patterns, with photos of everything you sewed from them. Your fabrics and notions, with what is left. The people you sew for, with their measurements over time. Your machines and their settings. And an expenses log that shows what the hobby costs each year.
 
 <b>Backup</b>
 Save or share a backup at any time, or let Thimbly make one each week in a folder you choose. Updates keep your data and read all older backups.

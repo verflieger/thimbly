@@ -27,8 +27,8 @@ are in [ROADMAP.md](ROADMAP.md).
 - **Quick to start:** "New project" opens the project at once. Add a pattern, a person or a machine on the project
   page by typing its name.
 - **Your sewing room** (dress-form icon on the project list): all your patterns, with photos of everything you
-  sewed from them. The people you sew for, with their measurements over time. Your machines and their settings.
-  And an expenses log that shows what the hobby costs each year.
+  sewed from them. Your fabrics and notions, with what is left. The people you sew for, with their measurements
+  over time. Your machines and their settings. And an expenses log that shows what the hobby costs each year.
 - **Search** in names, people, patterns, labels, size, fabric and notes.
 - **Backup:** save or share a backup at any time, or let Thimbly make one each week in a folder you choose.
   Updates keep your data and read all older backups.

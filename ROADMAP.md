@@ -1,8 +1,7 @@
 # Thimbly roadmap
 
-The current app is specified in [SPEC.md](SPEC.md). This file collects what may come after, in priority order; there
-are no version targets (hobby project, used by family). Every addition must keep the project page simple (SPEC,
-guiding rule).
+The current app is specified in [SPEC.md](SPEC.md). This file collects what may come after; there are no
+version targets (hobby project, used by family). Every addition must keep the project page simple (SPEC, guiding rule).
 
 ## Principles
 
@@ -10,13 +9,6 @@ guiding rule).
 - Offline by default. Any online feature must be an explicit opt-in and must not be needed for the core diary.
 - Data guarantee: every update migrates the database and reads all older backups.
 - No ads, no shop content, no "premium".
-
-## Next, in order
-
-Decided on 2026-12-22, all before 1.0. Testers get them in one update together with the notions, so their data is
-migrated once. Every step starts with its SPEC text.
-
-1. **The release,** after a real v0.12.0 database and backup went through the update. S.
 
 ## Ideas, unordered
 
@@ -191,5 +183,5 @@ Size where noted: S = a small change, M = a feature of its own, L = several feat
 
 ## Distribution
 
-- Google Play: closed test, with the steps under "Next, in order" as one update, then the first public release as
-  1.0.0. GitHub Releases (APKs signed with the same key) and F-Droid (reproducible, same signature) stay alongside.
+- Google Play: closed test, then the first public release as 1.0.0. GitHub Releases (APKs signed with the same key)
+  and F-Droid (reproducible, same signature) stay alongside.

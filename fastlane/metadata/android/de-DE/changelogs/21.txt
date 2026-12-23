@@ -1,0 +1,7 @@
+Neu: Kurzwaren. Erfasse Reißverschlüsse, Knöpfe, Garn und mehr im Vorrat.
+Stoffe haben jetzt ein Material, z. B. Baumwolle oder Leinen. Die App sortiert deine Stoffe automatisch.
+Stoffe können mehrere Farben haben.
+Geplanter Stoff bleibt im Vorrat, bis du das Projekt beginnst.
+Tippe auf Maße, um sie zu korrigieren. „+ Neu messen“ fügt neue hinzu.
+Bei vollem Speicher meldet die App eine beschädigte Sicherung nicht mehr als gespeichert.
+Alle deine Daten bleiben erhalten.
