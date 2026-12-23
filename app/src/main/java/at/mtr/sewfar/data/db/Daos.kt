@@ -127,21 +127,20 @@ interface PersonDao {
     @Insert suspend fun insertMeasurementValue(value: MeasurementValueEntity)
     @Update suspend fun updateMeasurementValue(value: MeasurementValueEntity)
 
-    @Query("SELECT * FROM measurement WHERE personId = :personId AND deletedAt IS NULL ORDER BY measuredOn DESC, createdAt DESC LIMIT 1")
-    suspend fun newestMeasurement(personId: String): MeasurementEntity?
+    @Query("SELECT * FROM measurement WHERE id = :id AND deletedAt IS NULL")
+    suspend fun measurement(id: String): MeasurementEntity?
 
     /** Including removed values, for revival (unique per measurement and key). */
     @Query("SELECT * FROM measurement_value WHERE measurementId = :measurementId")
     suspend fun measurementValuesAny(measurementId: String): List<MeasurementValueEntity>
 
-    /** The newest measuring of [personId] on or before [onOrBefore] (null = newest at all), one row per value. */
+    /** The measurings of [personId], newest first (on one day the one added last), one row per value; a measuring without values has one row. */
     @Query(
         "SELECT m.id AS measurementId, m.measuredOn, v.key, v.valueCm FROM measurement m " +
             "LEFT JOIN measurement_value v ON v.measurementId = m.id AND v.deletedAt IS NULL " +
-            "WHERE m.id = (SELECT id FROM measurement WHERE personId = :personId AND deletedAt IS NULL " +
-            "AND (:onOrBefore IS NULL OR measuredOn <= :onOrBefore) ORDER BY measuredOn DESC, createdAt DESC LIMIT 1)",
+            "WHERE m.personId = :personId AND m.deletedAt IS NULL ORDER BY m.measuredOn DESC, m.createdAt DESC",
     )
-    fun observeMeasurement(personId: String, onOrBefore: java.time.LocalDate?): Flow<List<MeasurementRow>>
+    fun observeMeasurements(personId: String): Flow<List<MeasurementRow>>
 }
 
 @Dao

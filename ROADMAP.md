@@ -16,18 +16,16 @@ guiding rule).
 Decided on 2026-12-22, all before 1.0. Testers get them in one update together with the notions, so their data is
 migrated once. Every step starts with its SPEC text.
 
-1. **Older measurements.** On a person's page the older sets can be opened, dated and corrected. A finished project
-   keeps showing the set from its time, so a correction shows there too. Changes SPEC 4.2. M.
-2. **Fabric type in two:** how it is made (jersey, woven, sweat …) and, optional, one main material; the exact mix
+1. **Fabric type in two:** how it is made (jersey, woven, sweat …) and, optional, one main material; the exact mix
    stays in Composition. Fabrics filed as Viscose, Silk or Wool keep that as their material; how they are made stays
    open. Changes SPEC 4.4. M.
-3. **Two colours per fabric,** and the patterns Melange and Other are no longer offered; fabrics that have them keep
+2. **Two colours per fabric,** and the patterns Melange and Other are no longer offered; fabrics that have them keep
    them (SPEC 7). The weight in g/m² stays. Changes SPEC 4.4. S.
-4. **Where is interfacing?** One line in the notions' kind menu points to Fabrics; the two lists stay. Changes SPEC
+3. **Where is interfacing?** One line in the notions' kind menu points to Fabrics; the two lists stay. Changes SPEC
    4.5. S.
-5. **The release,** after a real v0.12.0 database and backup went through the update. S.
+4. **The release,** after a real v0.12.0 database and backup went through the update. S.
 
-Step 1 needs no schema or backup change. Steps 2 and 3 add their fields to schema 10 and backup format 12, which are
+Steps 1 and 2 add their fields to schema 10 and backup format 12, which are
 not released yet.
 
 ## Ideas, unordered

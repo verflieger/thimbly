@@ -290,6 +290,28 @@ fun <T : Enum<T>> EditableChoice(
     }
 }
 
+/** The trash icon in a top bar (SPEC 2): asks "Delete “[name]”?", with [note] below, and then calls [onDelete]. */
+@Composable
+fun DeleteButton(name: String, note: String? = null, onDelete: () -> Unit) {
+    var confirming by rememberSaveable { mutableStateOf(false) }
+    IconButton(onClick = endTypingThen { confirming = true }, modifier = Modifier.testTag("delete")) {
+        Icon(Icons.Outlined.Delete, stringResource(R.string.action_delete))
+    }
+    if (confirming) {
+        AlertDialog(
+            onDismissRequest = { confirming = false },
+            title = { Text(stringResource(R.string.delete_confirm, name)) },
+            text = note?.let { { Text(it) } },
+            confirmButton = {
+                TextButton(onClick = { confirming = false; onDelete() }, modifier = Modifier.testTag("confirmDelete")) {
+                    Text(stringResource(R.string.action_delete))
+                }
+            },
+            dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.action_cancel)) } },
+        )
+    }
+}
+
 /** Frame of a detail page (SPEC 2): back, [title], edit (if [onEdit]) and delete, which asks first and then calls [onDelete]. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -304,20 +326,6 @@ fun DetailScaffold(
     deleteNote: String? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    var confirmingDelete by rememberSaveable { mutableStateOf(false) }
-    if (confirmingDelete) {
-        AlertDialog(
-            onDismissRequest = { confirmingDelete = false },
-            title = { Text(stringResource(R.string.delete_confirm, title)) },
-            text = deleteNote?.let { { Text(it) } },
-            confirmButton = {
-                TextButton(onClick = { confirmingDelete = false; onDelete() }, modifier = Modifier.testTag("confirmDelete")) {
-                    Text(stringResource(R.string.action_delete))
-                }
-            },
-            dismissButton = { TextButton(onClick = { confirmingDelete = false }) { Text(stringResource(R.string.action_cancel)) } },
-        )
-    }
     Scaffold(
         topBar = {
             TopAppBar(
@@ -332,9 +340,7 @@ fun DetailScaffold(
                         }
                     }
                     actions()
-                    IconButton(onClick = { confirmingDelete = true }, modifier = Modifier.testTag("delete")) {
-                        Icon(Icons.Outlined.Delete, stringResource(R.string.action_delete))
-                    }
+                    DeleteButton(title, deleteNote, onDelete)
                 },
             )
         },
@@ -583,6 +589,8 @@ fun FormDialog(
     fullScreen: Boolean = false,
     /** "Skip" where the dialog opens uninvited (SPEC 3.2); full screen has ✕ instead. */
     dismissLabel: String = stringResource(R.string.action_cancel),
+    /** Icons before Save, full screen only. */
+    actions: @Composable () -> Unit = {},
     content: @Composable ColumnScope.() -> Unit,
 ) {
     val onBack = { if (!backSaves || !changed) onDismiss() else if (canSave) onSave() }
@@ -590,7 +598,7 @@ fun FormDialog(
         TextButton(onClick = onSave, enabled = canSave, modifier = Modifier.testTag("dialogSave")) { Text(stringResource(R.string.action_save)) }
     }
     if (fullScreen) {
-        FullScreenDialog(title, onBack, onDismiss, saveButton) { padding ->
+        FullScreenDialog(title, onBack, onDismiss, { actions(); saveButton() }) { padding ->
             Column(
                 Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
                     .verticalScroll(rememberScrollState()).contentWidth().padding(horizontal = 24.dp, vertical = 8.dp),
@@ -611,10 +619,10 @@ fun FormDialog(
 
 /**
  * A date in a form (SPEC 2): [label] above, the date in an outlined box like a text field with a calendar icon; a tap
- * opens the date picker on top of the form. The box is tagged [tag].
+ * opens the date picker (no day after [max]) on top of the form. The box is tagged [tag].
  */
 @Composable
-fun DateField(label: String, date: LocalDate, tag: String, onPick: (LocalDate) -> Unit) {
+fun DateField(label: String, date: LocalDate, tag: String, max: LocalDate? = null, onPick: (LocalDate) -> Unit) {
     var picking by rememberSaveable { mutableStateOf(false) }
     val shape = OutlinedTextFieldDefaults.shape
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -629,7 +637,7 @@ fun DateField(label: String, date: LocalDate, tag: String, onPick: (LocalDate) -
             Icon(Icons.Outlined.CalendarMonth, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
-    if (picking) DatePickDialog(date, onPick = { onPick(it); picking = false }, onDismiss = { picking = false })
+    if (picking) DatePickDialog(date, onPick = { onPick(it); picking = false }, onDismiss = { picking = false }, max = max)
 }
 
 /** A fixed choice inside a [FormDialog]: [label] above one chip per option; chips are tagged `<tagPrefix>-<NAME>`. */

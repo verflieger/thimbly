@@ -35,8 +35,8 @@ class ProjectPageTest {
         val project = t.projects.create("Dress")
         val lena = t.persons.create("Lena")
         val max = t.persons.create("Max")
-        t.persons.saveMeasurements(lena, mapOf("height" to 116.0))
-        t.persons.saveMeasurements(max, mapOf("height" to 140.0))
+        t.persons.addMeasurements(lena, mapOf("height" to 116.0))
+        t.persons.addMeasurements(max, mapOf("height" to 140.0))
         live = t.projectPage.state(project).shareIn(backgroundScope, SharingStarted.Eagerly, replay = 1)
         heightBecomes(null)
 
@@ -45,7 +45,7 @@ class ProjectPageTest {
 
         t.projects.setStatus(project, ProjectStatus.DONE)
         t.time.day = t.time.day.plusMonths(6)
-        t.persons.saveMeasurements(lena, mapOf("height" to 121.0))
+        t.persons.addMeasurements(lena, mapOf("height" to 121.0))
         assertEquals("Done: as of the finish day", 116.0, state(project).measurements!!.valuesCm["height"])
 
         t.projects.setStatus(project, ProjectStatus.IN_PROGRESS)
@@ -80,15 +80,15 @@ class ProjectPageTest {
     @Test
     fun createPersonAndPatternLinkWhatTheyCreate() = runTest {
         val project = t.projects.create("Skirt")
-        t.projectPage.createPerson(project, " Lena ", notes = " Loves purple ", measurementsCm = mapOf("waist" to 55.5))
+        t.projectPage.createPerson(project, " Lena ", notes = " Loves purple ", measurementsCm = mapOf("waist" to 55.5), measuredOn = t.time.today().minusDays(7))
         t.projectPage.createPattern(project, NewPattern("Circle skirt"))
 
         val s = state(project)
         assertEquals("Lena", s.person!!.name)
-        // SPEC 4.2: "New person" stores notes and today's measuring with the person.
+        // SPEC 4.2: "New person" stores notes and the dated measuring with the person.
         assertEquals("Loves purple", s.person!!.notes)
         assertEquals(mapOf("waist" to 55.5), s.measurements!!.valuesCm)
-        assertEquals(t.time.today(), s.measurements!!.measuredOn)
+        assertEquals(t.time.today().minusDays(7), s.measurements!!.measuredOn)
         assertEquals("Circle skirt", s.patterns.single().name)
     }
 

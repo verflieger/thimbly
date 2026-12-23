@@ -398,7 +398,7 @@ fun ProjectDetailScreen(
         )
         is Picking.NewPerson -> NewPersonDialog(
             initialName = p.name,
-            onSave = { name, notes, measurements -> viewModel.createPerson(name, notes, measurements); picking = null },
+            onSave = { name, notes, measurements, measuredOn -> viewModel.createPerson(name, notes, measurements, measuredOn); picking = null },
             onDismiss = { picking = null },
         )
         Picking.Rename -> TextDialog(

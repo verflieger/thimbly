@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
+import java.time.LocalDate
 
 data class ProjectDetailState(
     val loaded: Boolean = false,
@@ -57,7 +58,10 @@ class ProjectPage(
     @OptIn(ExperimentalCoroutinesApi::class)
     fun state(id: String): Flow<ProjectDetailState> {
         val measurements = projects.observe(id).map { it?.personId to it?.doneOn }.distinctUntilChanged()
-            .flatMapLatest { (personId, finishedOn) -> personId?.let { persons.observeMeasurements(it, finishedOn) } ?: flowOf(null) }
+            .flatMapLatest { (personId, finishedOn) ->
+                if (personId == null) flowOf(null)
+                else persons.observeMeasurements(personId).map { all -> all.firstOrNull { finishedOn == null || it.measuredOn <= finishedOn } }
+            }
         return combine(
             projects.observe(id),
             persons.observeAll(),
@@ -75,8 +79,8 @@ class ProjectPage(
     }
 
     /** "New person" from the project's picker (SPEC 4.2): creates and links them. */
-    suspend fun createPerson(id: String, name: String, notes: String = "", measurementsCm: Map<String, Double> = emptyMap()) = db.withTransaction {
-        val personId = persons.create(name, notes, measurementsCm)
+    suspend fun createPerson(id: String, name: String, notes: String, measurementsCm: Map<String, Double>, measuredOn: LocalDate) = db.withTransaction {
+        val personId = persons.create(name, notes, measurementsCm, measuredOn)
         projects.edit(id) { it.copy(personId = personId) }
     }
 

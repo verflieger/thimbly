@@ -13,8 +13,8 @@ changing it starts with the SPEC text.
   is only rejected while the tables are replaced: the copy with the data from before the first restore is already
   replaced. `BackupRepository.kt`, `importData`. Fix: keep the old safety export until the tables are replaced, and
   bring it back if that fails. M, found by reading.
-- **"Measured on" covers values not measured then.** Change only the waist today, and last year's height also reads
-  "Measured on" today. `PersonRepository.kt`, `saveMeasurements`. Fix: a date for each value. M, reproduced.
+- **"Measured on" covers values not measured then.** Change only the waist with "Measure again", and last year's height
+  also reads "Measured on" today. `LibraryDetails.kt`, `PersonScreen`. Fix: a date for each value. M, reproduced.
   **Decision** (SPEC 4.2). See "A date for each value" in ROADMAP.md.
 - **Saving a backup over an existing file on Google Drive is unchecked.** The file is now opened in a mode that also
   empties it (`"wt"`), which a storage app could refuse; the export would then fail with a message. `BackupSection.kt`,
@@ -22,12 +22,6 @@ changing it starts with the SPEC text.
 
 ## Dead ends
 
-- **A typo in older measurements stays for good.** Height 12 instead of 122, noticed the next day: the correction
-  becomes a new set, and projects finished on the first day keep 12. `PersonRepository.kt`, `saveMeasurements`. Fix:
-  let older sets be opened and corrected. M, reproduced. **Decision** (SPEC 4.2). See "Next, in order" in ROADMAP.md.
-- **A measuring can't be dated.** A dress finished last week, measurements entered today: the project shows none and
-  doesn't say why. `PersonRepository.kt`, `saveMeasurements`. Fix: a date field in the measuring form, today by
-  default. M, reproduced. **Decision** (SPEC 4.2). See "Next, in order" in ROADMAP.md.
 - **A stash search can look empty.** If only used-up fabrics match, the page shows just a collapsed "Used up (1)";
   home opens its collapsed sections while searching. `Fabrics.kt`, `FabricGrid`. Fix: show them open while the search
   is not empty. S, reproduced.
@@ -37,9 +31,6 @@ changing it starts with the SPEC text.
 
 ## Wording and small steps
 
-- **The store text promises more than the app shows.** "With their measurements over time", but older sets can't be
-  opened. `full_description.txt` (English and German), `README.md`. Fix: "with their measurements". S, found by
-  reading. See "Next, in order" in ROADMAP.md.
 - **The project's stash picker hides useful facts.** Used-up fabrics are mixed in with the others, and one without a
   photo shows the same icon instead of its colour. `ProjectSections.kt`, `FabricSection`. Fix: list used-up ones last
   and show the colour as in the grid. S, found by reading.

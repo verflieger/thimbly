@@ -152,6 +152,11 @@
     <string name="person_notes">Notizen</string>
     <string name="measurements">Maße</string>
     <string name="measured_on">Gemessen am %1$s</string>
+    <string name="measured_on_label">Gemessen am</string>
+    <string name="measure_again">Neu messen</string>
+    <string name="measurements_earlier">Frühere Maße</string>
+    <string name="measurements_correct">Maße korrigieren</string>
+    <string name="measurements_deleted">Maße gelöscht</string>
     <string name="measurements_from">Maße vom %1$s</string>
     <string name="state_collapsed">Eingeklappt</string>
     <string name="state_expanded">Ausgeklappt</string>

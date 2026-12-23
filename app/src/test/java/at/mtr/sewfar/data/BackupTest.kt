@@ -234,7 +234,7 @@ class BackupTest {
         assertTrue(photos.all { t.photoFiles.file(it.id).exists() })
         val setup = t.projects.observeSetups(project.id).first().single()
         assertEquals("1.3", t.machines.observeValues(setup.setupId).first().single().value)
-        assertEquals(mapOf("waist" to 74.5), t.persons.observeMeasurements(project.personId!!).first()!!.valuesCm)
+        assertEquals(mapOf("waist" to 74.5), t.persons.observeMeasurements(project.personId!!).first().single().valuesCm)
         // Tables added later (format 3: project_tag) are empty after restoring format 1.
         for (table in at.mtr.sewfar.data.db.SoftDeleter.AllTables - "project_tag" - "purchase" - "fabric" - "project_fabric") assertTrue(table, t.count(table) > 0)
         assertEquals("format 1 has no pinned pattern cover", null, t.patterns.observeAll().first().single().coverPhotoId)

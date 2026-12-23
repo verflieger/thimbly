@@ -434,27 +434,6 @@ class ProjectFlowTest {
         waitFor("56 cm")
     }
 
-    /** SPEC 4.2: the form holds the exact values, so saving them unchanged on another day stores nothing. */
-    @Test
-    fun savingUnchangedMeasurementsStoresNothing() {
-        val persons = (compose.activity.application as SewFarApp).container.persons
-        val yesterday = java.time.LocalDate.now().minusDays(1)
-        val lena = runBlocking {
-            persons.create("Lena").also { persons.saveMeasurements(it, mapOf("height" to 116.0, "waist" to 74.25), on = yesterday) }
-        }
-        compose.onNodeWithTag("library").performClick()
-        compose.openRoomList("PEOPLE")
-        compose.onNodeWithText("Lena").performClick()
-        waitFor("Measured on")
-        compose.onNodeWithTag("edit-measurements").performClick()
-        compose.onNodeWithTag("measure-waist").assertTextContains("74.25")
-        compose.onNodeWithTag("dialogSave").performClick()
-        compose.waitForIdle()
-        Thread.sleep(300) // a wrong new set would be written in the app scope
-        val newest = runBlocking { persons.observeMeasurements(lena).first()!! }
-        assertEquals(yesterday to 74.25, newest.measuredOn to newest.valuesCm["waist"])
-    }
-
     @Test
     fun sizeIsShownLikeNotes() {
         compose.onNodeWithTag("newProject").performClick()

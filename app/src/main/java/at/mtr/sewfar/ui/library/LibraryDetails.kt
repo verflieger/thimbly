@@ -12,8 +12,11 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -54,6 +57,7 @@ import at.mtr.sewfar.ui.photos.OwnerPhotos
 import at.mtr.sewfar.ui.photos.StagedPhotoField
 import at.mtr.sewfar.data.NewPattern
 import java.io.File
+import java.time.LocalDate
 import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.data.db.DeletionToken
 import at.mtr.sewfar.data.db.PatternEntity
@@ -63,7 +67,10 @@ import at.mtr.sewfar.data.db.ProjectRef
 import at.mtr.sewfar.domain.Measurements
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.parseCm
+import at.mtr.sewfar.ui.common.DateField
+import at.mtr.sewfar.ui.common.DeleteButton
 import at.mtr.sewfar.ui.common.DetailScaffold
+import at.mtr.sewfar.ui.common.GroupHeader
 import at.mtr.sewfar.ui.common.EditableText
 import at.mtr.sewfar.ui.common.LabeledTextField
 import at.mtr.sewfar.ui.common.LocalMessages
@@ -279,49 +286,68 @@ private fun openLink(context: Context, url: String): Boolean =
 
 /**
  * "New person" (SPEC 2, 4.2): name (required), then measurements and notes in "Add details" like on the page.
- * [onSave] gets the valid measurements in cm by key.
+ * [onSave] gets the valid measurements in cm by key and their date.
  */
 @Composable
 fun NewPersonDialog(
-    initialName: String = "", onSave: (name: String, notes: String, measurementsCm: Map<String, Double>) -> Unit, onDismiss: () -> Unit,
+    initialName: String = "", onDismiss: () -> Unit,
+    onSave: (name: String, notes: String, measurementsCm: Map<String, Double>, measuredOn: LocalDate) -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf(initialName) }
     var notes by rememberSaveable { mutableStateOf("") }
     var measured by rememberSaveable { mutableStateOf(mapOf<String, String>()) } // text by key
+    var measuredOn by rememberSaveable { mutableStateOf(LocalDate.now()) }
     var editingMeasurements by rememberSaveable { mutableStateOf(false) }
-    val valuesCm = measured.mapNotNull { (key, text) -> parseCm(text)?.let { key to it } }.toMap()
+    val valuesCm = cmByKey(measured)
     FormDialog(
         stringResource(R.string.person_new), canSave = name.isNotBlank(),
-        onSave = { onSave(name.trim(), notes, valuesCm) }, onDismiss = onDismiss, fullScreen = true,
+        onSave = { onSave(name.trim(), notes, valuesCm, measuredOn) }, onDismiss = onDismiss, fullScreen = true,
     ) {
         LabeledTextField(name, { name = it }, stringResource(R.string.person_name), fieldModifier = Modifier.testTag("dialogText"), autoFocus = initialName.isBlank())
         val adds = mutableListOf<@Composable () -> Unit>()
         val measurementsLabel = stringResource(R.string.measurements)
-        if (valuesCm.isNotEmpty()) EditableRow(measurementsLabel, "measurements", { editingMeasurements = true }) { MeasurementsView(null, valuesCm) }
+        if (valuesCm.isNotEmpty()) EditableRow(measurementsLabel, "measurements", { editingMeasurements = true }) {
+            MeasurementsView(stringResource(R.string.measured_on, measuredOn.format()), valuesCm)
+        }
         else adds += { AddChip(measurementsLabel, "add-measurements") { editingMeasurements = true } }
         EditableText(stringResource(R.string.person_notes), notes, "notes", adds) { notes = it }
         AddDetails(adds)
     }
     if (editingMeasurements) {
-        MeasurementsDialog(measured, onSave = { measured = it; editingMeasurements = false }, onDismiss = { editingMeasurements = false })
+        MeasurementsDialog(
+            measured, measuredOn, mayBeEmpty = true,
+            onSave = { texts, on -> measured = texts; measuredOn = on; editingMeasurements = false }, onDismiss = { editingMeasurements = false },
+        )
     }
 }
 
-/** The measuring form (SPEC 4.2), in "New person" and on the person's page; Save waits for valid numbers. */
+/**
+ * The measuring form (SPEC 4.2): new measurements, in "New person" too, or with [onDelete] existing ones to correct.
+ * [initial] holds the texts by key, without blank ones. Save waits for valid numbers, at least one unless [mayBeEmpty].
+ */
 @Composable
-private fun MeasurementsDialog(initial: Map<String, String>, onSave: (Map<String, String>) -> Unit, onDismiss: () -> Unit) {
+private fun MeasurementsDialog(
+    initial: Map<String, String>, initialDate: LocalDate, onSave: (texts: Map<String, String>, on: LocalDate) -> Unit, onDismiss: () -> Unit,
+    mayBeEmpty: Boolean = false, onDelete: (() -> Unit)? = null,
+) {
     var texts by rememberSaveable { mutableStateOf(initial) }
-    val canSave = texts.values.all { it.isBlank() || parseCm(it) != null }
+    var date by rememberSaveable { mutableStateOf(initialDate) }
+    val canSave = texts.values.all { parseCm(it) != null } && (mayBeEmpty || texts.isNotEmpty())
+    val save = { onSave(texts, date) }
     FormDialog(
-        stringResource(R.string.measurements), canSave = canSave,
-        onSave = { onSave(texts) }, onDismiss = onDismiss, backSaves = true, changed = texts != initial, fullScreen = true,
+        stringResource(if (onDelete == null) R.string.measurements else R.string.measurements_correct), canSave = canSave,
+        onSave = save, onDismiss = onDismiss, backSaves = true, changed = texts != initial || date != initialDate, fullScreen = true,
+        actions = { if (onDelete != null) DeleteButton(initialDate.format(), onDelete = onDelete) },
     ) {
-        MeasurementInputs({ texts[it].orEmpty() }, onDone = { if (canSave) onSave(texts) }) { key, text -> texts = texts + (key to text) }
+        DateField(stringResource(R.string.measured_on_label), date, "measuredOn", max = LocalDate.now()) { date = it }
+        MeasurementInputs({ texts[it].orEmpty() }, onDone = { if (canSave) save() }) { key, text ->
+            texts = if (text.isBlank()) texts - key else texts + (key to text)
+        }
     }
 }
 
-/** A person with their newest measurements (SPEC 4.2). */
-data class PersonDetail(val person: PersonEntity, val measurements: Measurements?)
+/** A person with all their measurements, newest first (SPEC 4.2). */
+data class PersonDetail(val person: PersonEntity, val measurements: List<Measurements>)
 
 class PersonViewModel(container: AppContainer, private val id: String) : RecordViewModel<PersonDetail>(container) {
     private val repo = container.persons
@@ -333,35 +359,69 @@ class PersonViewModel(container: AppContainer, private val id: String) : RecordV
     fun rename(name: String) = write { repo.edit(id) { it.copy(name = name) } }
     fun setNotes(text: String) = write { repo.edit(id) { it.copy(notes = text) } }
 
-    /** The measuring form's texts by key (blank = none; the form only saves valid numbers). */
-    fun saveMeasurements(texts: Map<String, String>) = write {
-        repo.saveMeasurements(id, texts.mapNotNull { (k, v) -> parseCm(v)?.let { k to it } }.toMap())
-    }
+    // The measuring form's texts by key; it only saves valid numbers.
+    fun addMeasurements(texts: Map<String, String>, on: LocalDate) = write { repo.addMeasurements(id, cmByKey(texts), on) }
+    fun correctMeasurements(measurementId: String, texts: Map<String, String>, on: LocalDate) =
+        write { repo.correctMeasurements(measurementId, cmByKey(texts), on) }
+    suspend fun deleteMeasurements(measurementId: String): DeletionToken? = container.runInApp { repo.deleteMeasurements(measurementId) }
 }
+
+private fun cmByKey(texts: Map<String, String>): Map<String, Double> =
+    texts.mapNotNull { (key, text) -> parseCm(text)?.let { key to it } }.toMap()
 
 @Composable
 fun PersonScreen(viewModel: PersonViewModel, onBack: () -> Unit, onOpenProject: (String) -> Unit) {
-    var editingMeasurements by rememberSaveable { mutableStateOf(false) }
+    var measuring by rememberSaveable { mutableStateOf(false) }
+    var correcting by rememberSaveable { mutableStateOf<String?>(null) } // measurement ID
+    var earlierOpen by rememberSaveable { mutableStateOf(false) }
+    val messages = LocalMessages.current
+    val deletedText = stringResource(R.string.measurements_deleted)
+    val scope = rememberCoroutineScope()
     RecordScreen(
         viewModel, stringResource(R.string.person_deleted), onBack, onOpenProject,
         titleOf = { it.person.name }, nameOf = { it.person.name }, nameLabel = stringResource(R.string.person_name),
         onRename = viewModel::rename,
     ) { detail ->
-        val m = detail.measurements
+        val newest = detail.measurements.firstOrNull()
         // The values group opens one full-screen form (SPEC 2, 4.2).
-        EditableRow(stringResource(R.string.measurements), "measurements", { editingMeasurements = true }) {
-            if (m != null && m.valuesCm.isNotEmpty()) {
-                MeasurementsView(stringResource(R.string.measured_on, m.measuredOn.format()), m.valuesCm)
+        EditableRow(stringResource(R.string.measurements), "measurements", { if (newest == null) measuring = true else correcting = newest.id }) {
+            if (newest != null) {
+                MeasurementsView(stringResource(R.string.measured_on, newest.measuredOn.format()), newest.valuesCm)
             } else {
                 Text(stringResource(R.string.not_measured), style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        if (editingMeasurements) {
-            val locale = currentLocale
+        if (newest != null) AddChip(stringResource(R.string.measure_again), "measureAgain") { measuring = true }
+        val earlier = detail.measurements.drop(1)
+        if (earlier.isNotEmpty()) {
+            Column {
+                GroupHeader(stringResource(R.string.measurements_earlier), earlier.size, !earlierOpen) { earlierOpen = !earlierOpen }
+                if (earlierOpen) earlier.forEach { m ->
+                    Text(
+                        m.measuredOn.format(), style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.fillMaxWidth().clickable(onClickLabel = stringResource(R.string.action_edit)) { correcting = m.id }
+                            .heightIn(min = 48.dp).wrapContentHeight().testTag("earlierMeasurements"),
+                    )
+                }
+            }
+        }
+        val locale = currentLocale
+        // Exact, not rounded like on the page: saving them unchanged must store nothing (SPEC 4.2).
+        fun textsOf(m: Measurements?) = m?.valuesCm.orEmpty().mapValues { numberInput(it.value.toBigDecimal(), locale) }
+        if (measuring) {
             MeasurementsDialog(
-                // Exact, not rounded like on the page: saving them unchanged must store nothing (SPEC 4.2).
-                m?.valuesCm.orEmpty().mapValues { numberInput(it.value.toBigDecimal(), locale) },
-                onSave = { viewModel.saveMeasurements(it); editingMeasurements = false }, onDismiss = { editingMeasurements = false },
+                textsOf(newest), LocalDate.now(),
+                onSave = { texts, on -> viewModel.addMeasurements(texts, on); measuring = false }, onDismiss = { measuring = false },
+            )
+        }
+        detail.measurements.firstOrNull { it.id == correcting }?.let { m ->
+            MeasurementsDialog(
+                textsOf(m), m.measuredOn,
+                onSave = { texts, on -> viewModel.correctMeasurements(m.id, texts, on); correcting = null }, onDismiss = { correcting = null },
+                onDelete = {
+                    correcting = null
+                    scope.launch { viewModel.deleteMeasurements(m.id)?.let { messages.showUndo(deletedText, it) } }
+                },
             )
         }
         val adds = mutableListOf<@Composable () -> Unit>()

@@ -154,6 +154,11 @@
     <string name="person_notes">Notes</string>
     <string name="measurements">Measurements</string>
     <string name="measured_on">Measured on %1$s</string>
+    <string name="measured_on_label">Measured on</string>
+    <string name="measure_again">Measure again</string>
+    <string name="measurements_earlier">Earlier measurements</string>
+    <string name="measurements_correct">Correct measurements</string>
+    <string name="measurements_deleted">Measurements deleted</string>
     <string name="measurements_from">Measurements from %1$s</string>
     <string name="state_collapsed">Collapsed</string>
     <string name="state_expanded">Expanded</string>

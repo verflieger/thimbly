@@ -45,12 +45,12 @@ class DemoDataReceiver : BroadcastReceiver() {
         // People with measurements: Lena grows, so she was measured twice.
         val lena = c.persons.create("Lena")
         c.persons.edit(lena) { it.copy(notes = t("7 years old, loves purple and pockets.", "7 Jahre, liebt Lila und Taschen.")) }
-        c.persons.saveMeasurements(lena, mapOf("height" to 116.0, "bust" to 59.0, "waist" to 54.0, "hips" to 62.0, "back_length" to 26.5, "arm_length" to 39.0), today.minusMonths(7))
-        c.persons.saveMeasurements(lena, mapOf("height" to 122.0, "bust" to 61.0, "waist" to 55.5, "hips" to 65.0, "back_length" to 28.0, "arm_length" to 42.0, "inside_leg" to 53.0), today.minusDays(9))
+        c.persons.addMeasurements(lena, mapOf("height" to 116.0, "bust" to 59.0, "waist" to 54.0, "hips" to 62.0, "back_length" to 26.5, "arm_length" to 39.0), today.minusMonths(7))
+        c.persons.addMeasurements(lena, mapOf("height" to 122.0, "bust" to 61.0, "waist" to 55.5, "hips" to 65.0, "back_length" to 28.0, "arm_length" to 42.0, "inside_leg" to 53.0), today.minusDays(9))
         val anna = c.persons.create("Anna")
-        c.persons.saveMeasurements(anna, mapOf("height" to 168.0, "bust" to 92.0, "waist" to 74.0, "hips" to 99.0, "back_length" to 41.5, "arm_length" to 60.0), today.minusMonths(2))
+        c.persons.addMeasurements(anna, mapOf("height" to 168.0, "bust" to 92.0, "waist" to 74.0, "hips" to 99.0, "back_length" to 41.5, "arm_length" to 60.0), today.minusMonths(2))
         val me = c.persons.create(t("Me", "Ich"))
-        c.persons.saveMeasurements(me, mapOf("height" to 163.0, "bust" to 101.0, "waist" to 88.0, "hips" to 106.0), today.minusMonths(1))
+        c.persons.addMeasurements(me, mapOf("height" to 163.0, "bust" to 101.0, "waist" to 88.0, "hips" to 106.0), today.minusMonths(1))
 
         // Patterns
         val hoodie = c.patterns.create("Hoodie Kai")
