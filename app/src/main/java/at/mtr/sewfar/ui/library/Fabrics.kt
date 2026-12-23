@@ -201,6 +201,10 @@ fun fabricLabel(
 fun fabricLabel(res: Resources, link: LinkedFabric): String =
     fabricLabel(res, link.name, link.type, link.material, link.colour, link.print, link.notionKind, link.size)
 
+/** "1.8 m left" or "8 pcs left" (SPEC 4.4, 4.5), never below 0; null while no amount is known. */
+fun leftLabel(res: Resources, remainingCm: Int?, kind: NotionKind?): String? =
+    remainingCm?.let { res.getString(R.string.fabric_left, formatAmount(res, maxOf(it, 0), kind)) }
+
 /** What the search of the stash and of a project's picker finds a fabric or notion by (SPEC 2, 4.4, 4.5). */
 fun fabricWords(res: Resources, f: FabricEntity): List<String> = listOfNotNull(
     f.type?.label, f.material?.label, f.notionKind?.label, enumOrNull<FabricPattern>(f.print)?.label,
@@ -385,7 +389,7 @@ fun fabricLabel(f: FabricEntity): String = fabricLabel(LocalResources.current, f
 /** "1.5 m left" while an amount is known, then type and material, or the kind, beside a name (an unnamed one's label already says them): a tile's line. */
 @Composable
 private fun tileLine(f: FabricWithUse): String = listOfNotNull(
-    f.remainingCm?.let { stringResource(R.string.fabric_left, formatAmount(maxOf(it, 0), f.fabric.notionKind)) },
+    leftLabel(LocalResources.current, f.remainingCm, f.fabric.notionKind),
     kindWords(LocalResources.current, f.fabric.type, f.fabric.material, f.fabric.notionKind).takeIf { it.isNotEmpty() && f.fabric.name.isNotBlank() },
 ).joinToString(" · ")
 
@@ -827,7 +831,7 @@ private fun AmountBlock(item: FabricWithUse, onEdit: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onEdit).testTag("amount")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                item.remainingCm?.let { stringResource(R.string.fabric_left, formatAmount(maxOf(it, 0), kind)) }.orEmpty(),
+                leftLabel(LocalResources.current, item.remainingCm, kind).orEmpty(),
                 style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f),
             )
             EditButton("amount", onEdit)

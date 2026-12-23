@@ -60,6 +60,7 @@ import at.mtr.sewfar.ui.library.coloursBrush
 import at.mtr.sewfar.domain.coloursOf
 import at.mtr.sewfar.ui.library.fabricLabel
 import at.mtr.sewfar.ui.library.fabricWords
+import at.mtr.sewfar.ui.library.leftLabel
 import at.mtr.sewfar.data.db.LinkedFabric
 import at.mtr.sewfar.domain.Lengths
 import at.mtr.sewfar.domain.NotionKind
@@ -181,7 +182,7 @@ internal fun FabricSection(
                         if (link.planned) stringResource(R.string.fabric_link_planned, formatAmount(used, link.notionKind))
                         else listOfNotNull(
                             stringResource(R.string.fabric_link_used, formatAmount(used, link.notionKind)),
-                            link.remainingCm?.let { stringResource(R.string.fabric_left, formatAmount(maxOf(it, 0), link.notionKind)) },
+                            leftLabel(res, link.remainingCm, link.notionKind),
                         ).joinToString(" · ")
                         // Not for thread: its amount normally stays empty (SPEC 3.2, 4.5).
                     } ?: stringResource(R.string.fabric_link_add_used).takeIf { link.notionKind != NotionKind.THREAD },
@@ -198,7 +199,7 @@ internal fun FabricSection(
             title = stringResource(stash.choose),
             items = inStash.sortedBy { it.usedUp }.map { f ->
                 PickerItem(
-                    f.fabric.id, fabricLabel(f.fabric), f.remainingCm?.let { stringResource(R.string.fabric_left, formatAmount(maxOf(it, 0), f.fabric.notionKind)) },
+                    f.fabric.id, fabricLabel(f.fabric), leftLabel(res, f.remainingCm, f.fabric.notionKind),
                     keywords = fabricWords(res, f.fabric),
                 ) {
                     CoverThumbnail(choices.fabricCovers[f.fabric.id], stash.icon, 40.dp, coloursBrush(coloursOf(f.fabric.colour)))
