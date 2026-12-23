@@ -1124,6 +1124,35 @@ class BackupTest {
         assertNotNull(t.projects.get(project))
     }
 
+    /**
+     * SPEC 8.2: writing into a shared folder succeeds on a full storage, only forcing the file to it fails. Without that
+     * check a cut-off file counted as a backup.
+     */
+    @Test
+    fun anAutomaticBackupThatDoesNotReachTheStorageIsRemovedAndNamesIt() = runTest {
+        sampleData()
+        val files = FakeFolder()
+        val folder = object : BackupFolder by files {
+            override fun create(name: String): OutputStream { files.create(name); return File.createTempFile("auto", ".zip").apply { deleteOnExit() }.outputStream() }
+        }
+        suspend fun run(fsyncError: Int): Throwable? = try {
+            ShadowStorage.fsyncError = fsyncError
+            runCatching { AutoBackup(backup).run(folder, LocalDateTime.of(2026, 2, 1, 9, 30, 0)) }.exceptionOrNull()
+        } finally {
+            ShadowStorage.fsyncError = 0
+        }
+
+        val failure = run(OsConstants.ENOSPC)
+        assertEquals("$failure", AutoBackup.ERROR_STORAGE_FULL, (failure as? Exception)?.let(AutoBackup::errorCode))
+        assertEquals(emptyList<String>(), files.files)
+
+        assertEquals(AutoBackup.ERROR_FAILED, (run(OsConstants.EIO) as? Exception)?.let(AutoBackup::errorCode))
+        assertEquals(emptyList<String>(), files.files)
+
+        assertEquals(null, run(OsConstants.EINVAL)) // a pipe to a cloud app can't be forced; the backup counts
+        assertEquals(1, files.files.size)
+    }
+
     /** SPEC 8.2: a full storage is told apart by its cause, also inside the error of a failed commit. */
     @Test
     fun aFullStorageIsRecognisedByItsCause() {

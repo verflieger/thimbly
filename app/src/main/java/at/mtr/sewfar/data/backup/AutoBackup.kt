@@ -56,7 +56,16 @@ class AutoBackup(private val backups: BackupRepository) {
 
         /** Stored error codes, shown translated in Settings. */
         const val ERROR_FOLDER = "folder_unavailable"
+        const val ERROR_STORAGE_FULL = "storage_full"
         const val ERROR_FAILED = "failed"
+
+        /** The code to store for a failed [run]. */
+        fun errorCode(e: Exception): String = when {
+            e.message == ERROR_FOLDER -> ERROR_FOLDER
+            e.isStorageFull() -> ERROR_STORAGE_FULL
+            else -> ERROR_FAILED
+        }
+
         private val AutoName = Regex("""^thimbly-auto-\d{4}-\d{2}-\d{2}-\d{6}\.zip$""")
     }
 }
@@ -130,8 +139,7 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e // stopped by WorkManager: not a failure
         } catch (e: Exception) {
-            val code = if (e.message == AutoBackup.ERROR_FOLDER) AutoBackup.ERROR_FOLDER else AutoBackup.ERROR_FAILED
-            settings.recordAutoBackup(success = false, error = code, at = container.time.nowMillis())
+            settings.recordAutoBackup(success = false, error = AutoBackup.errorCode(e), at = container.time.nowMillis())
             Result.success() // no retry storm: the error is shown and the next weekly run tries again
         }
     }

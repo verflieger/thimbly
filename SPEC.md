@@ -751,7 +751,8 @@ are rejected with their own message.
   on the next start, or before the next export or restore, which stops with an error if that fails (2026-12-22): every photo in the database gets its file, photos added meanwhile stay. A restore that fails before the tables are replaced (e.g. storage full) deletes its half-written files; the previous safety export is replaced only once the tables are, so "Undo last restore" still works after any failed restore; if the app is killed in between, the next start keeps the one that belongs to the data (2026-12-23). The previous safety export and the old photos go only once the replaced tables are forced to storage; if that isn't possible yet, the restore still counts and the rest is done later (2026-12-23). The app's copy of the picked
   file goes when copying fails, the file is rejected, the user cancels or the restore ends; what a killed restore left (that copy, a
   half-written safety export, `photos.new` without a marker) goes on the next start, never while a backup job runs (2026-12-22). If saving, sharing or restoring a
-  backup fails because the storage is full, the message says so (2026-12-22). Photo rows without a file are accepted. After the tables, the backup's settings are applied
+  backup fails because the storage is full, the message says so (2026-12-22); the automatic backup says so in Settings. A backup counts as
+  saved only once its file is forced to storage, as Android may notice a full storage only then (2026-12-23). Photo rows without a file are accepted. After the tables, the backup's settings are applied
   (§8.1); the safety export holds the previous settings, so "Undo last restore" brings them back too.
   While a restore runs, a dialog over the whole app ("Restoring backup…", "This may take a minute. Keep Thimbly open.",
   a spinner, no buttons, back does nothing) blocks all editing, since changes made meanwhile would be lost, also from

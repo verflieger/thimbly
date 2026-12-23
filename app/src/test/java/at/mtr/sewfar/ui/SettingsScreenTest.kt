@@ -6,6 +6,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -15,6 +16,7 @@ import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
 import at.mtr.sewfar.SewFarApp
 import at.mtr.sewfar.data.SettingsRepository
+import at.mtr.sewfar.data.backup.AutoBackup
 import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.Messages
 import at.mtr.sewfar.ui.settings.SettingsScreen
@@ -29,6 +31,7 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
 
 /** SPEC 9. */
 @RunWith(RobolectricTestRunner::class)
@@ -62,5 +65,23 @@ class SettingsScreenTest {
         left.complete(Unit)
 
         assertEquals(false, runBlocking { withTimeoutOrNull(3_000) { container.settings.trackTime.first { !it } } })
+    }
+
+    /** SPEC 8.2: the automatic backup's error names a full storage, with the same words as the other backup jobs. */
+    @Test
+    @Config(qualifiers = "en")
+    fun anAutomaticBackupThatFailedOnAFullStorageSaysSo() {
+        runBlocking { container.settings.recordAutoBackup(success = false, error = AutoBackup.ERROR_STORAGE_FULL, at = 0) }
+        try {
+            compose.setContent {
+                CompositionLocalProvider(LocalMessages provides Messages(SnackbarHostState(), container.appScope, "Undo", {})) {
+                    SettingsScreen(container, onBack = {})
+                }
+            }
+            val text = "Last attempt failed: Not enough storage space. Free some up and try again."
+            compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        } finally {
+            runBlocking { container.settings.recordAutoBackup(success = true, error = null, at = 0) }
+        }
     }
 }

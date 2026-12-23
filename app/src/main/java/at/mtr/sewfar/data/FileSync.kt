@@ -4,7 +4,9 @@ import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import java.io.File
+import java.io.FileOutputStream
 import java.io.IOException
+import java.io.OutputStream
 
 /**
  * Forces a file's data, or a directory's entries (new files, renames), to storage. Without it, a crash or power loss
@@ -21,5 +23,19 @@ fun File.syncToStorage() {
         }
     } catch (e: ErrnoException) {
         throw IOException("Could not force $name to storage", e)
+    }
+}
+
+/**
+ * Forces what was written so far to storage, if this is a file: in a shared folder (Downloads), Android accepts writes
+ * a full storage has no room for and reports that only here, else the file is silently cut off (SPEC 8.2).
+ */
+fun OutputStream.syncToStorage() {
+    if (this !is FileOutputStream) return
+    try {
+        Os.fsync(fd)
+    } catch (e: ErrnoException) {
+        // EINVAL: a pipe, e.g. to a cloud app, can't be forced.
+        if (e.errno != OsConstants.EINVAL) throw IOException("Could not force the file to storage", e)
     }
 }

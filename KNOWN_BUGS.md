@@ -15,6 +15,9 @@ changing it starts with the SPEC text.
 - **Saving a backup over an existing file on Google Drive is unchecked.** The file is now opened in a mode that also
   empties it (`"wt"`), which a storage app could refuse; the export would then fail with a message. `BackupSection.kt`,
   `exportLauncher`. To do: replace a backup on Google Drive once. S, not checked.
+- **A "Save backup" that fails leaves its cut-off file behind.** On a full storage the message is right, but the broken
+  zip stays in the picked folder and takes the last free space; the automatic backup and sharing delete theirs.
+  `BackupSection.kt`, `exportLauncher`. Deleting is only safe for a new file, not for one being replaced. S, reproduced.
 
 ## Dead ends
 
@@ -36,9 +39,6 @@ changing it starts with the SPEC text.
 - **Interfacing is hard to find.** Someone looking for it under Notions finds nothing and no pointer; it is a fabric
   type. `Fabrics.kt`, `NotionKindItems`. Fix: a line in the kind menu that points to Fabrics. S, found by reading.
   **Decision** (SPEC 4.4). See "Next, in order" in ROADMAP.md.
-- **The message for a full storage is unchecked on a full phone.** Forcing a file to storage now keeps the error code,
-  but no phone with a really full storage has shown the message yet. `FileSync.kt`, `syncToStorage`. To do: save and
-  restore a backup on a full phone once. S, not checked.
 
 ## Code upkeep
 

@@ -156,6 +156,9 @@ class BackupRepository(
                     zip.closeEntry()
                 }
             }
+            zip.finish()
+            zip.flush()
+            out.syncToStorage()
         }
     }
 
@@ -248,8 +251,7 @@ class BackupRepository(
         try {
             // 4. Safety export of the current data, kept until the next import. It first finishes an earlier import's
             // photo swap, so photos.new holds nothing needed in step 5.
-            safetyTemp.outputStream().use { export(it) }
-            safetyTemp.syncToStorage()
+            safetyTemp.outputStream().use { export(it) } // also forces it to storage
 
             // 5. Extract photos.
             photosNew.deleteRecursively()

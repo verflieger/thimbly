@@ -158,7 +158,11 @@ fun BackupSection(container: AppContainer) {
                             ?: stringResource(R.string.auto_backup_never))
                     }
                     lastError?.let { code ->
-                        val reason = if (code == AutoBackup.ERROR_FOLDER) errorFolderText else errorFailedText
+                        val reason = when (code) {
+                            AutoBackup.ERROR_FOLDER -> errorFolderText
+                            AutoBackup.ERROR_STORAGE_FULL -> storageFullText
+                            else -> errorFailedText
+                        }
                         Text(stringResource(R.string.auto_backup_error, reason), color = MaterialTheme.colorScheme.error)
                     }
                 }
