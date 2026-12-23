@@ -11,6 +11,7 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.TouchInjectionScope
 import androidx.compose.ui.test.doubleClick
+import androidx.compose.ui.test.isDisplayed
 import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
@@ -60,8 +61,10 @@ class PhotoViewerTest {
     @Test
     fun aZoomedPhotoStaysOnTheScreen() {
         show(initial = null)
-        compose.onNodeWithTag("photoPager").performTouchInput { doubleClick() }
         val photo = compose.onNodeWithContentDescription("Photo")
+        // Decoded on another thread, which the test clock doesn't wait for; before that, a drag has no edges to stop at and moves nothing.
+        compose.waitUntil(5_000) { photo.isDisplayed() }
+        compose.onNodeWithTag("photoPager").performTouchInput { doubleClick() }
         val pager = compose.onNodeWithTag("photoPager").fetchSemanticsNode().size
         fun drag(towards: TouchInjectionScope.() -> Unit) {
             repeat(6) { compose.onNodeWithTag("photoPager").performTouchInput(towards) }
