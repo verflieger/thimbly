@@ -54,6 +54,12 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import at.mtr.sewfar.AppContainer
+import at.mtr.sewfar.FabricsAdded
+import at.mtr.sewfar.ui.common.LocalMessages
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.platform.LocalResources
 import at.mtr.sewfar.R
 import androidx.compose.foundation.layout.Box
 import at.mtr.sewfar.ui.common.contentWidth
@@ -116,6 +122,12 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
 
     suspend fun createFabric(fabric: NewFabric, photoPath: String?): String = container.createFabric(fabric, photoPath)
 
+    suspend fun stageBatchPhoto(source: ImageSource): String = container.stageBatchPhoto(source)
+
+    suspend fun createFabrics(batch: List<Pair<NewFabric, String>>): FabricsAdded = container.createFabrics(batch)
+
+    suspend fun deleteFabrics(ids: List<String>) = container.runInApp { container.fabrics.deleteAll(ids) }
+
     /** Purchases (SPEC 4.3), newest first, and the chosen currency code (null = the phone's). */
     val purchases = container.purchases.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val currency = container.settings.currency.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -153,6 +165,9 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
     var creatingPattern by rememberSaveable { mutableStateOf(false) }
     val stash = if (tab == LibraryTab.NOTIONS) Stash.NOTIONS else Stash.FABRICS
     var creatingFabric by rememberSaveable { mutableStateOf(false) }
+    var batchesAdded by rememberSaveable { mutableIntStateOf(0) }
+    val messages = LocalMessages.current
+    val res = LocalResources.current
     val fabrics by viewModel.fabrics.collectAsStateWithLifecycle()
     val purchases by viewModel.purchases.collectAsStateWithLifecycle()
     val currencyCode by viewModel.currency.collectAsStateWithLifecycle()
@@ -209,7 +224,10 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
     ) { padding ->
         if (tab == LibraryTab.FABRICS || tab == LibraryTab.NOTIONS) {
             fabrics?.let { all ->
-                FabricGrid(stash, all.filter { Stash.of(it.fabric.fabric.notionKind) == stash }, padding, query, onOpen = { id -> onOpen(tab, id) })
+                // A batch starts the grid afresh, without filters and at the top (SPEC 4.4).
+                key(batchesAdded) {
+                    FabricGrid(stash, all.filter { Stash.of(it.fabric.fabric.notionKind) == stash }, padding, query, onOpen = { id -> onOpen(tab, id) })
+                }
             }
             return@Scaffold
         }
@@ -298,6 +316,31 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
                 }
             },
             onDismiss = { creatingFabric = false },
+            batch = BatchAdd(viewModel::stageBatchPhoto) { batch ->
+                if (creatingFabric) { // false for the second of two quick taps
+                    creatingFabric = false
+                    // Not the screen's scope: Undo and the failed photos must show after a rotation too.
+                    viewModel.viewModelScope.launch {
+                        val added = viewModel.createFabrics(batch)
+                        val failed = listOfNotNull(
+                            added.failed.takeIf { it > 0 }?.let { res.getQuantityString(R.plurals.photos_failed, it, it) },
+                            res.getString(R.string.backup_error_storage_full).takeIf { added.storageFull },
+                        )
+                        if (added.ids.isEmpty()) {
+                            messages.show(failed.joinToString("\n"))
+                            return@launch
+                        }
+                        val text = res.getQuantityString(stash.batchAdded, added.ids.size, added.ids.size)
+                        messages.showUndo((listOf(text) + failed).joinToString("\n")) { viewModel.deleteFabrics(added.ids) }
+                        scope.launch {
+                            // Only once the list has them: a grid already at the top would stay at its old first tile.
+                            snapshotFlow { fabrics }.first { list -> list.orEmpty().any { it.fabric.fabric.id == added.ids.first() } }
+                            closeSearch()
+                            batchesAdded++
+                        }
+                    }
+                }
+            },
         )
     }
     if (creatingMachine) {

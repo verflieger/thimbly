@@ -427,4 +427,44 @@
         <item quantity="one">%1$d Kurzware</item>
         <item quantity="other">%1$d Kurzwaren</item>
     </plurals>
+    <!-- Mehrere Fotos auf einmal (SPEC 4.4) -->
+    <string name="fabrics_batch_hint">Mehrere Fotos aus der Galerie: Jedes wird ein eigener Stoff.</string>
+    <string name="notions_batch_hint">Mehrere Fotos aus der Galerie: Jedes wird eine eigene Kurzware.</string>
+    <plurals name="fabrics_batch_title">
+        <item quantity="one">%1$d Stoff hinzufügen</item>
+        <item quantity="other">%1$d Stoffe hinzufügen</item>
+    </plurals>
+    <plurals name="notions_batch_title">
+        <item quantity="one">%1$d Kurzware hinzufügen</item>
+        <item quantity="other">%1$d Kurzwaren hinzufügen</item>
+    </plurals>
+    <string name="fabrics_batch_type">Stoffart für alle %1$d (optional)</string>
+    <string name="notions_batch_kind">Art für alle %1$d</string>
+    <plurals name="fabrics_batch_discard">
+        <item quantity="one">%1$d Stoff verwerfen?</item>
+        <item quantity="other">%1$d Stoffe verwerfen?</item>
+    </plurals>
+    <plurals name="notions_batch_discard">
+        <item quantity="one">%1$d Kurzware verwerfen?</item>
+        <item quantity="other">%1$d Kurzwaren verwerfen?</item>
+    </plurals>
+    <plurals name="fabrics_batch_added">
+        <item quantity="one">%1$d Stoff hinzugefügt</item>
+        <item quantity="other">%1$d Stoffe hinzugefügt</item>
+    </plurals>
+    <plurals name="notions_batch_added">
+        <item quantity="one">%1$d Kurzware hinzugefügt</item>
+        <item quantity="other">%1$d Kurzwaren hinzugefügt</item>
+    </plurals>
+    <plurals name="photos_failed">
+        <item quantity="one">%1$d Foto konnte nicht hinzugefügt werden</item>
+        <item quantity="other">%1$d Fotos konnten nicht hinzugefügt werden</item>
+    </plurals>
+    <string name="batch_preparing">Foto %1$d von %2$d wird vorbereitet</string>
+    <string name="batch_cut">Nur die ersten %1$d wurden übernommen.</string>
+    <string name="batch_unused">Deine anderen Angaben gelten nicht für mehrere Fotos.</string>
+    <string name="batch_amount">Menge (optional)</string>
+    <string name="batch_discard_text">Es wurde noch nichts gespeichert.</string>
+    <string name="action_keep_editing">Weiter bearbeiten</string>
+    <string name="action_discard">Verwerfen</string>
 </resources>

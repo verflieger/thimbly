@@ -17,6 +17,12 @@ class PhotoFiles(filesDir: File) {
     fun write(photoId: String, maxEdge: Int = ImageProcessor.MaxEdge, open: () -> InputStream) =
         store(photoId) { ImageProcessor.process(open, it, maxEdge) }
 
+    /** Moves the already processed JPEG [source] as it is to [photoId], safe on storage like [write]; needs no space for a second copy. */
+    fun writeProcessed(photoId: String, source: File) = store(photoId) {
+        // Dated now: the purge removes files older than the Undo window that have no row yet.
+        if (!source.setLastModified(System.currentTimeMillis()) || !source.renameTo(it)) source.copyTo(it)
+    }
+
     /** Stores [sourceId]'s photo turned and cropped by [edit] under [photoId] (SPEC 3.5), like [write]. */
     fun writeEdited(photoId: String, sourceId: String, edit: PhotoEdit) =
         store(photoId) { ImageProcessor.edit(file(sourceId), it, edit) }

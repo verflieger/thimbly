@@ -12,6 +12,7 @@ import at.mtr.sewfar.data.photos.PhotoEdit
 import at.mtr.sewfar.data.photos.PhotoFiles
 import at.mtr.sewfar.domain.Ids
 import at.mtr.sewfar.domain.PhotoOwner
+import java.io.File
 import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -41,12 +42,18 @@ class PhotoRepository(
     /** Adds a photo to a project or pattern (SPEC 3.5). */
     suspend fun add(ownerType: PhotoOwner, ownerId: String, open: () -> InputStream): String {
         val id = store(open)
-        db.withTransaction {
-            val now = time.nowMillis()
-            dao.insert(PhotoEntity(id, ownerType, ownerId, dao.nextOrder(ownerType, ownerId), createdAt = now, updatedAt = now))
-            if (ownerType == PhotoOwner.PROJECT) db.projectDao().touch(ownerId, now)
-        }
+        insert(ownerType, ownerId, id)
         return id
+    }
+
+    /** Stores an already processed JPEG as it is and returns its photo ID; [insert] must follow within the Undo window. */
+    suspend fun storeProcessed(file: File): String = withContext(Dispatchers.IO) { Ids.random().also { files.writeProcessed(it, file) } }
+
+    /** Adds the row of the stored photo [id]. */
+    suspend fun insert(ownerType: PhotoOwner, ownerId: String, id: String) = db.withTransaction {
+        val now = time.nowMillis()
+        dao.insert(PhotoEntity(id, ownerType, ownerId, dao.nextOrder(ownerType, ownerId), createdAt = now, updatedAt = now))
+        if (ownerType == PhotoOwner.PROJECT) db.projectDao().touch(ownerId, now)
     }
 
     /** Deletes a photo; row and file go once the Undo window has passed. */

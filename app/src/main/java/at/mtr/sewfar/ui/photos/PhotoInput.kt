@@ -4,7 +4,9 @@ import android.content.Context
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -16,6 +18,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,7 +54,7 @@ import kotlinx.coroutines.withContext
 /** Opens an input stream on a picked or captured image; called several times by the pipeline. */
 typealias ImageSource = () -> InputStream
 
-private fun Context.source(uri: Uri): ImageSource = { requireNotNull(contentResolver.openInputStream(uri)) { "Cannot open $uri" } }
+internal fun Context.source(uri: Uri): ImageSource = { requireNotNull(contentResolver.openInputStream(uri)) { "Cannot open $uri" } }
 
 /**
  * Camera via the system camera app (SPEC 3.5): no CAMERA permission. The photo goes to a temp file in the cache,
@@ -105,14 +108,27 @@ fun rememberPickPhotos(multiple: Boolean, onPhotos: suspend (List<ImageSource>) 
     return { launcher.launch(request) }
 }
 
+/** Gallery like [rememberPickPhotos], up to [max] photos, as URIs, which a form can keep while it is recreated (SPEC 4.4). */
+@Composable
+private fun rememberPickUris(max: Int, onPicked: (List<Uri>) -> Unit): () -> Unit {
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(max)) { if (it.isNotEmpty()) onPicked(it) }
+    return { launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+}
+
+/** Several gallery photos in a [StagedPhotoField] (SPEC 4.4): at most [max], announced by [hint] beside the empty tile. [onPicked] gets two or more. */
+class SeveralPhotos(val max: Int, val hint: String, val onPicked: (List<Uri>) -> Unit)
+
 /**
  * The photo of a "New …" form (SPEC 4.4, 4.1): "Add photo" (take or pick), then the chosen photo with ×. [stage]
  * processes it into the cache and its path goes to [onPath]; [staging] (hoisted, so Save can wait for it) is true meanwhile.
+ * With [several] the gallery offers more than one photo; a single one is used as always.
  */
 @Composable
 fun StagedPhotoField(
-    path: String?, staging: Boolean, stage: suspend (ImageSource) -> String, onStaging: (Boolean) -> Unit, onPath: (String?) -> Unit,
+    path: String?, staging: Boolean, stage: suspend (ImageSource) -> String, onStaging: (Boolean) -> Unit,
+    several: SeveralPhotos? = null, onPath: (String?) -> Unit,
 ) {
+    val context = LocalContext.current
     val scope = rememberCoroutineScope()
     fun use(source: ImageSource) {
         onStaging(true)
@@ -128,10 +144,14 @@ fun StagedPhotoField(
         runCatching { stage(source) }.getOrNull()?.let(onPath)
         onStaging(false)
     }
-    val pickPhoto = rememberPickPhotos(multiple = false) { sources -> sources.firstOrNull()?.let(::use) }
+    val pickPhoto = if (several == null) rememberPickPhotos(multiple = false) { sources -> sources.firstOrNull()?.let(::use) }
+    else rememberPickUris(several.max) { uris -> uris.singleOrNull()?.let { use(context.source(it)) } ?: several.onPicked(uris) }
     when {
         staging -> Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        path == null -> AddPhotoTile(takePhoto, pickPhoto)
+        path == null -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            AddPhotoTile(takePhoto, pickPhoto)
+            several?.let { Text(it.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+        }
         else -> Box {
             StagedThumbnail(path)
             // On a tonal circle, so the × stays visible on any photo.
@@ -147,7 +167,7 @@ fun StagedPhotoField(
 
 /** A staged photo, decoded small. */
 @Composable
-private fun StagedThumbnail(path: String) {
+fun StagedThumbnail(path: String) {
     val bitmap by produceState<ImageBitmap?>(null, path) {
         value = withContext(Dispatchers.IO) {
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }.also { BitmapFactory.decodeFile(path, it) }

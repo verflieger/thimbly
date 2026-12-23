@@ -66,7 +66,7 @@ screens, fields and tabs).
   gets its notes on its page); setting: name and machine (required) and the values of the machine's type
   (optional; 2026-11-29, §5.2), notes under "Add details"; purchase: name, price, category and date (all required,
   category and date pre-filled), where bought and notes under "Add details"; fabric: photo, type, material, colours, pattern,
-  amount, width and name (all optional, §4.4), price, composition, weight, location and notes under "Add details"; notion: photo, kind
+  amount, width and name (all optional, §4.4; several gallery photos create one fabric or notion each, 2026-12-23), price, composition, weight, location and notes under "Add details"; notion: photo, kind
   (required), size, amount, colours and name, then price, location and notes under "Add details" (§4.5)
   (2026-12-02: "Add details" in every "New …" form with more than a name). From "+", the new record's page opens; from a project's
   picker the new record is linked and the project stays open; a setting created on its machine's page leaves that
@@ -146,7 +146,9 @@ screens, fields and tabs).
   - **Dates in a form (2026-12-03; before, an outlined button with or without a label):** a date looks like a
     field: its label above ("Date", "Bought on" …), the date in an outlined box with a calendar icon; a tap opens
     the date picker. On a page a date is a value row like any other (label with ✎, a tap opens the picker).
-  - Nothing asks "Discard changes?": a tap outside a dialog does nothing and Cancel discards. Back in a text dialog
+  - Nothing asks "Discard changes?", with one exception (2026-12-23): ✕ or back in a "New fabric" or "New notion" form with
+    several photos asks "Discard 8 fabrics?" (§4.4), because many photos and amounts would be lost at once. Otherwise a tap
+    outside a dialog does nothing and Cancel discards. Back in a text dialog
     that edits existing text saves, like back in a form (2026-11-29, long notes got lost); back in a "New …" dialog
     discards, so nothing is created by accident. In a form ✕ discards and back saves. While a text dialog or form
     can't be saved (an emptied name, a measurement that is not a number), back does nothing; one left unchanged
@@ -341,7 +343,7 @@ from an imported older backup) is appended to the notes.
   all EXIF, including location), store as `filesDir/photos/<photoId>.jpg`. The row is inserted after the file is
   written and forced to storage (fsync of the file and its folder, 2026-11-26: without it a crash or power loss
   seconds later left the row with an empty or missing file). A deleted photo's file is removed with its row after the 60 s Undo window (§6); files without a row
-  (e.g. after a crash) are removed once older than that window.
+  (e.g. after a crash) are removed once older than that window. A batch (§4.4) stores all its files first, then all rows in one transaction.
 
 ### 3.6 Share as PDF (2026-12-13)
 
@@ -472,6 +474,27 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   for a photo, a type, a material or a name, so no empty tile lands in the stash; then the fabric's page opens (from a project:
   the fabric is linked, the project stays open). The photo becomes the fabric's first photo; a price creates the
   fabric's expense (below).
+- **Several photos at once (2026-12-23),** to get an existing stash into the app quickly: in the form opened with "+" in the list,
+  "From gallery" takes up to 30 photos, and each becomes its own fabric. Beside the empty photo tile stands "Several gallery
+  photos: each becomes its own fabric." / "Mehrere Fotos aus der Galerie: Jedes wird ein eigener Stoff." One photo is used as
+  always. If the phone's file chooser returns more than 30, "Only the first 30 were taken." / "Nur die ersten 30 wurden übernommen."
+  A form opened from a project's picker takes one photo and has no hint.
+  - With two or more photos the form becomes the **batch form** "Add 8 fabrics" / "8 Stoffe hinzufügen": on top one type for
+    all, "Fabric type for all 8 (optional)" / "Stoffart für alle 8 (optional)" (a type chosen before stays), below it one row
+    per photo with "Amount (optional)" / "Menge (optional)" and × to remove it. The keyboard's Next goes to the next amount.
+    An amount that is not a number is marked and Save waits. Nothing checks for duplicates, and no photos can be added.
+  - The photos are prepared one after the other; Save waits: "Preparing photo 3 of 8" / "Foto 3 von 8 wird vorbereitet". Those
+    that can't be read are skipped: "2 photos could not be added" / "2 Fotos konnten nicht hinzugefügt werden", with §8.2's
+    message about the storage space below it if that was full. Rotating keeps photos, amounts and progress; photos lost
+    because Android closed the app count as not added.
+  - What was typed before (name, colours, an amount …) is hidden, not used, and never blocks Save; only if there is any, the
+    form says "Your other entries are not used for several photos." / "Deine anderen Angaben gelten nicht für mehrere Fotos."
+    Once a single photo is left, the normal form is back with those entries, and the row's amount, if any, in its amount field.
+  - ✕ or back asks "Discard 8 fabrics?" / "8 Stoffe verwerfen?", "Nothing has been saved yet." / "Es wurde noch nichts
+    gespeichert.", with "Keep editing" / "Weiter bearbeiten" and "Discard" / "Verwerfen" (§2).
+  - Save creates one fabric per photo with its photo, the type and its amount, the first photo's on top of the list, and shows
+    the list from the top without search and filters: "8 fabrics added" / "8 Stoffe hinzugefügt" with Undo, which removes them
+    all (§6). A photo that can't be stored creates no fabric; the snackbar counts it.
 - **Price and where bought (2026-12-02, step 2):** kept on an expense of category Fabric linked from the fabric
   (`fabric.purchaseId`), never twice. On the page a "Bought" detail: "€24.90 · Stoffkiste · 3 Mar 2026" (where bought
   only if set); without an expense it is the "+ Price" chip in "Add details". A tap opens one full-screen form
@@ -601,6 +624,10 @@ is said here.
   chosen, with its unit; a kind of the other unit empties it), colour swatches (any number, §4.4), "Name (optional)" with the label as
   placeholder, then "Add details" with price, storage location and notes. No width, material, composition, weight or pattern; brand,
   colour number or "invisible" go into the name.
+- **Several photos at once (2026-12-23)** as for fabrics (§4.4): "… each becomes its own notion." / "… Jedes wird eine eigene
+  Kurzware.", "Add 8 notions" / "8 Kurzwaren hinzufügen", "Discard 8 notions?" / "8 Kurzwaren verwerfen?", "8 notions added" /
+  "8 Kurzwaren hinzugefügt". On top "Kind for all 8" / "Art für alle 8", which Save waits for; the amounts appear once it is
+  chosen, and a kind of the other unit empties them.
 - **Label** without a name: kind · size · colours ("Zipper · 20 cm · Blue" / "Reißverschluss · 20 cm · Blau"); the kind
   Other is left out, and with nothing else set it reads "Notion" / "Kurzware".
 - **Page:** as for a fabric: photos, "8 pcs left" large, "4 pcs planned" under it (a tap or ✎ asks what is left), the filled
@@ -679,6 +706,7 @@ stays open). Deleting a machine deletes its settings and their project links (wi
   exactly the rows of that deletion.
   The Undo snackbar shows for 6 s (longer with an accessibility timeout, at most 50 s, before the purge); a new one
   replaces the one on screen instead of queueing behind it.
+  The Undo after adding several fabrics or notions at once (§4.4) deletes all of them the same way.
   A deletion never contains a running timer (§3.3), so Undo needs no further checks.
 - **Purge (2026-11-25):** 60 s after a deletion (and on every start) rows deleted longer ago are removed for good,
   children first, together with any row that still refers to them through the cascade. Each removed row is recorded
@@ -805,7 +833,8 @@ automatic backup's folder, §8.1), About
   interrupted swaps, schema migrations, auto-backup pruning, amounts (planned and used by status, typing what is
   left, deleting a project before and after the purge, with Undo, and in a backup made in between), measurements (correcting, redating and deleting with Undo, and
   what a finished project then shows; two on one day), fabric types and materials (every old type through the migration and through a restore,
-  also from a format 12 backup), several colours (adding, removing, order, unknown names), duration and price parsing, search, purchases.
+  also from a format 12 backup), several photos at once (rows and amounts, the way back to one photo, discarding, rotating, failed
+  photos, order, Undo), several colours (adding, removing, order, unknown names), duration and price parsing, search, purchases.
 - Compose UI tests: navigation, creating a project with a pattern (New pattern dialog with type) and a machine
   setting (New machine dialog) inline, a tag from the suggestions filtering the search, a pattern type grouping the
   Sewing room (picked, changed, deselected), adding a purchase, filtering the totals by category and editing and deleting

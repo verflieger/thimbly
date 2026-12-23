@@ -68,11 +68,12 @@ Size where noted: S = a small change, M = a feature of its own, L = several feat
 - Real pieces (2026-12-22). Problem: "0.8 m left" may be one piece or three, or only half the width. A fabric can hold
   pieces with length and width; for most people a "Leftover" chip after cutting may be enough. M/L. Open: does it
   crowd the simple case?
-- Bulk add for fabrics and notions (2026-12-22): pick several photos at once, each one creates its own record, to get
-  an existing stash into the app quickly. Details are filled in later, one by one. Open: where it starts, how a notion
-  gets its kind (required; perhaps one kind for the whole batch), and how several photos of one fabric are handled.
-  Instead of picking photos, the camera could stay open for the next one; after each photo only type and length are
-  asked, and both can be skipped. A chip "To complete (23)" above the grid finds the records still without details. M.
+- More for adding several fabrics or notions at once (2026-12-22; picking several gallery photos is done, SPEC 4.4). Each
+  part works alone:
+  1. A type or kind that can be changed per photo in the batch form, if it is missed for mixed shelves. S.
+  2. Camera run: the camera stays open for the next one; after each photo only type and length are asked, and both can be
+     skipped. M.
+  3. A chip "To complete (23)" above the grid finds the records still without details. S.
 - Filter by length (2026-12-22). Problem: in front of the shelf the length decides first. One more chip "Length ▾"
   with "at least 0.5, 1, 1.5, 2 or 3 m", also in a project's picker. S. Open: what about fabrics without an amount?
 - Add a similar one (2026-12-22). Problem: five zippers that differ only in colour. "Add similar" on the page opens

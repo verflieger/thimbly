@@ -6,6 +6,7 @@ import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Matrix
 import androidx.exifinterface.media.ExifInterface
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import java.io.InputStream
@@ -74,9 +75,10 @@ object ImageProcessor {
             Canvas(it).apply { drawColor(Color.WHITE); drawBitmap(result, 0f, 0f, null) }
         }
         try {
-            target.outputStream().use { out ->
-                if (!opaque.compress(Bitmap.CompressFormat.JPEG, Quality, out)) throw PhotoImportException("Encoding failed")
-            }
+            // Through memory: compress() swallows a write error, and a full storage must be told apart (SPEC 4.4).
+            val jpeg = ByteArrayOutputStream()
+            if (!opaque.compress(Bitmap.CompressFormat.JPEG, Quality, jpeg)) throw PhotoImportException("Encoding failed")
+            target.outputStream().use(jpeg::writeTo)
         } finally {
             if (opaque !== result) opaque.recycle()
             if (result !== decoded) result.recycle()

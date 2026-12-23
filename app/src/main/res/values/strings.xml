@@ -429,4 +429,44 @@
         <item quantity="one">%1$d notion</item>
         <item quantity="other">%1$d notions</item>
     </plurals>
+    <!-- Several photos at once (SPEC 4.4) -->
+    <string name="fabrics_batch_hint">Several gallery photos: each becomes its own fabric.</string>
+    <string name="notions_batch_hint">Several gallery photos: each becomes its own notion.</string>
+    <plurals name="fabrics_batch_title">
+        <item quantity="one">Add %1$d fabric</item>
+        <item quantity="other">Add %1$d fabrics</item>
+    </plurals>
+    <plurals name="notions_batch_title">
+        <item quantity="one">Add %1$d notion</item>
+        <item quantity="other">Add %1$d notions</item>
+    </plurals>
+    <string name="fabrics_batch_type">Fabric type for all %1$d (optional)</string>
+    <string name="notions_batch_kind">Kind for all %1$d</string>
+    <plurals name="fabrics_batch_discard">
+        <item quantity="one">Discard %1$d fabric?</item>
+        <item quantity="other">Discard %1$d fabrics?</item>
+    </plurals>
+    <plurals name="notions_batch_discard">
+        <item quantity="one">Discard %1$d notion?</item>
+        <item quantity="other">Discard %1$d notions?</item>
+    </plurals>
+    <plurals name="fabrics_batch_added">
+        <item quantity="one">%1$d fabric added</item>
+        <item quantity="other">%1$d fabrics added</item>
+    </plurals>
+    <plurals name="notions_batch_added">
+        <item quantity="one">%1$d notion added</item>
+        <item quantity="other">%1$d notions added</item>
+    </plurals>
+    <plurals name="photos_failed">
+        <item quantity="one">%1$d photo could not be added</item>
+        <item quantity="other">%1$d photos could not be added</item>
+    </plurals>
+    <string name="batch_preparing">Preparing photo %1$d of %2$d</string>
+    <string name="batch_cut">Only the first %1$d were taken.</string>
+    <string name="batch_unused">Your other entries are not used for several photos.</string>
+    <string name="batch_amount">Amount (optional)</string>
+    <string name="batch_discard_text">Nothing has been saved yet.</string>
+    <string name="action_keep_editing">Keep editing</string>
+    <string name="action_discard">Discard</string>
 </resources>

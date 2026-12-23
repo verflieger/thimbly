@@ -50,9 +50,8 @@ class FabricRepository(
     fun observeHasUsed(id: String): Flow<Boolean> = dao.observeHasUsed(id)
 
     /** The name is optional (SPEC 4.4): without one, the fabric is shown by type · material · colours · print. */
-    suspend fun create(f: NewFabric): String = db.withTransaction {
+    suspend fun create(f: NewFabric, now: Long = time.nowMillis()): String = db.withTransaction {
         val id = Ids.random()
-        val now = time.nowMillis()
         dao.insert(
             FabricEntity(
                 id, f.name.trim(), type = f.type, material = f.material, colour = f.colour, print = f.print, amountCm = f.amountCm, widthCm = f.widthCm,
@@ -102,4 +101,7 @@ class FabricRepository(
     }
 
     suspend fun delete(id: String): DeletionToken? = deleter.delete("fabric", id)
+
+    /** Undo of a whole batch (SPEC 4.4). */
+    suspend fun deleteAll(ids: List<String>) = db.withTransaction { ids.forEach { delete(it) } }
 }

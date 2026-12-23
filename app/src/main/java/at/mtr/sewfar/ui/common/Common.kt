@@ -63,6 +63,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
@@ -508,6 +509,7 @@ fun LabeledTextField(
     onDone: (() -> Unit)? = null,
 ) {
     val focus = remember { FocusRequester() }
+    val focusManager = LocalFocusManager.current
     var focusPending by rememberSaveable { mutableStateOf(autoFocus) }
     LaunchedEffect(Unit) { if (focusPending) { focusPending = false; runCatching { focus.requestFocus() } } }
     // Keeps the cursor; a pre-filled or outside-changed text puts it at the end, so typing adds to it.
@@ -524,7 +526,8 @@ fun LabeledTextField(
             singleLine = singleLine,
             minLines = minLines,
             keyboardOptions = if (onDone != null) keyboardOptions.copy(imeAction = ImeAction.Done) else keyboardOptions,
-            keyboardActions = KeyboardActions(onDone = onDone?.let { { it() } }),
+            // Next goes to the field below, not to a button beside this one (SPEC 4.4).
+            keyboardActions = KeyboardActions(onDone = onDone?.let { { it() } }, onNext = { focusManager.moveFocus(FocusDirection.Down) }),
             modifier = Modifier.fillMaxWidth().semantics { contentDescription = label }.focusRequester(focus).then(fieldModifier),
         )
     }

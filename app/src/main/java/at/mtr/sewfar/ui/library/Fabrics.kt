@@ -33,7 +33,26 @@ import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Texture
+import androidx.annotation.PluralsRes
 import androidx.annotation.StringRes
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.text.input.ImeAction
+import androidx.core.net.toUri
+import android.net.Uri
+import at.mtr.sewfar.data.backup.isStorageFull
+import at.mtr.sewfar.ui.photos.SeveralPhotos
+import at.mtr.sewfar.ui.photos.StagedThumbnail
+import at.mtr.sewfar.ui.photos.source
+import java.io.Serializable
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.job
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -158,14 +177,19 @@ enum class Stash(
     @param:StringRes val new: Int, @param:StringRes val deleted: Int, @param:StringRes val empty: Int,
     /** The picker and the "Used" dialog on a project (SPEC 3.2). */
     @param:StringRes val choose: Int, @param:StringRes val pickerEmpty: Int, @param:StringRes val open: Int,
+    /** Several photos at once in the "New …" form (SPEC 4.4). */
+    @param:StringRes val batchHint: Int, @param:PluralsRes val batchTitle: Int, @param:StringRes val batchType: Int,
+    @param:PluralsRes val batchDiscard: Int, @param:PluralsRes val batchAdded: Int,
 ) {
     FABRICS(
         Icons.Outlined.Texture, R.string.project_add_fabric, R.string.project_fabrics, R.string.fabric_new, R.string.fabric_deleted,
         R.string.fabrics_empty, R.string.picker_choose_fabric, R.string.picker_empty_fabric, R.string.fabric_link_open,
+        R.string.fabrics_batch_hint, R.plurals.fabrics_batch_title, R.string.fabrics_batch_type, R.plurals.fabrics_batch_discard, R.plurals.fabrics_batch_added,
     ),
     NOTIONS(
         Icons.Outlined.Category, R.string.notion, R.string.notions, R.string.notion_new, R.string.notion_deleted,
         R.string.notions_empty, R.string.picker_choose_notion, R.string.picker_empty_notion, R.string.notion_open,
+        R.string.notions_batch_hint, R.plurals.notions_batch_title, R.string.notions_batch_kind, R.plurals.notions_batch_discard, R.plurals.notions_batch_added,
     );
 
     companion object {
@@ -318,18 +342,17 @@ private fun NotionKindItems(selected: NotionKind?, onPick: (NotionKind) -> Unit)
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MenuField(@StringRes label: Int, @StringRes value: Int?, tag: String, modifier: Modifier = Modifier, items: @Composable (close: () -> Unit) -> Unit) {
+private fun MenuField(label: String, @StringRes value: Int?, tag: String, modifier: Modifier = Modifier, items: @Composable (close: () -> Unit) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    val description = stringResource(label)
     Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SectionLabel(description, Modifier.clearAndSetSemantics {})
+        SectionLabel(label, Modifier.clearAndSetSemantics {})
         ExposedDropdownMenuBox(open, { open = it }) {
             OutlinedTextField(
                 value = value?.let { stringResource(it) }.orEmpty(), onValueChange = {}, readOnly = true,
                 textStyle = syllables(),
                 placeholder = { Text(stringResource(R.string.fabric_choose), style = syllables()) },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) },
-                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth().semantics { contentDescription = description }.testTag(tag),
+                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth().semantics { contentDescription = label }.testTag(tag),
             )
             // Capped, so it opens below the field instead of covering it (it scrolls).
             ExposedDropdownMenu(open, { open = false }, Modifier.heightIn(max = 280.dp)) { items { open = false } }
@@ -400,11 +423,12 @@ private fun tileLine(f: FabricWithUse): String = listOfNotNull(
 fun AmountField(
     value: String, onChange: (String) -> Unit, label: String, kind: NotionKind?, tag: String, autoFocus: Boolean = false,
     modifier: Modifier = Modifier.fillMaxWidth(), showLabel: Boolean = true, onDone: (() -> Unit)? = null,
+    imeAction: ImeAction = ImeAction.Unspecified,
 ) {
     LabeledTextField(
         value, onChange, label, modifier, showLabel = showLabel, onDone = onDone, fieldModifier = Modifier.testTag(tag), suffix = stringResource(if (kind?.inPieces == true) R.string.unit_pcs else R.string.unit_m), autoFocus = autoFocus,
         isError = value.isNotBlank() && Lengths.parseAmount(value, kind) == null,
-        keyboardOptions = KeyboardOptions(keyboardType = if (kind?.inPieces == true) KeyboardType.Number else KeyboardType.Decimal),
+        keyboardOptions = KeyboardOptions(keyboardType = if (kind?.inPieces == true) KeyboardType.Number else KeyboardType.Decimal, imeAction = imeAction),
     )
 }
 
@@ -423,11 +447,21 @@ private fun WholeField(
 
 private fun validOrBlank(text: String, parse: (String) -> Any?) = text.isBlank() || parse(text) != null
 
+/** The most photos one batch takes (SPEC 4.4). */
+private const val MaxBatch = 30
+
+/** Several gallery photos in the "New …" form (SPEC 4.4): [stage] prepares one, [onSave] gets a record per photo, each with its prepared file. */
+class BatchAdd(val stage: suspend (ImageSource) -> String, val onSave: (List<Pair<NewFabric, String>>) -> Unit)
+
+/** A prepared photo of a batch and what is typed beside it. */
+private data class BatchRow(val path: String, val amount: String = "") : Serializable
+
 /**
  * "New fabric" (SPEC 4.4), full screen: photo, type, material, colours and pattern by tap, then amount and width, the name last,
  * then price, composition, weight, location and notes under "Add details" as on the page; all optional, Save waits for a photo, a type, a material or a name. Nothing is focused, so the keyboard waits for a tap. [stage] processes a chosen photo into the cache and returns its path, which [onSave]
  * gets (null without photo). For [Stash.NOTIONS] it is "New notion" (SPEC 4.5): kind (all Save waits for), size and
- * amount instead of the fields only a fabric has.
+ * amount instead of the fields only a fabric has. With [batch] (not in a project's picker) several gallery photos turn it
+ * into the batch form: one type or kind for all, a row with its amount per photo, the other entries hidden until one photo is left.
  */
 @Composable
 fun NewFabricDialog(
@@ -438,6 +472,7 @@ fun NewFabricDialog(
     stage: suspend (ImageSource) -> String,
     onSave: (NewFabric, photoPath: String?) -> Unit,
     onDismiss: () -> Unit,
+    batch: BatchAdd? = null,
 ) {
     var name by rememberSaveable { mutableStateOf(initialName) }
     var type by rememberSaveable { mutableStateOf<FabricType?>(null) }
@@ -462,14 +497,66 @@ fun NewFabricDialog(
     val notion = stash == Stash.NOTIONS
     val canSave = (if (notion) kind != null else name.isNotBlank() || photoPath != null || type != null || material != null) &&
         validOrBlank(amount) { Lengths.parseAmount(it, kind) } && validOrBlank(width, Lengths::parseWhole)
+    // The batch: prepared photos, the URIs still to prepare, how many were picked and failed.
+    var rows by rememberSaveable { mutableStateOf(listOf<BatchRow>()) }
+    var pending by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var picked by rememberSaveable { mutableIntStateOf(0) }
+    var failed by rememberSaveable { mutableIntStateOf(0) }
+    var storageFull by rememberSaveable { mutableStateOf(false) }
+    var cut by rememberSaveable { mutableStateOf(false) }
+    var discarding by rememberSaveable { mutableStateOf(false) }
+    val count = rows.size + pending.size
+    val several = count > 1
+    /** A new pick, of one photo or several, starts without the last one's messages. */
+    fun clearMessages() {
+        failed = 0
+        storageFull = false
+        cut = false
+    }
+    /** The only photo left goes into the normal form, with its amount. */
+    fun settle() {
+        val last = rows.singleOrNull()?.takeIf { pending.isEmpty() } ?: return
+        photoPath = last.path
+        if (last.amount.isNotBlank()) amount = last.amount
+        rows = emptyList()
+    }
+    fun pickKind(new: NotionKind) {
+        // A number typed as pieces is no length, and the other way round.
+        if (kind != null && kind?.inPieces != new.inPieces) {
+            amount = ""
+            rows = rows.map { it.copy(amount = "") }
+        }
+        kind = new
+    }
+    val context = LocalContext.current
+    var preparing by remember { mutableStateOf<Job?>(null) }
+    if (batch != null) LaunchedEffect(pending.isNotEmpty()) {
+        preparing = coroutineContext.job
+        // After the app was killed, the cache may have been cleared meanwhile.
+        rows.filterNot { File(it.path).exists() }.let { gone -> rows -= gone.toSet(); failed += gone.size }
+        while (pending.isNotEmpty()) {
+            val staged = runCatching { batch.stage(context.source(pending.first().toUri())) }
+            ensureActive() // cancelled by a rotation: this photo is prepared again
+            staged.onSuccess { rows += BatchRow(it) }.onFailure { failed++; storageFull = storageFull || it.isStorageFull() }
+            pending = pending.drop(1)
+        }
+        settle()
+    }
+    fun discard() {
+        preparing?.cancel() // now, not with the next frame: a photo ready until then would stay in the cache
+        (rows.map { it.path } + listOfNotNull(photoPath)).forEach { File(it).delete() }
+        onDismiss()
+    }
     val res = LocalResources.current
     fun labelWith(name: String) =
         // Before a kind is chosen a notion would be taken for a fabric; Other adds nothing to the label.
         fabricLabel(res, name, type, material, colour, pattern?.name.orEmpty(), kind ?: NotionKind.OTHER.takeIf { notion }, size.trim())
     FormDialog(
-        stringResource(stash.new), canSave = canSave && !staging,
+        if (several) pluralStringResource(stash.batchTitle, count, count) else stringResource(stash.new),
+        canSave = pending.isEmpty() && if (several) (!notion || kind != null) && rows.all { r -> validOrBlank(r.amount) { Lengths.parseAmount(it, kind) } } else canSave && !staging,
         onSave = {
-            onSave(
+            if (several) batch?.onSave(rows.map { NewFabric(type = type, notionKind = kind, amountCm = Lengths.parseAmount(it.amount, kind)) to it.path })
+            else onSave(
                 NewFabric(
                     name.trim(), type, material, colour, pattern?.name.orEmpty(), Lengths.parseAmount(amount, kind), Lengths.parseWhole(width),
                     priceCents = priceCents, shop = shop, boughtOn = boughtOn, expenseName = labelWith(name.trim()),
@@ -479,19 +566,59 @@ fun NewFabricDialog(
                 photoPath,
             )
         },
-        onDismiss = { photoPath?.let { File(it).delete() }; onDismiss() },
+        // Many photos and amounts are too much to lose to one tap (SPEC 2).
+        onDismiss = { if (several) discarding = true else discard() },
         fullScreen = true,
     ) {
-        StagedPhotoField(photoPath, staging, stage, onStaging = { staging = it }) { photoPath = it }
-        if (notion) {
-            MenuField(R.string.notion_kind, kind?.label, "notionKindField") { close ->
-                NotionKindItems(kind) {
-                    // A number typed as pieces is no length, and the other way round.
-                    if (kind != null && kind?.inPieces != it.inPieces) amount = ""
-                    kind = it
-                    close()
+        val notes = listOfNotNull(
+            if (pending.isEmpty()) null else stringResource(R.string.batch_preparing, picked - pending.size + 1, picked),
+            if (failed == 0) null else pluralStringResource(R.plurals.photos_failed, failed, failed),
+            if (storageFull) stringResource(R.string.backup_error_storage_full) else null,
+            if (cut) stringResource(R.string.batch_cut, MaxBatch) else null,
+            if (several && (listOf(name, size, colour, amount, width).any { it.isNotBlank() } || material != null || pattern != null || priceCents != null || weight != null || texts.values.any { it.isNotBlank() }))
+                stringResource(R.string.batch_unused) else null,
+        )
+        val batchNotes = @Composable {
+            if (notes.isNotEmpty()) Text(notes.joinToString("\n"), Modifier.testTag("batchNotes"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+        if (several) {
+            val label = stringResource(stash.batchType, count)
+            if (notion) MenuField(label, kind?.label, "notionKindField") { close -> NotionKindItems(kind) { pickKind(it); close() } }
+            else MenuField(label, type?.label, "fabricTypeField") { close -> FabricTypeItems(type) { type = it; close() } }
+            batchNotes()
+            rows.forEachIndexed { i, row ->
+                key(row.path) {
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                        StagedThumbnail(row.path)
+                        if (notion && kind == null) Spacer(Modifier.weight(1f))
+                        else AmountField(
+                            row.amount, { text -> rows = rows.map { if (it.path == row.path) it.copy(amount = text) else it } },
+                            stringResource(R.string.batch_amount), kind, "batchAmount-$i", modifier = Modifier.weight(1f),
+                            imeAction = if (i == rows.lastIndex) ImeAction.Done else ImeAction.Next,
+                        )
+                        IconButton(onClick = { File(row.path).delete(); rows = rows.filter { it.path != row.path }; settle() }, modifier = Modifier.testTag("batchRemove-$i")) {
+                            Icon(Icons.Outlined.Close, stringResource(R.string.action_remove))
+                        }
+                    }
                 }
             }
+            return@FormDialog
+        }
+        StagedPhotoField(
+            photoPath, staging || pending.isNotEmpty(), stage, onStaging = { staging = it; if (it) clearMessages() },
+            several = batch?.let {
+                SeveralPhotos(MaxBatch, stringResource(stash.batchHint)) { uris ->
+                    pending = uris.take(MaxBatch).map(Uri::toString)
+                    picked = pending.size
+                    clearMessages()
+                    cut = uris.size > MaxBatch
+                    discarding = false
+                }
+            },
+        ) { photoPath = it }
+        batchNotes()
+        if (notion) {
+            MenuField(stringResource(R.string.notion_kind), kind?.label, "notionKindField") { close -> NotionKindItems(kind) { pickKind(it); close() } }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 LabeledTextField(size, { size = it }, stringResource(R.string.project_size), Modifier.weight(1f), fieldModifier = Modifier.testTag("field-size"))
                 // The amount needs the kind's unit; until then its place stays empty, so nothing moves.
@@ -499,8 +626,8 @@ fun NewFabricDialog(
                 else Spacer(Modifier.weight(1f))
             }
         } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            MenuField(R.string.fabric_type, type?.label, "fabricTypeField", Modifier.weight(1f)) { close -> FabricTypeItems(type) { type = it; close() } }
-            MenuField(R.string.fabric_material, material?.label, "materialField", Modifier.weight(1f)) { close -> FabricMaterialItems(material) { material = it; close() } }
+            MenuField(stringResource(R.string.fabric_type), type?.label, "fabricTypeField", Modifier.weight(1f)) { close -> FabricTypeItems(type) { type = it; close() } }
+            MenuField(stringResource(R.string.fabric_material), material?.label, "materialField", Modifier.weight(1f)) { close -> FabricMaterialItems(material) { material = it; close() } }
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SectionLabel(stringResource(R.string.fabric_colour))
@@ -531,6 +658,17 @@ fun NewFabricDialog(
         }
         FabricTexts.drop(1).forEach { t -> EditableText(stringResource(t.label), texts[t.key].orEmpty(), t.key, adds, t.singleLine) { texts = texts + (t.key to it) } }
         AddDetails(adds)
+    }
+    if (discarding && several) {
+        AlertDialog(
+            onDismissRequest = { discarding = false },
+            title = { Text(pluralStringResource(stash.batchDiscard, count, count)) },
+            text = { Text(stringResource(R.string.batch_discard_text)) },
+            confirmButton = {
+                TextButton(onClick = ::discard, modifier = Modifier.testTag("discardBatch")) { Text(stringResource(R.string.action_discard)) }
+            },
+            dismissButton = { TextButton(onClick = { discarding = false }) { Text(stringResource(R.string.action_keep_editing)) } },
+        )
     }
     if (editingBought) {
         // The same "Bought" form as on the page; it creates the fabric's expense (SPEC 4.4).
