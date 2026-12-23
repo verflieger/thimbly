@@ -5,13 +5,17 @@ import at.mtr.sewfar.data.coverOf
 import at.mtr.sewfar.data.db.DeletionToken
 import at.mtr.sewfar.data.db.PhotoEntity
 import at.mtr.sewfar.data.oldestCovers
+import at.mtr.sewfar.data.photos.PhotoResult
+import at.mtr.sewfar.data.photos.PickedPhoto
 import at.mtr.sewfar.domain.PhotoOwner
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 /**
  * The photos of one project, pattern or fabric (SPEC 3.5): the list (null until loaded), the pinned and the shown
@@ -29,9 +33,12 @@ class OwnerPhotos(private val container: AppContainer, private val owner: PhotoO
         if (owner == PhotoOwner.PROJECT) coverOf(list, pin) else oldestCovers(mapOf(ownerId to pin), list)[ownerId]
     }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Adds photos; returns how many failed. */
-    suspend fun add(sources: List<ImageSource>): Int = container.runInApp {
-        sources.count { runCatching { repo.add(owner, ownerId, it) }.isFailure }
+    /** Adds photos and then tells [onDone], also when the page was left or recreated meanwhile. */
+    fun add(picked: List<PickedPhoto>, onDone: (PhotoResult<String>) -> Unit) {
+        container.appScope.launch {
+            val result = container.photoIntake.addTo(owner, ownerId, picked)
+            withContext(Dispatchers.Main) { onDone(result) }
+        }
     }
 
     suspend fun delete(photoId: String): DeletionToken? = container.runInApp { repo.delete(photoId) }

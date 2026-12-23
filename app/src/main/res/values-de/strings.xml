@@ -12,7 +12,6 @@
     <string name="action_close">Schließen</string>
     <string name="photo_content_description">Foto</string>
     <string name="photo_load_failed">Foto konnte nicht geladen werden</string>
-    <string name="photo_import_failed">Foto konnte nicht hinzugefügt werden</string>
     <string name="status_planned">Geplant</string>
     <string name="status_in_progress">In Arbeit</string>
     <string name="status_done">Fertig</string>

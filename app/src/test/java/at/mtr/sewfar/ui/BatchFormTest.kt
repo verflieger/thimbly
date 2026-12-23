@@ -32,12 +32,11 @@ import androidx.core.app.ActivityOptionsCompat
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.espresso.Espresso
 import at.mtr.sewfar.data.NewFabric
+import at.mtr.sewfar.data.photos.PickedPhoto
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.NotionKind
-import at.mtr.sewfar.ui.library.BatchAdd
 import at.mtr.sewfar.ui.library.NewFabricDialog
 import at.mtr.sewfar.ui.library.Stash
-import at.mtr.sewfar.ui.photos.ImageSource
 import java.io.File
 import java.io.IOException
 import java.time.LocalDate
@@ -91,8 +90,9 @@ class BatchFormTest {
             .registerInputStreamSupplier(it) { byteArrayOf(n.toByte()).inputStream() }
     }
 
-    private suspend fun stage(source: ImageSource): String {
-        val n = source().use { it.read() }
+    private suspend fun stage(photo: PickedPhoto): String {
+        val resolver = ApplicationProvider.getApplicationContext<android.content.Context>().contentResolver
+        val n = resolver.openInputStream(Uri.parse(photo.uri))!!.use { it.read() }
         gate?.let { (at, done) -> if (at == n) done.await() }
         check(n !in unreadable) { "Not a photo" }
         if (n == noSpaceFor) throw IOException(ErrnoException("write", OsConstants.ENOSPC))
@@ -102,9 +102,9 @@ class BatchFormTest {
     private fun show(stash: Stash = Stash.FABRICS, inPicker: Boolean = false) = restoration.setContent {
         CompositionLocalProvider(LocalActivityResultRegistryOwner provides registry) {
             if (open) NewFabricDialog(
-                stash, currency = Currency.getInstance("EUR"), today = LocalDate.of(2026, 12, 23), stage = ::stage,
+                stash, currency = Currency.getInstance("EUR"), today = LocalDate.of(2026, 12, 23), prepare = ::stage,
                 onSave = { fabric, photo -> single = fabric to photo }, onDismiss = { open = false },
-                batch = if (inPicker) null else BatchAdd(::stage) { saved = it },
+                onSaveSeveral = if (inPicker) null else ({ saved = it }),
             )
         }
     }

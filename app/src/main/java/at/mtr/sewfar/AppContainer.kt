@@ -20,13 +20,15 @@ import at.mtr.sewfar.data.TimeSource
 import at.mtr.sewfar.data.backup.AutoBackupWorker
 import at.mtr.sewfar.data.backup.BackupRepository
 import at.mtr.sewfar.data.backup.SafBackupFolder
-import at.mtr.sewfar.data.backup.isStorageFull
 import at.mtr.sewfar.data.db.SewFarDatabase
 import at.mtr.sewfar.data.db.DeletionToken
 import at.mtr.sewfar.data.db.SoftDeleter
 import at.mtr.sewfar.data.photos.ImageProcessor
 import at.mtr.sewfar.data.photos.PhotoFiles
+import at.mtr.sewfar.data.photos.PhotoIntake
 import at.mtr.sewfar.data.photos.PhotoLoader
+import at.mtr.sewfar.data.photos.PhotoResult
+import at.mtr.sewfar.data.photos.PickedPhoto
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -34,12 +36,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import at.mtr.sewfar.domain.FabricType
-import at.mtr.sewfar.domain.Ids
 import at.mtr.sewfar.domain.PhotoOwner
 import java.io.File
-import java.io.InputStream
 
 /** Creates and owns long-lived objects (database, repositories, settings). */
 class AppContainer(private val context: Context) {
@@ -63,6 +62,7 @@ class AppContainer(private val context: Context) {
     val photos: PhotoRepository by lazy {
         PhotoRepository(database, deleter, photoFiles, time, projects, ::photoEdge)
     }
+    val photoIntake: PhotoIntake by lazy { PhotoIntake(context, photos, time, ::photoEdge) }
     val projectPage: ProjectPage by lazy { ProjectPage(database, projects, persons, patterns, machines, fabrics, photos) }
     val photoLoader: PhotoLoader by lazy { PhotoLoader(photoFiles) }
     val timerNotification: TimerNotification by lazy { TimerNotification(context, projects.observeRunning()) }
@@ -108,30 +108,6 @@ class AppContainer(private val context: Context) {
         }
     }.onFailure { Log.w("SewFar", "Could not use the backup folder", it) }.isSuccess
 
-    /**
-     * "New fabric", "New pattern" (SPEC 4.4, 4.1): processes the chosen photo into the cache, where it waits until the fabric exists
-     * (oriented, so its thumbnail shows upright; storing it re-encodes once more, a small loss accepted for that);
-     * returns its path. Leftovers older than a day are removed; a failed or cancelled photo leaves no file.
-     */
-    suspend fun stagePhoto(open: () -> InputStream, edge: Int = ImageProcessor.FineEdge): String {
-        val dir = File(context.cacheDir, "staged")
-        val file = File(dir, "${Ids.random()}.jpg")
-        try {
-            withContext(Dispatchers.IO) {
-                dir.mkdirs()
-                dir.listFiles().orEmpty().filter { it.lastModified() < time.nowMillis() - 86_400_000L }.forEach { it.delete() }
-                ImageProcessor.process(open, file, edge)
-            }
-        } catch (e: Throwable) {
-            file.delete()
-            throw e
-        }
-        return file.path
-    }
-
-    /** One photo of a batch (SPEC 4.4), processed as it will be stored, so saving 30 of them takes no second encoding. */
-    suspend fun stageBatchPhoto(open: () -> InputStream): String = stagePhoto(open, photoEdge())
-
     /** Long edge for new photos (SPEC 3.5). */
     private suspend fun photoEdge(): Int = if (settings.finePhotos.first()) ImageProcessor.FineEdge else ImageProcessor.MaxEdge
 
@@ -141,50 +117,45 @@ class AppContainer(private val context: Context) {
     }
 
     /**
-     * Creates a fabric with its staged photo (SPEC 4.4), linked to [projectId] when created from a project's picker;
-     * returns its ID. A photo that can't be stored leaves the fabric without one.
+     * Creates a fabric with its prepared photo (SPEC 4.4), linked to [projectId] when created from a project's picker;
+     * returns its ID. A photo that can't be stored leaves the fabric without one, and [onPhotoFailed] gets the reason.
      */
-    suspend fun createFabric(fabric: NewFabric, photoPath: String?, projectId: String? = null): String = runInApp {
+    suspend fun createFabric(
+        fabric: NewFabric, photoPath: String?, projectId: String? = null, onPhotoFailed: (PhotoResult<String>) -> Unit = {},
+    ): String = runInApp {
         val id = if (projectId != null) projectPage.createFabric(projectId, fabric) else fabrics.create(fabric)
-        addStaged(PhotoOwner.FABRIC, id, photoPath)
+        addPrepared(PhotoOwner.FABRIC, id, photoPath, onPhotoFailed)
         id
     }
 
     /**
-     * Creates one fabric or notion per photo from [stageBatchPhoto] (SPEC 4.4), the first one newest. The files are stored first,
+     * Creates one fabric or notion per prepared photo (SPEC 4.4), the first one newest; returns their IDs. The files are stored first,
      * then all rows in one transaction, so none is ever left without its photo; one whose photo can't be stored is not created.
      */
-    suspend fun createFabrics(batch: List<Pair<NewFabric, String>>): FabricsAdded = runInApp {
-        var storageFull = false
-        fun failed(e: Throwable) {
-            Log.w("SewFar", "Batch photo not stored", e)
-            storageFull = storageFull || e.isStorageFull()
-        }
-        val stored = batch.mapNotNull { (fabric, path) ->
-            runCatching { fabric to photos.storeProcessed(File(path)) }.onFailure(::failed).getOrNull()
-        }
-        val ids = runCatching {
+    suspend fun createFabrics(batch: List<Pair<NewFabric, String>>): PhotoResult<String> = runInApp {
+        val stored = PhotoResult.each(batch) { (fabric, path) -> fabric to photos.storeProcessed(File(path)) }
+        val added = PhotoResult<String>(failed = stored.failed, storageFull = stored.storageFull)
+        runCatching {
             database.withTransaction {
                 val now = time.nowMillis()
-                stored.mapIndexed { i, (fabric, photoId) -> fabrics.create(fabric, now - i).also { photos.insert(PhotoOwner.FABRIC, it, photoId) } }
+                stored.ready.mapIndexed { i, (fabric, photoId) -> fabrics.create(fabric, now - i).also { photos.insert(PhotoOwner.FABRIC, it, photoId) } }
             }
-        }.onFailure(::failed).getOrDefault(emptyList())
-        batch.forEach { (_, path) -> File(path).delete() }
-        FabricsAdded(ids, batch.size - ids.size, storageFull)
+        }.fold({ added.copy(ready = it) }, { added.failing(it, stored.ready.size) })
+            .also { batch.forEach { (_, path) -> File(path).delete() } }
     }
 
-    /** Creates a pattern with its staged photo (SPEC 4.1), like [createFabric]. */
-    suspend fun createPattern(pattern: NewPattern, photoPath: String?, projectId: String? = null): String = runInApp {
+    /** Creates a pattern with its prepared photo (SPEC 4.1), like [createFabric]. */
+    suspend fun createPattern(
+        pattern: NewPattern, photoPath: String?, projectId: String? = null, onPhotoFailed: (PhotoResult<String>) -> Unit = {},
+    ): String = runInApp {
         val id = if (projectId != null) projectPage.createPattern(projectId, pattern) else patterns.create(pattern)
-        addStaged(PhotoOwner.PATTERN, id, photoPath)
+        addPrepared(PhotoOwner.PATTERN, id, photoPath, onPhotoFailed)
         id
     }
 
-    private suspend fun addStaged(owner: PhotoOwner, id: String, photoPath: String?) {
-        photoPath?.let(::File)?.let { file ->
-            runCatching { photos.add(owner, id) { file.inputStream() } }.onFailure { Log.w("SewFar", "Staged photo not stored", it) }
-            file.delete()
-        }
+    private suspend fun addPrepared(owner: PhotoOwner, id: String, photoPath: String?, onPhotoFailed: (PhotoResult<String>) -> Unit) {
+        val photo = PickedPhoto.temp(File(photoPath ?: return))
+        photoIntake.addTo(owner, id, listOf(photo)).let { if (it.failed > 0) onPhotoFailed(it) }
     }
 
     /** Re-applies the weekly auto-backup schedule on start (KEEP: an existing schedule stays as it is). */
@@ -227,9 +198,6 @@ class AppContainer(private val context: Context) {
         runCatching { deleter.purge(); if (!backup.photoSwapPending) photos.purgeFiles() }.onFailure { android.util.Log.e("SewFar", "Purge failed", it) }
     }
 }
-
-/** What [AppContainer.createFabrics] did: the new fabrics, how many photos failed, and whether the storage was full. */
-class FabricsAdded(val ids: List<String>, val failed: Int, val storageFull: Boolean)
 
 /** [AppContainer.undo] of a photo edit; separate so tests can run it against a [SewFarDatabase] of their own. */
 internal suspend fun undoPhotoEdit(db: SewFarDatabase, deleter: SoftDeleter, photos: PhotoRepository, edit: PhotoEdited) =

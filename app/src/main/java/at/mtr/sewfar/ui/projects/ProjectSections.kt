@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui.projects
 
+import at.mtr.sewfar.ui.photos.photoProblemMessage
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -194,6 +195,7 @@ internal fun FabricSection(
         }
     } else adds += { AddChip(stringResource(stash.one), addTag) { dialog = FabricDialog.Picker } }
 
+    val showPhotoProblem = photoProblemMessage()
     when (val d = dialog) {
         FabricDialog.Picker -> EntityPicker(
             title = stringResource(stash.choose),
@@ -231,8 +233,8 @@ internal fun FabricSection(
             )
         } ?: run { if (!d.justPicked) dialog = null }
         is FabricDialog.New -> NewFabricDialog(
-            stash, initialName = d.name, currency = currencyOf(viewModel.currency.collectAsStateWithLifecycle().value), today = LocalDate.now(), stage = viewModel::stagePhoto,
-            onSave = { fabric, photo -> viewModel.createFabric(fabric, photo); dialog = null },
+            stash, initialName = d.name, currency = currencyOf(viewModel.currency.collectAsStateWithLifecycle().value), today = LocalDate.now(), prepare = viewModel::preparePhoto,
+            onSave = { fabric, photo -> viewModel.createFabric(fabric, photo, showPhotoProblem); dialog = null },
             onDismiss = { dialog = null },
         )
         null -> Unit

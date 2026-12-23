@@ -29,7 +29,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -52,11 +51,11 @@ import at.mtr.sewfar.ui.common.AddDetails
 import at.mtr.sewfar.ui.common.AddChip
 import at.mtr.sewfar.ui.common.EditableRow
 import at.mtr.sewfar.ui.common.MeasurementInputs
-import at.mtr.sewfar.ui.photos.ImageSource
+import at.mtr.sewfar.data.photos.PickedPhoto
+import at.mtr.sewfar.ui.photos.rememberFormPhotos
 import at.mtr.sewfar.ui.photos.OwnerPhotos
 import at.mtr.sewfar.ui.photos.StagedPhotoField
 import at.mtr.sewfar.data.NewPattern
-import java.io.File
 import java.time.LocalDate
 import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.data.db.DeletionToken
@@ -192,27 +191,25 @@ fun <T : Any> RecordScreen(
 /**
  * "New pattern" (SPEC 2, 4.1): photo, name (required), type chips (none preselected, a second tap deselects) and
  * designer, then link and notes in "Add details" like on the page.
- * [stage] processes a chosen photo into the cache; [onSave] gets its path (null without photo).
+ * [prepare] is PhotoIntake.prepare; [onSave] gets the prepared photo's path (null without photo).
  */
 @Composable
 fun NewPatternDialog(
-    initialName: String = "", stage: suspend (ImageSource) -> String, onSave: (NewPattern, photoPath: String?) -> Unit, onDismiss: () -> Unit,
+    initialName: String = "", prepare: suspend (PickedPhoto) -> String, onSave: (NewPattern, photoPath: String?) -> Unit, onDismiss: () -> Unit,
 ) {
     var name by rememberSaveable { mutableStateOf(initialName) }
     var type by rememberSaveable { mutableStateOf<GarmentType?>(null) }
     var designer by rememberSaveable { mutableStateOf("") }
     var url by rememberSaveable { mutableStateOf("") }
     var notes by rememberSaveable { mutableStateOf("") }
-    var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
-    // Not saveable: a recreated dialog has no staging coroutine left to clear it.
-    var staging by remember { mutableStateOf(false) }
+    val photos = rememberFormPhotos(prepare)
     FormDialog(
-        stringResource(R.string.pattern_new), canSave = name.isNotBlank() && !staging,
-        onSave = { onSave(NewPattern(name.trim(), type, designer.trim(), url, notes), photoPath) },
-        onDismiss = { photoPath?.let { File(it).delete() }; onDismiss() },
+        stringResource(R.string.pattern_new), canSave = name.isNotBlank() && !photos.preparing,
+        onSave = { onSave(NewPattern(name.trim(), type, designer.trim(), url, notes), photos.result.ready.firstOrNull()) },
+        onDismiss = { photos.clear(); onDismiss() },
         fullScreen = true,
     ) {
-        StagedPhotoField(photoPath, staging, stage, onStaging = { staging = it }) { photoPath = it }
+        StagedPhotoField(photos)
         LabeledTextField(name, { name = it }, stringResource(R.string.pattern_name), fieldModifier = Modifier.testTag("dialogText"), autoFocus = initialName.isBlank())
         ChipChoice(stringResource(R.string.pattern_type_question), GarmentType.entries, type, { it.label }, "type") { type = if (type == it) null else it }
         LabeledTextField(designer, { designer = it }, stringResource(R.string.pattern_designer), fieldModifier = Modifier.testTag("field-designer"))

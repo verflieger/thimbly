@@ -23,6 +23,7 @@ import at.mtr.sewfar.ShadowStorage
 import at.mtr.sewfar.data.NewFabric
 import at.mtr.sewfar.data.TestDb
 import at.mtr.sewfar.data.db.FabricEntity
+import at.mtr.sewfar.data.photos.PickedPhoto
 import at.mtr.sewfar.domain.FabricColour
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.NotionKind
@@ -59,6 +60,12 @@ class BatchAddTest {
     }
 
     private fun staged() = File(compose.activity.cacheDir, "staged").list().orEmpty().toList()
+
+    private suspend fun prepared(photo: ByteArray): String {
+        val uri = Uri.parse("content://gallery/prepared")
+        shadowOf(compose.activity.contentResolver).registerInputStreamSupplier(uri) { photo.inputStream() }
+        return c.photoIntake.prepare(PickedPhoto(uri.toString(), several = true))
+    }
 
     private fun waitForTag(tag: String) = compose.waitUntil(10_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
 
@@ -155,7 +162,7 @@ class BatchAddTest {
     /** Prepared long before Save: the purge must not take it for a leftover while its row is on the way. */
     @Test
     fun aStoredPhotoIsMovedAndSafeFromThePurge() = runBlocking {
-        val staged = File(c.stageBatchPhoto { TestDb.jpeg(60, 40).inputStream() })
+        val staged = File(prepared(TestDb.jpeg(60, 40)))
         staged.setLastModified(System.currentTimeMillis() - 10 * 60_000)
         val id = c.photos.storeProcessed(staged)
         assertTrue(!staged.exists())
@@ -166,18 +173,18 @@ class BatchAddTest {
     /** A photo that can't be stored leaves no record behind. */
     @Test
     fun aFailedPhotoLeavesNoRecord() = runBlocking {
-        val good = c.stageBatchPhoto { TestDb.jpeg(60, 40).inputStream() }
+        val good = prepared(TestDb.jpeg(60, 40))
         val batch = listOf(NewFabric(amountCm = 100) to "/gone.jpg", NewFabric(amountCm = 200, notionKind = NotionKind.ELASTIC) to good)
         val added = c.createFabrics(batch)
         assertEquals(1 to false, added.failed to added.storageFull)
         assertEquals(listOf(200), stored().map { it.amountCm })
-        assertEquals(added.ids, stored().map { it.id })
+        assertEquals(added.ready, stored().map { it.id })
         assertEquals(listOf(60), widthsOf(stored().single()))
     }
 
     @Test
     fun aFullStorageIsToldApart() = runBlocking {
-        val photo = c.stageBatchPhoto { TestDb.jpeg(60, 40).inputStream() }
+        val photo = prepared(TestDb.jpeg(60, 40))
         ShadowStorage.fsyncError = OsConstants.ENOSPC
         val added = try { c.createFabrics(listOf(NewFabric() to photo)) } finally { ShadowStorage.fsyncError = 0 }
         assertEquals(1 to true, added.failed to added.storageFull)
@@ -187,7 +194,7 @@ class BatchAddTest {
     /** A photo that can't be read leaves no file in the cache. */
     @Test
     fun aFailedPreparationLeavesNoFile() = runBlocking {
-        assertTrue(runCatching { c.stageBatchPhoto { "text".byteInputStream() } }.isFailure)
+        assertTrue(runCatching { prepared("text".toByteArray()) }.isFailure)
         assertEquals(emptyList<String>(), staged())
     }
 }

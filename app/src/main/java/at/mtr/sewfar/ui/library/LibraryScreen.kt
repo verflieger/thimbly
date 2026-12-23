@@ -20,7 +20,10 @@ import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.Tune
-import at.mtr.sewfar.ui.photos.ImageSource
+import at.mtr.sewfar.data.photos.PhotoResult
+import at.mtr.sewfar.data.photos.PickedPhoto
+import at.mtr.sewfar.ui.photos.photoProblemMessage
+import at.mtr.sewfar.ui.photos.problem
 import at.mtr.sewfar.data.fabricCovers
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -54,7 +57,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import at.mtr.sewfar.AppContainer
-import at.mtr.sewfar.FabricsAdded
 import at.mtr.sewfar.ui.common.LocalMessages
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
@@ -118,13 +120,12 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
         fabrics.map { FabricItem(it, covers[it.fabric.id]) }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    suspend fun stagePhoto(source: ImageSource): String = container.stagePhoto(source)
+    suspend fun preparePhoto(photo: PickedPhoto): String = container.photoIntake.prepare(photo)
 
-    suspend fun createFabric(fabric: NewFabric, photoPath: String?): String = container.createFabric(fabric, photoPath)
+    suspend fun createFabric(fabric: NewFabric, photoPath: String?, onPhotoFailed: (PhotoResult<String>) -> Unit): String =
+        container.createFabric(fabric, photoPath, onPhotoFailed = onPhotoFailed)
 
-    suspend fun stageBatchPhoto(source: ImageSource): String = container.stageBatchPhoto(source)
-
-    suspend fun createFabrics(batch: List<Pair<NewFabric, String>>): FabricsAdded = container.createFabrics(batch)
+    suspend fun createFabrics(batch: List<Pair<NewFabric, String>>): PhotoResult<String> = container.createFabrics(batch)
 
     suspend fun deleteFabrics(ids: List<String>) = container.runInApp { container.fabrics.deleteAll(ids) }
 
@@ -139,7 +140,8 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
             container.purchases.create(name, category, priceCents, boughtOn, shop, notes)
         }
 
-    suspend fun createPattern(pattern: NewPattern, photoPath: String?): String = container.createPattern(pattern, photoPath)
+    suspend fun createPattern(pattern: NewPattern, photoPath: String?, onPhotoFailed: (PhotoResult<String>) -> Unit): String =
+        container.createPattern(pattern, photoPath, onPhotoFailed = onPhotoFailed)
 
     /** A machine always gets its type picked (SPEC 5.1), so it has no default here. */
     suspend fun createMachine(name: String, type: MachineType, notes: String): String = container.runInApp { container.machines.create(name, type, notes) }
@@ -273,6 +275,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
             }
         }
     }
+    val showPhotoProblem = photoProblemMessage()
     if (creatingPerson) {
         NewPersonDialog(
             onSave = { name, notes, measurements, measuredOn ->
@@ -297,44 +300,40 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
     }
     if (creatingPattern) {
         NewPatternDialog(
-            stage = viewModel::stagePhoto,
+            prepare = viewModel::preparePhoto,
             onSave = { pattern, photo ->
                 creatingPattern = false
-                scope.launch { val id = viewModel.createPattern(pattern, photo); withContext(Dispatchers.Main) { onOpen(LibraryTab.PATTERNS, id) } }
+                scope.launch { val id = viewModel.createPattern(pattern, photo, showPhotoProblem); withContext(Dispatchers.Main) { onOpen(LibraryTab.PATTERNS, id) } }
             },
             onDismiss = { creatingPattern = false },
         )
     }
     if (creatingFabric) {
         NewFabricDialog(
-            stash, currency = currency, today = viewModel.today(), stage = viewModel::stagePhoto,
+            stash, currency = currency, today = viewModel.today(), prepare = viewModel::preparePhoto,
             onSave = { fabric, photo ->
                 creatingFabric = false
                 scope.launch {
-                    val id = viewModel.createFabric(fabric, photo)
+                    val id = viewModel.createFabric(fabric, photo, showPhotoProblem)
                     withContext(Dispatchers.Main) { onOpen(tab, id) }
                 }
             },
             onDismiss = { creatingFabric = false },
-            batch = BatchAdd(viewModel::stageBatchPhoto) { batch ->
+            onSaveSeveral = { batch ->
                 if (creatingFabric) { // false for the second of two quick taps
                     creatingFabric = false
                     // Not the screen's scope: Undo and the failed photos must show after a rotation too.
                     viewModel.viewModelScope.launch {
                         val added = viewModel.createFabrics(batch)
-                        val failed = listOfNotNull(
-                            added.failed.takeIf { it > 0 }?.let { res.getQuantityString(R.plurals.photos_failed, it, it) },
-                            res.getString(R.string.backup_error_storage_full).takeIf { added.storageFull },
-                        )
-                        if (added.ids.isEmpty()) {
-                            messages.show(failed.joinToString("\n"))
+                        if (added.ready.isEmpty()) {
+                            showPhotoProblem(added)
                             return@launch
                         }
-                        val text = res.getQuantityString(stash.batchAdded, added.ids.size, added.ids.size)
-                        messages.showUndo((listOf(text) + failed).joinToString("\n")) { viewModel.deleteFabrics(added.ids) }
+                        val text = res.getQuantityString(stash.batchAdded, added.ready.size, added.ready.size)
+                        messages.showUndo(listOfNotNull(text, added.problem(res)).joinToString("\n")) { viewModel.deleteFabrics(added.ready) }
                         scope.launch {
                             // Only once the list has them: a grid already at the top would stay at its old first tile.
-                            snapshotFlow { fabrics }.first { list -> list.orEmpty().any { it.fabric.fabric.id == added.ids.first() } }
+                            snapshotFlow { fabrics }.first { list -> list.orEmpty().any { it.fabric.fabric.id == added.ready.first() } }
                             closeSearch()
                             batchesAdded++
                         }

@@ -12,7 +12,6 @@
     <string name="action_close">Close</string>
     <string name="photo_content_description">Photo</string>
     <string name="photo_load_failed">Photo could not be loaded</string>
-    <string name="photo_import_failed">Photo could not be added</string>
     <string name="photo_counter" translatable="false">%1$d / %2$d</string>
     <string name="status_planned">Planned</string>
     <string name="status_in_progress">In progress</string>

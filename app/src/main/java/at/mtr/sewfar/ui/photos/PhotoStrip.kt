@@ -46,6 +46,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.mtr.sewfar.R
 import at.mtr.sewfar.data.db.DeletionToken
 import at.mtr.sewfar.data.db.PhotoEntity
+import at.mtr.sewfar.data.photos.PhotoResult
+import at.mtr.sewfar.data.photos.PickedPhoto
 import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.SectionLabel
 import java.time.Instant
@@ -71,7 +73,7 @@ fun PhotoStrip(photos: OwnerPhotos, onOpen: (String) -> Unit) {
 @Composable
 fun PhotoStrip(
     photos: List<PhotoEntity>,
-    add: suspend (List<ImageSource>) -> Int,
+    add: (List<PickedPhoto>, onDone: (PhotoResult<String>) -> Unit) -> Unit,
     delete: suspend (String) -> DeletionToken?,
     onOpen: (String) -> Unit,
     coverId: String? = null,
@@ -79,12 +81,11 @@ fun PhotoStrip(
     setCover: ((String?) -> Unit)? = null,
 ) {
     val messages = LocalMessages.current
-    val failedText = stringResource(R.string.photo_import_failed)
     val deletedText = stringResource(R.string.photo_deleted)
     val scope = rememberCoroutineScope()
     val addedText = stringResource(R.string.photo_added)
     val anotherText = stringResource(R.string.photo_another)
-    val addAll: suspend (List<ImageSource>) -> Unit = { if (add(it) > 0) messages.show(failedText) }
+    val showProblem = photoProblemMessage()
     // The snackbar outlives this row; its action may only reopen the camera while this row's launcher is registered.
     // shortcut: after a rotation the old bar's action does nothing; tap "Add photo" again.
     val alive = remember { AtomicBoolean(true) }
@@ -92,10 +93,12 @@ fun PhotoStrip(
     lateinit var takePhoto: () -> Unit
     // The system camera returns one photo per launch, so offer the next one (SPEC 3.5).
     takePhoto = rememberTakePhoto { photo ->
-        if (add(listOf(photo)) > 0) messages.show(failedText)
-        else messages.showAction(addedText, anotherText) { if (alive.get()) takePhoto() }
+        add(listOf(photo)) {
+            if (it.failed > 0) showProblem(it)
+            else messages.showAction(addedText, anotherText) { if (alive.get()) takePhoto() }
+        }
     }
-    val pickPhotos = rememberPickPhotos(multiple = true) { addAll(it) }
+    val pickPhotos = rememberPickPhotos(max = null) { add(it, showProblem) }
     val px = with(LocalDensity.current) { 192.dp.roundToPx() }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionLabel(stringResource(R.string.project_photos))

@@ -1,11 +1,12 @@
 package at.mtr.sewfar.ui.photos
 
-import android.content.Context
+import android.content.res.Resources
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -30,139 +31,193 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import at.mtr.sewfar.R
+import at.mtr.sewfar.SewFarApp
 import at.mtr.sewfar.data.photos.ImageProcessor
+import at.mtr.sewfar.data.photos.PhotoResult
+import at.mtr.sewfar.data.photos.PickedPhoto
+import at.mtr.sewfar.ui.common.LocalMessages
 import kotlinx.coroutines.Dispatchers
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.Saver
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.core.content.FileProvider
 import java.io.File
-import java.io.InputStream
-import java.util.UUID
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.launch
+import java.io.Serializable
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-/** Opens an input stream on a picked or captured image; called several times by the pipeline. */
-typealias ImageSource = () -> InputStream
-
-internal fun Context.source(uri: Uri): ImageSource = { requireNotNull(contentResolver.openInputStream(uri)) { "Cannot open $uri" } }
-
 /**
- * Camera via the system camera app (SPEC 3.5): no CAMERA permission. The photo goes to a temp file in the cache,
- * which is deleted after [onPhoto] returns or when capture is cancelled. Returns the launcher.
+ * Camera via the system camera app (SPEC 3.5): no CAMERA permission. The photo goes to a temp file in the cache, which whoever
+ * gets it in [onPhoto] releases; a cancelled capture leaves none. Returns the launcher.
  */
 @Composable
-fun rememberTakePhoto(onPhoto: suspend (ImageSource) -> Unit): () -> Unit {
+fun rememberTakePhoto(onPhoto: (PickedPhoto) -> Unit): () -> Unit {
     val context = LocalContext.current
-    val scope = rememberCoroutineScope()
     // Survives the activity being recreated while the camera app is in front.
     var pendingPath by rememberSaveable { mutableStateOf<String?>(null) }
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { success ->
         val file = pendingPath?.let(::File) ?: return@rememberLauncherForActivityResult
         pendingPath = null
-        if (success && file.length() > 0) {
-            scope.launch {
-                try {
-                    // Leaving the screen cancels its scope; finish storing the photo before the temp file goes.
-                    withContext(NonCancellable) { onPhoto { file.inputStream() } }
-                } finally {
-                    file.delete()
-                }
-            }
-        } else {
-            file.delete()
-        }
+        // An empty file, too, is a photo that could not be added.
+        if (success) onPhoto(PickedPhoto.temp(file)) else file.delete()
     }
     return {
-        val dir = File(context.cacheDir, "camera").apply { mkdirs() }
-        val file = File(dir, "${UUID.randomUUID()}.jpg")
+        val file = (context.applicationContext as SewFarApp).container.photoIntake.cameraFile()
         pendingPath = file.path
         launcher.launch(FileProvider.getUriForFile(context, "${context.packageName}.camera", file))
     }
 }
 
-/** Gallery via the system Photo Picker (no storage permission). [multiple] allows picking several at once. */
+/** Gallery via the system Photo Picker (no storage permission): up to [max] photos, null = as many as it allows. */
 @Composable
-fun rememberPickPhotos(multiple: Boolean, onPhotos: suspend (List<ImageSource>) -> Unit): () -> Unit {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
+fun rememberPickPhotos(max: Int?, onPhotos: (List<PickedPhoto>) -> Unit): () -> Unit {
+    val use = { uris: List<Uri> -> if (uris.isNotEmpty()) onPhotos(uris.map { PickedPhoto(it.toString()) }) }
     val request = PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-    if (multiple) {
-        val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia()) { uris ->
-            if (uris.isNotEmpty()) scope.launch { onPhotos(uris.map(context::source)) }
-        }
+    if (max == 1) {
+        val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { use(listOfNotNull(it)) }
         return { launcher.launch(request) }
     }
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        if (uri != null) scope.launch { onPhotos(listOf(context.source(uri))) }
-    }
+    val contract = remember(max) { if (max == null) ActivityResultContracts.PickMultipleVisualMedia() else ActivityResultContracts.PickMultipleVisualMedia(max) }
+    val launcher = rememberLauncherForActivityResult(contract) { use(it) }
     return { launcher.launch(request) }
 }
 
-/** Gallery like [rememberPickPhotos], up to [max] photos, as URIs, which a form can keep while it is recreated (SPEC 4.4). */
+/** What went wrong, in the user's words (SPEC 3.5): how many photos failed and, if so, that the storage is full; null if nothing did. */
+fun PhotoResult<*>.problem(res: Resources): String? = if (failed == 0) null else listOfNotNull(
+    res.getQuantityString(R.plurals.photos_failed, failed, failed),
+    if (storageFull) res.getString(R.string.backup_error_storage_full) else null,
+).joinToString("\n")
+
+/** Shows a result's [problem], if any, in the message bar; may be called after the screen is gone. */
 @Composable
-private fun rememberPickUris(max: Int, onPicked: (List<Uri>) -> Unit): () -> Unit {
-    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.PickMultipleVisualMedia(max)) { if (it.isNotEmpty()) onPicked(it) }
-    return { launcher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
+fun photoProblemMessage(): (PhotoResult<*>) -> Unit {
+    val messages = LocalMessages.current
+    val res = LocalResources.current
+    return { result -> result.problem(res)?.let(messages::show) }
 }
 
-/** Several gallery photos in a [StagedPhotoField] (SPEC 4.4): at most [max], announced by [hint] beside the empty tile. [onPicked] gets two or more. */
-class SeveralPhotos(val max: Int, val hint: String, val onPicked: (List<Uri>) -> Unit)
+/**
+ * The photos of a "New …" form (SPEC 3.5), from [rememberFormPhotos]: [add] what was chosen, wait while [preparing], then take the prepared
+ * files from [result]. Everything survives a recreated activity: what was still waiting is prepared again.
+ */
+@Stable
+class FormPhotos internal constructor(saved: Saved) {
+    internal data class Saved(
+        val result: PhotoResult<String> = PhotoResult(), val waiting: List<PickedPhoto> = emptyList(), val picked: Int = 0, val cut: Boolean = false,
+    ) : Serializable
+
+    internal var state by mutableStateOf(saved)
+        private set
+
+    /** The prepared files so far, and what went wrong since the last [add]. */
+    val result get() = state.result
+    val preparing get() = state.waiting.isNotEmpty()
+
+    /** Prepared or still waiting. */
+    val count get() = result.ready.size + state.waiting.size
+
+    /** Starts over with [photos], at most [max] of them, and without the last ones' messages. */
+    fun add(photos: List<PickedPhoto>, max: Int = photos.size) {
+        clear()
+        val taken = photos.take(max)
+        state = Saved(waiting = taken.map { it.copy(several = taken.size > 1) }, picked = taken.size, cut = photos.size > max)
+    }
+
+    fun remove(path: String) {
+        File(path).delete()
+        state = state.copy(result = result.copy(ready = result.ready - path))
+    }
+
+    /** The form was closed without saving: its files go. */
+    fun clear() {
+        result.ready.forEach { File(it).delete() }
+        state.waiting.forEach { it.release() }
+        state = Saved()
+    }
+
+    internal suspend fun prepareAll(prepare: suspend (PickedPhoto) -> String) {
+        // After the app was killed, the cache may have been cleared meanwhile.
+        val gone = result.ready.filterNot { File(it).exists() }
+        if (gone.isNotEmpty()) state = state.copy(result = result.copy(ready = result.ready - gone.toSet(), failed = result.failed + gone.size))
+        while (true) {
+            val photo = state.waiting.firstOrNull() ?: return
+            val prepared = PhotoResult.each(listOf(photo)) { prepare(it) }
+            currentCoroutineContext().ensureActive() // cancelled by a rotation: this photo is prepared again
+            if (state.waiting.firstOrNull() == photo) {
+                state = state.copy(result = result + prepared, waiting = state.waiting.drop(1))
+                photo.release()
+            } else prepared.ready.forEach { File(it).delete() } // closed or replaced meanwhile
+        }
+    }
+}
+
+/** A form's [FormPhotos]; call it outside the form's dialog. [prepare] is PhotoIntake.prepare. */
+@Composable
+fun rememberFormPhotos(prepare: suspend (PickedPhoto) -> String): FormPhotos {
+    val photos = rememberSaveable(saver = Saver({ it.state }, ::FormPhotos)) { FormPhotos(FormPhotos.Saved()) }
+    LaunchedEffect(photos, photos.preparing) { photos.prepareAll(prepare) }
+    return photos
+}
+
+/** Several gallery photos in a [StagedPhotoField] (SPEC 4.4): at most [max], announced by [hint] beside the empty tile. */
+class SeveralPhotos(val max: Int, val hint: String)
 
 /**
- * The photo of a "New …" form (SPEC 4.4, 4.1): "Add photo" (take or pick), then the chosen photo with ×. [stage]
- * processes it into the cache and its path goes to [onPath]; [staging] (hoisted, so Save can wait for it) is true meanwhile.
- * With [several] the gallery offers more than one photo; a single one is used as always.
+ * The photo of a "New …" form (SPEC 4.4, 4.1): "Add photo" (take or pick), then the chosen photo with ×, and below it what went
+ * wrong. With [several] the gallery offers more than one photo.
  */
 @Composable
-fun StagedPhotoField(
-    path: String?, staging: Boolean, stage: suspend (ImageSource) -> String, onStaging: (Boolean) -> Unit,
-    several: SeveralPhotos? = null, onPath: (String?) -> Unit,
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    fun use(source: ImageSource) {
-        onStaging(true)
-        // NonCancellable: a field's dialog replacing the form must not cancel this and leave Save waiting forever.
-        scope.launch(NonCancellable) {
-            val staged = runCatching { stage(source) }.getOrNull()
-            withContext(Dispatchers.Main) { staged?.let(onPath); onStaging(false) }
-        }
-    }
-    // The camera's temp file is gone once this returns, so the photo is staged right here.
-    val takePhoto = rememberTakePhoto { source ->
-        onStaging(true)
-        runCatching { stage(source) }.getOrNull()?.let(onPath)
-        onStaging(false)
-    }
-    val pickPhoto = if (several == null) rememberPickPhotos(multiple = false) { sources -> sources.firstOrNull()?.let(::use) }
-    else rememberPickUris(several.max) { uris -> uris.singleOrNull()?.let { use(context.source(it)) } ?: several.onPicked(uris) }
-    when {
-        staging -> Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
-        path == null -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-            AddPhotoTile(takePhoto, pickPhoto)
-            several?.let { Text(it.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-        }
-        else -> Box {
-            StagedThumbnail(path)
-            // On a tonal circle, so the × stays visible on any photo.
-            IconButton(onClick = { File(path).delete(); onPath(null) }, modifier = Modifier.align(Alignment.TopEnd).testTag("removeStagedPhoto")) {
-                Icon(
-                    Icons.Outlined.Close, stringResource(R.string.action_remove),
-                    Modifier.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f), CircleShape).padding(4.dp),
-                )
+fun StagedPhotoField(photos: FormPhotos, several: SeveralPhotos? = null) {
+    val takePhoto = rememberTakePhoto { photos.add(listOf(it)) }
+    val max = several?.max ?: 1
+    val pickPhotos = rememberPickPhotos(max) { photos.add(it, max) }
+    val path = photos.result.ready.firstOrNull()
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        when {
+            photos.preparing -> Box(Modifier.size(96.dp), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            path == null -> Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                AddPhotoTile(takePhoto, pickPhotos)
+                several?.let { Text(it.hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+            else -> Box {
+                StagedThumbnail(path)
+                // On a tonal circle, so the × stays visible on any photo.
+                IconButton(onClick = { photos.remove(path) }, modifier = Modifier.align(Alignment.TopEnd).testTag("removeStagedPhoto")) {
+                    Icon(
+                        Icons.Outlined.Close, stringResource(R.string.action_remove),
+                        Modifier.background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f), CircleShape).padding(4.dp),
+                    )
+                }
             }
         }
+        PhotoNotes(photos)
     }
+}
+
+/** Progress and problems of a form's photos, then [more] (SPEC 3.5, 4.4); nothing if there is nothing to say. */
+@Composable
+fun PhotoNotes(photos: FormPhotos, more: String? = null) {
+    val (result, waiting, picked, cut) = photos.state
+    val notes = listOfNotNull(
+        if (waiting.isEmpty() || picked == 1) null else stringResource(R.string.batch_preparing, picked - waiting.size + 1, picked),
+        result.problem(LocalResources.current),
+        if (cut) stringResource(R.string.batch_cut, picked) else null,
+        more,
+    )
+    if (notes.isNotEmpty()) Text(notes.joinToString("\n"), Modifier.testTag("batchNotes"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
 }
 
 /** A staged photo, decoded small. */

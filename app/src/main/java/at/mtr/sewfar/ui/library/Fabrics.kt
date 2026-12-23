@@ -39,20 +39,10 @@ import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material3.IconButton
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.text.input.ImeAction
-import androidx.core.net.toUri
-import android.net.Uri
-import at.mtr.sewfar.data.backup.isStorageFull
 import at.mtr.sewfar.ui.photos.SeveralPhotos
 import at.mtr.sewfar.ui.photos.StagedThumbnail
-import at.mtr.sewfar.ui.photos.source
-import java.io.Serializable
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.job
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -156,10 +146,11 @@ import at.mtr.sewfar.ui.common.label
 import at.mtr.sewfar.ui.common.amountInput
 import at.mtr.sewfar.ui.photos.StagedPhotoField
 import at.mtr.sewfar.ui.common.AddDetails
-import at.mtr.sewfar.ui.photos.ImageSource
+import at.mtr.sewfar.data.photos.PickedPhoto
+import at.mtr.sewfar.ui.photos.PhotoNotes
+import at.mtr.sewfar.ui.photos.rememberFormPhotos
 import at.mtr.sewfar.ui.photos.PhotoStrip
 import at.mtr.sewfar.ui.projects.typedLabel
-import java.io.File
 import java.util.Locale
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -450,18 +441,12 @@ private fun validOrBlank(text: String, parse: (String) -> Any?) = text.isBlank()
 /** The most photos one batch takes (SPEC 4.4). */
 private const val MaxBatch = 30
 
-/** Several gallery photos in the "New …" form (SPEC 4.4): [stage] prepares one, [onSave] gets a record per photo, each with its prepared file. */
-class BatchAdd(val stage: suspend (ImageSource) -> String, val onSave: (List<Pair<NewFabric, String>>) -> Unit)
-
-/** A prepared photo of a batch and what is typed beside it. */
-private data class BatchRow(val path: String, val amount: String = "") : Serializable
-
 /**
  * "New fabric" (SPEC 4.4), full screen: photo, type, material, colours and pattern by tap, then amount and width, the name last,
- * then price, composition, weight, location and notes under "Add details" as on the page; all optional, Save waits for a photo, a type, a material or a name. Nothing is focused, so the keyboard waits for a tap. [stage] processes a chosen photo into the cache and returns its path, which [onSave]
- * gets (null without photo). For [Stash.NOTIONS] it is "New notion" (SPEC 4.5): kind (all Save waits for), size and
- * amount instead of the fields only a fabric has. With [batch] (not in a project's picker) several gallery photos turn it
- * into the batch form: one type or kind for all, a row with its amount per photo, the other entries hidden until one photo is left.
+ * then price, composition, weight, location and notes under "Add details" as on the page; all optional, Save waits for a photo, a type, a material or a name. Nothing is focused, so the keyboard waits for a tap. [prepare] is PhotoIntake.prepare; [onSave]
+ * gets the prepared photo's path (null without photo). For [Stash.NOTIONS] it is "New notion" (SPEC 4.5): kind (all Save waits for), size and
+ * amount instead of the fields only a fabric has. With [onSaveSeveral] (not in a project's picker) several gallery photos turn it
+ * into the batch form: one type or kind for all, a row with its amount per photo, the other entries hidden until one photo is left; it gets a record per photo.
  */
 @Composable
 fun NewFabricDialog(
@@ -469,10 +454,10 @@ fun NewFabricDialog(
     initialName: String = "",
     currency: Currency,
     today: LocalDate,
-    stage: suspend (ImageSource) -> String,
+    prepare: suspend (PickedPhoto) -> String,
     onSave: (NewFabric, photoPath: String?) -> Unit,
     onDismiss: () -> Unit,
-    batch: BatchAdd? = null,
+    onSaveSeveral: ((List<Pair<NewFabric, String>>) -> Unit)? = null,
 ) {
     var name by rememberSaveable { mutableStateOf(initialName) }
     var type by rememberSaveable { mutableStateOf<FabricType?>(null) }
@@ -490,61 +475,34 @@ fun NewFabricDialog(
     var weight by rememberSaveable { mutableStateOf<Int?>(null) }
     var editingWeight by rememberSaveable { mutableStateOf(false) }
     var texts by rememberSaveable { mutableStateOf(mapOf<String, String>()) } // by FabricText key
-    var photoPath by rememberSaveable { mutableStateOf<String?>(null) }
-    // Not saveable: a recreated dialog has no staging coroutine left to clear it.
-    var staging by remember { mutableStateOf(false) }
+    val photos = rememberFormPhotos(prepare)
+    val ready = photos.result.ready
     // Something to recognise it by, so no empty tile lands in the stash (SPEC 4.4).
     val notion = stash == Stash.NOTIONS
-    val canSave = (if (notion) kind != null else name.isNotBlank() || photoPath != null || type != null || material != null) &&
+    val canSave = (if (notion) kind != null else name.isNotBlank() || ready.isNotEmpty() || type != null || material != null) &&
         validOrBlank(amount) { Lengths.parseAmount(it, kind) } && validOrBlank(width, Lengths::parseWhole)
-    // The batch: prepared photos, the URIs still to prepare, how many were picked and failed.
-    var rows by rememberSaveable { mutableStateOf(listOf<BatchRow>()) }
-    var pending by rememberSaveable { mutableStateOf(listOf<String>()) }
-    var picked by rememberSaveable { mutableIntStateOf(0) }
-    var failed by rememberSaveable { mutableIntStateOf(0) }
-    var storageFull by rememberSaveable { mutableStateOf(false) }
-    var cut by rememberSaveable { mutableStateOf(false) }
+    // The batch: what is typed beside each photo, by its path.
+    var amounts by rememberSaveable { mutableStateOf(mapOf<String, String>()) }
     var discarding by rememberSaveable { mutableStateOf(false) }
-    val count = rows.size + pending.size
+    val count = photos.count
     val several = count > 1
-    /** A new pick, of one photo or several, starts without the last one's messages. */
-    fun clearMessages() {
-        failed = 0
-        storageFull = false
-        cut = false
-    }
-    /** The only photo left goes into the normal form, with its amount. */
-    fun settle() {
-        val last = rows.singleOrNull()?.takeIf { pending.isEmpty() } ?: return
-        photoPath = last.path
-        if (last.amount.isNotBlank()) amount = last.amount
-        rows = emptyList()
+    LaunchedEffect(several, photos.preparing) {
+        if (several || photos.preparing) return@LaunchedEffect
+        // The only photo left goes into the normal form, with its amount.
+        ready.singleOrNull()?.let(amounts::get)?.takeIf { it.isNotBlank() }?.let { amount = it }
+        amounts = emptyMap()
+        discarding = false
     }
     fun pickKind(new: NotionKind) {
         // A number typed as pieces is no length, and the other way round.
         if (kind != null && kind?.inPieces != new.inPieces) {
             amount = ""
-            rows = rows.map { it.copy(amount = "") }
+            amounts = emptyMap()
         }
         kind = new
     }
-    val context = LocalContext.current
-    var preparing by remember { mutableStateOf<Job?>(null) }
-    if (batch != null) LaunchedEffect(pending.isNotEmpty()) {
-        preparing = coroutineContext.job
-        // After the app was killed, the cache may have been cleared meanwhile.
-        rows.filterNot { File(it.path).exists() }.let { gone -> rows -= gone.toSet(); failed += gone.size }
-        while (pending.isNotEmpty()) {
-            val staged = runCatching { batch.stage(context.source(pending.first().toUri())) }
-            ensureActive() // cancelled by a rotation: this photo is prepared again
-            staged.onSuccess { rows += BatchRow(it) }.onFailure { failed++; storageFull = storageFull || it.isStorageFull() }
-            pending = pending.drop(1)
-        }
-        settle()
-    }
     fun discard() {
-        preparing?.cancel() // now, not with the next frame: a photo ready until then would stay in the cache
-        (rows.map { it.path } + listOfNotNull(photoPath)).forEach { File(it).delete() }
+        photos.clear()
         onDismiss()
     }
     val res = LocalResources.current
@@ -553,9 +511,9 @@ fun NewFabricDialog(
         fabricLabel(res, name, type, material, colour, pattern?.name.orEmpty(), kind ?: NotionKind.OTHER.takeIf { notion }, size.trim())
     FormDialog(
         if (several) pluralStringResource(stash.batchTitle, count, count) else stringResource(stash.new),
-        canSave = pending.isEmpty() && if (several) (!notion || kind != null) && rows.all { r -> validOrBlank(r.amount) { Lengths.parseAmount(it, kind) } } else canSave && !staging,
+        canSave = !photos.preparing && if (several) (!notion || kind != null) && ready.all { path -> validOrBlank(amounts[path].orEmpty()) { Lengths.parseAmount(it, kind) } } else canSave,
         onSave = {
-            if (several) batch?.onSave(rows.map { NewFabric(type = type, notionKind = kind, amountCm = Lengths.parseAmount(it.amount, kind)) to it.path })
+            if (several) onSaveSeveral?.invoke(ready.map { NewFabric(type = type, notionKind = kind, amountCm = Lengths.parseAmount(amounts[it].orEmpty(), kind)) to it })
             else onSave(
                 NewFabric(
                     name.trim(), type, material, colour, pattern?.name.orEmpty(), Lengths.parseAmount(amount, kind), Lengths.parseWhole(width),
@@ -563,40 +521,30 @@ fun NewFabricDialog(
                     composition = texts["composition"].orEmpty(), weightGsm = weight, location = texts["location"].orEmpty(), notes = texts["notes"].orEmpty(),
                     notionKind = kind, size = size.trim(),
                 ),
-                photoPath,
+                ready.firstOrNull(),
             )
         },
         // Many photos and amounts are too much to lose to one tap (SPEC 2).
         onDismiss = { if (several) discarding = true else discard() },
         fullScreen = true,
     ) {
-        val notes = listOfNotNull(
-            if (pending.isEmpty()) null else stringResource(R.string.batch_preparing, picked - pending.size + 1, picked),
-            if (failed == 0) null else pluralStringResource(R.plurals.photos_failed, failed, failed),
-            if (storageFull) stringResource(R.string.backup_error_storage_full) else null,
-            if (cut) stringResource(R.string.batch_cut, MaxBatch) else null,
-            if (several && (listOf(name, size, colour, amount, width).any { it.isNotBlank() } || material != null || pattern != null || priceCents != null || weight != null || texts.values.any { it.isNotBlank() }))
-                stringResource(R.string.batch_unused) else null,
-        )
-        val batchNotes = @Composable {
-            if (notes.isNotEmpty()) Text(notes.joinToString("\n"), Modifier.testTag("batchNotes"), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        }
         if (several) {
             val label = stringResource(stash.batchType, count)
             if (notion) MenuField(label, kind?.label, "notionKindField") { close -> NotionKindItems(kind) { pickKind(it); close() } }
             else MenuField(label, type?.label, "fabricTypeField") { close -> FabricTypeItems(type) { type = it; close() } }
-            batchNotes()
-            rows.forEachIndexed { i, row ->
-                key(row.path) {
+            val unused = listOf(name, size, colour, amount, width).any { it.isNotBlank() } || material != null || pattern != null || priceCents != null || weight != null || texts.values.any { it.isNotBlank() }
+            PhotoNotes(photos, if (unused) stringResource(R.string.batch_unused) else null)
+            ready.forEachIndexed { i, path ->
+                key(path) {
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                        StagedThumbnail(row.path)
+                        StagedThumbnail(path)
                         if (notion && kind == null) Spacer(Modifier.weight(1f))
                         else AmountField(
-                            row.amount, { text -> rows = rows.map { if (it.path == row.path) it.copy(amount = text) else it } },
+                            amounts[path].orEmpty(), { amounts = amounts + (path to it) },
                             stringResource(R.string.batch_amount), kind, "batchAmount-$i", modifier = Modifier.weight(1f),
-                            imeAction = if (i == rows.lastIndex) ImeAction.Done else ImeAction.Next,
+                            imeAction = if (i == ready.lastIndex) ImeAction.Done else ImeAction.Next,
                         )
-                        IconButton(onClick = { File(row.path).delete(); rows = rows.filter { it.path != row.path }; settle() }, modifier = Modifier.testTag("batchRemove-$i")) {
+                        IconButton(onClick = { photos.remove(path) }, modifier = Modifier.testTag("batchRemove-$i")) {
                             Icon(Icons.Outlined.Close, stringResource(R.string.action_remove))
                         }
                     }
@@ -604,19 +552,7 @@ fun NewFabricDialog(
             }
             return@FormDialog
         }
-        StagedPhotoField(
-            photoPath, staging || pending.isNotEmpty(), stage, onStaging = { staging = it; if (it) clearMessages() },
-            several = batch?.let {
-                SeveralPhotos(MaxBatch, stringResource(stash.batchHint)) { uris ->
-                    pending = uris.take(MaxBatch).map(Uri::toString)
-                    picked = pending.size
-                    clearMessages()
-                    cut = uris.size > MaxBatch
-                    discarding = false
-                }
-            },
-        ) { photoPath = it }
-        batchNotes()
+        StagedPhotoField(photos, onSaveSeveral?.let { SeveralPhotos(MaxBatch, stringResource(stash.batchHint)) })
         if (notion) {
             MenuField(stringResource(R.string.notion_kind), kind?.label, "notionKindField") { close -> NotionKindItems(kind) { pickKind(it); close() } }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {

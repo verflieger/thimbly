@@ -317,9 +317,17 @@ from an imported older backup) is appended to the notes.
   photo" tile (2026-12-03; before it ended with it, out of sight once there were a few photos), which offers "Take photo" or "From gallery" (the Photo Picker, several photos at once). The system
   camera returns one photo per launch (no CAMERA permission, §1), so after a camera photo is stored the snackbar says
   "Photo added" with the action "Another photo", which opens the camera again (2026-11-28); a failed photo shows the
-  error instead. Tap opens the full-screen viewer (swipe, pinch zoom; a zoomed photo can be dragged up to its edges, 2026-12-22), whose top bar has "Use as cover"
+  message below instead. Tap opens the full-screen viewer (swipe, pinch zoom; a zoomed photo can be dragged up to its edges, 2026-12-22), whose top bar has "Use as cover"
   (projects and patterns; the star is filled while the shown photo is the pinned cover, tap again to choose automatically) and
   delete (with Undo); long-press in the row offers the same as a shortcut.
+- **Photos that can't be added (2026-12-23):** wherever photos are added (the photo row, the "New …" forms, several at
+  once), the good ones are kept and the app says how many failed: "2 photos could not be added" / "2 Fotos konnten nicht
+  hinzugefügt werden", with §8.2's message about the storage space below it if that was full. The photo row says it in the
+  snackbar; a form says it below its photo tile until the next photo is chosen.
+  - A form keeps a photo that is still being prepared when the phone is rotated, from the gallery and the camera; Save
+    waits for it. A photo that can no longer be read after Android closed the app counts as not added.
+  - If only the photo can't be stored when a new record is saved, the record is saved with everything typed and the
+    snackbar says so. (Several at once: no record without its photo, §4.4.)
 - **Rotate and crop (2026-12-09):** the viewer's top bar has "Edit photo" wherever it has delete. It opens a
   full-screen editor showing the whole photo with a crop frame around it: drag a corner to resize the frame (any
   shape, at least a tenth of each side), drag inside it to move it; outside the frame the photo is dimmed. "Rotate"
@@ -389,7 +397,7 @@ to share projects). Nothing is stored; there is no import.
 ### 4.1 Patterns
 
 Name, type, designer, link, notes, photos, and "Used in" (projects linking it; each with its cover thumbnail since
-2026-11-30, as on people and settings). A photo chosen in "New pattern" (the envelope) becomes its first photo. Deleting a pattern removes it from its
+2026-11-30, as on people and settings). A photo chosen in "New pattern" (the envelope) becomes its first photo; if it can't be added, see §3.5. Deleting a pattern removes it from its
 projects (with Undo).
 
 **Type (2026-11-27):** what the pattern sews, one of dress, skirt, T-shirt, hoodie & sweater, blouse & shirt ("Top" until
@@ -477,7 +485,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   filled shows "€24.90 · Stoffkiste · 3 Mar 2026" (a tap edits it, "Remove price" clears it), then the name ("Name (optional)"), showing the label of what is chosen as its placeholder, and last
   "Add details" with composition, weight, location and notes (2026-12-02; before, they were added on the page). All are optional, but Save waits
   for a photo, a type, a material or a name, so no empty tile lands in the stash; then the fabric's page opens (from a project:
-  the fabric is linked, the project stays open). The photo becomes the fabric's first photo; a price creates the
+  the fabric is linked, the project stays open). The photo becomes the fabric's first photo (if it can't be added: §3.5); a price creates the
   fabric's expense (below).
 - **Several photos at once (2026-12-23),** to get an existing stash into the app quickly: in the form opened with "+" in the list,
   "From gallery" takes up to 30 photos, and each becomes its own fabric. Beside the empty photo tile stands "Several gallery
@@ -489,9 +497,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
     per photo with "Amount (optional)" / "Menge (optional)" and × to remove it. The keyboard's Next goes to the next amount.
     An amount that is not a number is marked and Save waits. Nothing checks for duplicates, and no photos can be added.
   - The photos are prepared one after the other; Save waits: "Preparing photo 3 of 8" / "Foto 3 von 8 wird vorbereitet". Those
-    that can't be read are skipped: "2 photos could not be added" / "2 Fotos konnten nicht hinzugefügt werden", with §8.2's
-    message about the storage space below it if that was full. Rotating keeps photos, amounts and progress; photos lost
-    because Android closed the app count as not added.
+    that can't be read are skipped and counted (§3.5). Rotating keeps photos, amounts and progress.
   - What was typed before (name, colours, an amount …) is hidden, not used, and never blocks Save; only if there is any, the
     form says "Your other entries are not used for several photos." / "Deine anderen Angaben gelten nicht für mehrere Fotos."
     Once a single photo is left, the normal form is back with those entries, and the row's amount, if any, in its amount field.
@@ -624,7 +630,7 @@ is said here.
   Add buttons, zippers or elastic with a photo; each project shows what it used and the stash what is left." / "Noch keine
   Kurzwaren. Lege Knöpfe, Reißverschlüsse oder Gummiband mit einem Foto an; jedes Projekt zeigt, was es verbraucht hat,
   und der Vorrat, was noch da ist."
-- **New notion** / "Neue Kurzware" (full-screen form, §2): photo tile, kind (required, the only thing Save waits for; a
+- **New notion** / "Neue Kurzware" (full-screen form, §2): photo tile (§3.5), kind (required, the only thing Save waits for; a
   field that opens the grouped menu, like "Fabric type"), size and amount side by side (the amount once a kind is
   chosen, with its unit; a kind of the other unit empties it), colour swatches (any number, §4.4), "Name (optional)" with the label as
   placeholder, then "Add details" with price, storage location and notes. No width, material, composition, weight or pattern; brand,
@@ -840,7 +846,7 @@ automatic backup's folder, §8.1), About
   left, deleting a project before and after the purge, with Undo, and in a backup made in between), measurements (correcting, redating and deleting with Undo, and
   what a finished project then shows; two on one day), fabric types and materials (every old type through the migration and through a restore,
   also from a format 12 backup), several photos at once (rows and amounts, the way back to one photo, discarding, rotating, failed
-  photos, order, Undo), several colours (adding, removing, order, unknown names), duration and price parsing, search, purchases.
+  photos, order, Undo), adding photos (failed ones, full storage, recreation while preparing), several colours (adding, removing, order, unknown names), duration and price parsing, search, purchases.
 - Compose UI tests: navigation, creating a project with a pattern (New pattern dialog with type) and a machine
   setting (New machine dialog) inline, a tag from the suggestions filtering the search, a pattern type grouping the
   Sewing room (picked, changed, deselected), adding a purchase, filtering the totals by category and editing and deleting

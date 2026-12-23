@@ -10,7 +10,8 @@ import at.mtr.sewfar.data.patternCovers
 import at.mtr.sewfar.data.db.DeletionToken
 import at.mtr.sewfar.data.db.FabricWithUse
 import at.mtr.sewfar.data.fabricCovers
-import at.mtr.sewfar.ui.photos.ImageSource
+import at.mtr.sewfar.data.photos.PhotoResult
+import at.mtr.sewfar.data.photos.PickedPhoto
 import at.mtr.sewfar.data.db.MachineEntity
 import at.mtr.sewfar.data.db.PatternEntity
 import at.mtr.sewfar.data.db.PersonEntity
@@ -88,17 +89,19 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
 
     fun addPattern(patternId: String) = write { projects.addPattern(id, patternId) }
     /** "New pattern" from the picker (SPEC 4.1): created with its photo and linked; the project stays open. */
-    fun createPattern(pattern: NewPattern, photoPath: String?) = write { container.createPattern(pattern, photoPath, projectId = id) }
+    fun createPattern(pattern: NewPattern, photoPath: String?, onPhotoFailed: (PhotoResult<String>) -> Unit) =
+        write { container.createPattern(pattern, photoPath, projectId = id, onPhotoFailed) }
     suspend fun removePattern(linkId: String): DeletionToken? = run { projects.removePattern(linkId) }
     fun setPatternDetails(linkId: String, size: String, adjustments: String) = write { projects.setPatternDetails(linkId, size, adjustments) }
 
     fun addFabric(fabricId: String) = write { projects.addFabric(id, fabricId) }
     fun setFabricUsed(linkId: String, usedCm: Int?) = write { projects.setFabricUsed(linkId, usedCm) }
     suspend fun removeFabric(linkId: String): DeletionToken? = run { projects.removeFabric(linkId) }
-    suspend fun stagePhoto(source: ImageSource): String = container.stagePhoto(source)
+    suspend fun preparePhoto(photo: PickedPhoto): String = container.photoIntake.prepare(photo)
 
     /** "New fabric" from the picker (SPEC 4.4): created with its photo and linked; the project stays open. */
-    fun createFabric(fabric: NewFabric, photoPath: String?) = write { container.createFabric(fabric, photoPath, projectId = id) }
+    fun createFabric(fabric: NewFabric, photoPath: String?, onPhotoFailed: (PhotoResult<String>) -> Unit) =
+        write { container.createFabric(fabric, photoPath, projectId = id, onPhotoFailed) }
 
     fun addTag(name: String) = write { projects.addTag(id, name) }
     fun renameTag(old: String, new: String) = write { projects.renameTag(old, new) }

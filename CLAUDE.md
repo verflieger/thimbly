@@ -94,6 +94,8 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
   orientation, ≤ 2048 px or 4096 px with "Fine photos", JPEG 85, no EXIF), forces it and its folder to storage (`syncToStorage`), then inserts the
   row; any file the database comes to depend on (also in a restore) is synced first. Files are immutable; replacing = new row.
   The purge removes a deleted photo's row; `purgeFiles` then removes files without a row older than the Undo window.
+  Adding photos goes through `PhotoIntake` (`addTo` a record, `prepare` for a form) and always ends in a `PhotoResult`: the good ones, how many
+  failed, storage full; forms hold theirs in `rememberFormPhotos`, which survives recreation. Show `problem(res)`, never drop a failure.
   UI: `rememberTakePhoto` (TakePicture → cache temp file via FileProvider, no CAMERA permission),
   `rememberPickPhotos` (Photo Picker), `PhotoImage` (via `LocalPhotoLoader`), `PhotoStrip`, `PhotoViewerRoute`; sharing (photos, backups) goes through `shareFile`.
   Photo tests need `@GraphicsMode(NATIVE)`.
