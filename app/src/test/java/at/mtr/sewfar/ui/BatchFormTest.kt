@@ -43,6 +43,7 @@ import java.time.LocalDate
 import java.util.Currency
 import kotlinx.coroutines.CompletableDeferred
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -145,7 +146,9 @@ class BatchFormTest {
         compose.onNodeWithTag("batchAmount-1").performImeAction()
         compose.onNodeWithTag("batchAmount-2").assertIsFocused()
         type("batchAmount-2", "x")
-        compose.onNodeWithTag("dialogSave").assertIsNotEnabled()
+        compose.onNodeWithTag("dialogSave").performClick()
+        assertNull(saved)
+        compose.onNodeWithText("A number with at most two decimals").assertExists()
         compose.onNodeWithTag("batchRemove-2").performScrollTo().performClick()
         compose.onNodeWithText("Add 2 fabrics").assertExists()
         assertEquals(setOf("1.jpg", "2.jpg"), files())
@@ -184,7 +187,7 @@ class BatchFormTest {
         compose.onNodeWithTag("stagedPhoto").assertExists()
         compose.onNodeWithTag("dialogText").assertTextEquals("Dino")
         compose.onNodeWithTag("field-amount").assertTextContains("2")
-        compose.onNodeWithTag("dialogSave").assertIsNotEnabled() // the width counts again
+        compose.onNodeWithText("Whole numbers only").assertExists() // the width counts again
         assertEquals(setOf("2.jpg"), files())
     }
 
@@ -205,9 +208,11 @@ class BatchFormTest {
         compose.onNodeWithText("Add 2 notions").assertExists()
         compose.onNodeWithTag("notionKindField").assertContentDescriptionEquals("Kind for all 2")
         compose.onNodeWithTag("batchAmount-0").assertDoesNotExist()
-        compose.onNodeWithTag("dialogSave").assertIsNotEnabled()
+        compose.onNodeWithTag("dialogSave").performClick()
+        assertNull(saved)
+        compose.onNodeWithText("Needed to save").assertExists()
         choose("notionKindField", "notionKindItem-BUTTONS")
-        compose.onNodeWithTag("dialogSave").assertIsEnabled()
+        compose.onNodeWithText("Needed to save").assertDoesNotExist()
         type("batchAmount-0", "8")
         choose("notionKindField", "notionKindItem-ZIPPER") // the same unit
         compose.onNodeWithTag("batchAmount-0").assertTextContains("8")

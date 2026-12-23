@@ -1,6 +1,5 @@
 package at.mtr.sewfar.ui
 
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasText
@@ -25,6 +24,9 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
+import androidx.compose.ui.semantics.SemanticsActions
+import androidx.test.core.app.ApplicationProvider
+import androidx.compose.ui.test.assertIsFocused
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -60,11 +62,15 @@ class PurchaseFlowTest {
         compose.openRoomList("PURCHASES")
         waitFor("No expenses yet.")
 
-        // Save stays disabled while the price is not a number.
+        // A wrong price says why and Save keeps the form open (SPEC 2).
         compose.onNodeWithTag("add").performClick()
         compose.onNodeWithTag("purchaseName").performTextInput("Thread")
-        compose.onNodeWithTag("purchasePrice").performTextInput("1,234")
-        compose.onNodeWithTag("dialogSave").assertIsNotEnabled()
+        compose.onNodeWithTag("purchasePrice").performTextInput("12345678")
+        compose.onNodeWithText("Too large: at most 9,999,999").assertExists()
+        compose.onNodeWithTag("purchasePrice").performTextReplacement("1,234")
+        compose.onNodeWithText("A number with at most two decimals").assertExists()
+        compose.onNodeWithTag("dialogSave").performClick()
+        compose.onNodeWithTag("purchasePrice").assertIsFocused()
         // Where bought is in the form's "Add details", as on the page (SPEC 2); its dialog keeps what was typed.
         compose.onNodeWithTag("add-shop").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Market hall")
@@ -170,5 +176,21 @@ class PurchaseFlowTest {
         waitFor(LocalDate.now().year.toString())
         compose.onNodeWithTag("edit-date").performClick()
         compose.assertNoDayAfterToday()
+    }
+
+    /** SPEC 2: two quick taps on Save, before the form can close, create one record. */
+    @Test
+    fun aDoubleTapOnSaveCreatesOneExpense() {
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("PURCHASES")
+        compose.onNodeWithTag("add").performClick()
+        compose.onNodeWithTag("purchaseName").performTextInput("Thread")
+        compose.onNodeWithTag("purchasePrice").performTextInput("3")
+        val tap = compose.onNodeWithTag("dialogSave").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        compose.runOnUiThread { repeat(2) { tap() } }
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("add-notes").fetchSemanticsNodes().isNotEmpty() }
+        compose.waitForIdle()
+        val container = ApplicationProvider.getApplicationContext<SewFarApp>().container
+        assertEquals(1, runBlocking { container.purchases.observeAll().first().size })
     }
 }

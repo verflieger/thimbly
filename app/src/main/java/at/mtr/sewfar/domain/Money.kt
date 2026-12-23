@@ -2,6 +2,8 @@ package at.mtr.sewfar.domain
 
 /** Prices of purchases (SPEC 4.3), stored as hundredths of the chosen currency. */
 object Money {
+    /** The largest whole part of a price: 7 digits. */
+    const val MaxWhole = 9_999_999
     private val Price = Regex("""^(\d{1,7})(?:[.,](\d{1,2}))?$""")
 
     /** "18,5" / "18.50" / "18" → hundredths; null if not a price (blank, negative, more than two decimals). */

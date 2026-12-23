@@ -15,7 +15,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -26,10 +25,8 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Close
@@ -352,6 +349,7 @@ fun DetailScaffold(
 /**
  * Asks for one text (a name, notes) with Save and Cancel (SPEC 2). Save is disabled while [required] text is blank.
  * A tap outside does nothing, so typed text is never lost by accident; Cancel discards, back saves (see [backSaves]).
+ * However often it is asked, it saves once, like a [FormDialog].
  * A multi-line text opens full screen, so long notes are not cramped (SPEC 2, long texts).
  */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -374,15 +372,18 @@ fun TextDialog(
     val text = field.text
     val focus = remember { FocusRequester() }
     val canSave = !required || text.isNotBlank()
+    val form = remember { Form() }
+    form.onSave = { onSave(text.trim()) }
+    form.onDismiss = onDismiss
     val onBack = {
         when {
-            !backSaves || text.trim() == initial -> onDismiss()
-            canSave -> onSave(text.trim())
+            !backSaves || text.trim() == initial -> form.dismiss()
+            canSave -> form.save()
             // An emptied required text can't be saved: back does nothing (SPEC 2).
         }
     }
     val saveButton = @Composable {
-        TextButton(onClick = { onSave(text.trim()) }, enabled = canSave, modifier = Modifier.testTag("dialogSave")) {
+        TextButton(onClick = { form.save() }, enabled = canSave, modifier = Modifier.testTag("dialogSave")) {
             Text(stringResource(R.string.action_save))
         }
     }
@@ -398,14 +399,14 @@ fun TextDialog(
                     showLabel = label != title, // e.g. "Size" as title and label: show it once
                     keyboardOptions = if (keyboardType == KeyboardType.Uri) KeyboardOptions(keyboardType = keyboardType)
                     else KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
-                    onDone = { if (canSave) onSave(text.trim()) },
+                    onDone = { if (canSave) form.save() },
                 )
             },
             confirmButton = saveButton,
-            dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+            dismissButton = { TextButton(onClick = form::dismiss) { Text(stringResource(R.string.action_cancel)) } },
         )
     } else {
-        FullScreenDialog(title, onBack, onDismiss, saveButton) { padding ->
+        FullScreenDialog(title, onBack, form::dismiss, saveButton) { padding ->
             // Borderless, like a notes app; the name is the title and the placeholder (SPEC 2, long texts).
             TextField(
                 field, { field = it },
@@ -430,7 +431,7 @@ fun TextDialog(
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun FullScreenDialog(
+internal fun FullScreenDialog(
     title: String,
     onBack: () -> Unit,
     onCancel: () -> Unit,
@@ -464,25 +465,6 @@ private fun FullScreenDialog(
     }
 }
 
-/** Text field of an edit form. */
-@Composable
-fun FormField(
-    value: String,
-    onChange: (String) -> Unit,
-    label: String,
-    modifier: Modifier = Modifier.fillMaxWidth(),
-    singleLine: Boolean = true,
-    /** Test tag of the field itself. */
-    tag: String? = null,
-    autoFocus: Boolean = false,
-    onDone: (() -> Unit)? = null,
-) {
-    LabeledTextField(
-        value, onChange, label, modifier, fieldModifier = tag?.let { Modifier.testTag(it) } ?: Modifier,
-        singleLine = singleLine, minLines = if (singleLine) 1 else 3, autoFocus = autoFocus, onDone = onDone,
-    )
-}
-
 /**
  * The one text input of the app (SPEC 2): its [label] always sits above the field, like on the read-only page, so a
  * field never changes size when focused; the cursor starts at the end. TalkBack reads the label as the field's description. [modifier] sizes the
@@ -503,15 +485,12 @@ fun LabeledTextField(
     isError: Boolean = false,
     keyboardOptions: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences),
     showLabel: Boolean = true,
-    /** Focus it when first shown, so the keyboard opens (a dialog whose first field is typed, SPEC 2); not again after rotating. */
-    autoFocus: Boolean = false,
+    /** The keyboard's Next key calls it; null = to the field below. */
+    onNext: (() -> Unit)? = null,
     /** The keyboard's Done key calls it (SPEC 2: Done saves a dialog's last field). */
     onDone: (() -> Unit)? = null,
 ) {
-    val focus = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
-    var focusPending by rememberSaveable { mutableStateOf(autoFocus) }
-    LaunchedEffect(Unit) { if (focusPending) { focusPending = false; runCatching { focus.requestFocus() } } }
     // Keeps the cursor; a pre-filled or outside-changed text puts it at the end, so typing adds to it.
     var state by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     val shown = if (state.text == value) state else TextFieldValue(value, TextRange(value.length))
@@ -526,9 +505,9 @@ fun LabeledTextField(
             singleLine = singleLine,
             minLines = minLines,
             keyboardOptions = if (onDone != null) keyboardOptions.copy(imeAction = ImeAction.Done) else keyboardOptions,
-            // Next goes to the field below, not to a button beside this one (SPEC 4.4).
-            keyboardActions = KeyboardActions(onDone = onDone?.let { { it() } }, onNext = { focusManager.moveFocus(FocusDirection.Down) }),
-            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label }.focusRequester(focus).then(fieldModifier),
+            // Down, not to a button beside this one.
+            keyboardActions = KeyboardActions(onDone = onDone?.let { { it() } }, onNext = { if (onNext != null) onNext() else focusManager.moveFocus(FocusDirection.Down) }),
+            modifier = Modifier.fillMaxWidth().semantics { contentDescription = label }.then(fieldModifier),
         )
     }
 }
@@ -572,52 +551,6 @@ fun DatePickDialog(date: LocalDate, onPick: (LocalDate) -> Unit, onDismiss: () -
         },
         dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
     ) { DatePicker(pickerState) }
-}
-
-/**
- * A dialog with several fields or a checked one (SPEC 2: a new machine, a new purchase, a price): [title], the fields,
- * Save (enabled by [canSave]) and Cancel. A tap outside does nothing; Cancel discards, back too unless [backSaves].
- */
-@Composable
-fun FormDialog(
-    title: String,
-    canSave: Boolean,
-    onSave: () -> Unit,
-    onDismiss: () -> Unit,
-    /** Back saves (while [canSave]), for dialogs that edit an existing record (SPEC 2); "New …" dialogs discard. */
-    backSaves: Boolean = false,
-    /** False while nothing was changed: then back closes even if the form can't be saved (SPEC 2). */
-    changed: Boolean = true,
-    /** Full screen with ✕ and Save on top: creating or editing a record's several fields (SPEC 2). */
-    fullScreen: Boolean = false,
-    /** "Skip" where the dialog opens uninvited (SPEC 3.2); full screen has ✕ instead. */
-    dismissLabel: String = stringResource(R.string.action_cancel),
-    /** Icons before Save, full screen only. */
-    actions: @Composable () -> Unit = {},
-    content: @Composable ColumnScope.() -> Unit,
-) {
-    val onBack = { if (!backSaves || !changed) onDismiss() else if (canSave) onSave() }
-    val saveButton = @Composable {
-        TextButton(onClick = onSave, enabled = canSave, modifier = Modifier.testTag("dialogSave")) { Text(stringResource(R.string.action_save)) }
-    }
-    if (fullScreen) {
-        FullScreenDialog(title, onBack, onDismiss, { actions(); saveButton() }) { padding ->
-            Column(
-                Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
-                    .verticalScroll(rememberScrollState()).contentWidth().padding(horizontal = 24.dp, vertical = 8.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp), content = content,
-            )
-        }
-        return
-    }
-    AlertDialog(
-        onDismissRequest = onBack,
-        properties = DialogProperties(dismissOnClickOutside = false),
-        title = { Text(title) },
-        text = { Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp), content = content) },
-        confirmButton = saveButton,
-        dismissButton = { TextButton(onClick = onDismiss) { Text(dismissLabel) } },
-    )
 }
 
 /**

@@ -80,6 +80,7 @@ import at.mtr.sewfar.ui.common.DetailScaffold
 import at.mtr.sewfar.ui.common.EntityPicker
 import at.mtr.sewfar.ui.common.FormDialog
 import at.mtr.sewfar.ui.common.FormField
+import at.mtr.sewfar.ui.common.rememberField
 import at.mtr.sewfar.ui.common.GroupHeader
 import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.MeasurementsView
@@ -439,11 +440,11 @@ private fun SetupSection(
             emptyText = stringResource(R.string.picker_empty_setup),
         )
         is SetupSectionDialog.New -> SetupDialog(
-            d.draft, { dialog = SetupSectionDialog.New(it) }, machines = choices.machines,
-            onNewMachine = { dialog = SetupSectionDialog.NewMachine(d.draft) },
-            onSave = { title, draft, values ->
+            d.draft, machines = choices.machines,
+            onNewMachine = { dialog = SetupSectionDialog.NewMachine(it) },
+            onSave = { draft, values ->
                 val pending = draft.newMachine?.takeIf { draft.machineId == null }
-                viewModel.createSetup(title, draft.machineId, pending?.first, pending?.second, values, draft.notes)
+                viewModel.createSetup(draft.title, draft.machineId, pending?.first, pending?.second, values, draft.notes)
                 dialog = null
             },
             onDismiss = { dialog = null },
@@ -547,13 +548,16 @@ private fun PatternDetailsDialog(
     onOpenPattern: (size: String, adjustments: String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var size by rememberSaveable { mutableStateOf(link.size) }
-    var adjustments by rememberSaveable { mutableStateOf(link.adjustments) }
-    FormDialog(link.name.ifBlank { stringResource(R.string.untitled) }, canSave = true, onSave = { onSave(size, adjustments) }, onDismiss = onDismiss, backSaves = true) {
-        FormField(size, { size = it }, stringResource(R.string.project_size), tag = "field-size", autoFocus = true)
-        FormField(adjustments, { adjustments = it }, stringResource(R.string.pattern_link_adjustments), singleLine = false, tag = "field-adjustments")
+    val size = rememberField(link.size)
+    val adjustments = rememberField(link.adjustments)
+    FormDialog(
+        link.name.ifBlank { stringResource(R.string.untitled) }, listOf(size, adjustments),
+        onSave = { onSave(size.value, adjustments.value) }, onDismiss = onDismiss, backSaves = true,
+    ) {
+        FormField(size, stringResource(R.string.project_size), "field-size", autoFocus = true)
+        FormField(adjustments, stringResource(R.string.pattern_link_adjustments), "field-adjustments", singleLine = false)
         // No inner padding, so the button lines up with the fields above.
-        TextButton(onClick = { onOpenPattern(size, adjustments) }, contentPadding = PaddingValues(0.dp), modifier = Modifier.testTag("openPattern")) {
+        TextButton(onClick = { save { onOpenPattern(size.value, adjustments.value) } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.testTag("openPattern")) {
             Text(stringResource(R.string.pattern_link_open))
         }
     }

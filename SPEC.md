@@ -59,7 +59,7 @@ screens, fields and tabs).
   home. Patterns, machines, settings and people can also be created right from a project, so for them the Sewing room
   is only needed to edit or delete them; expenses live only in the Sewing room.
 - **Creating (one rule since 2026-11-28):** "+" (and "Create “…”" in a picker) opens one "New …" dialog with the
-  record's most important fields (several fields: full screen, §2 Editing); only some of them are required, and Save waits for those. Today: projects: the
+  record's most important fields (several fields: full screen, §2 Editing); only some of them are required, and Save asks for those (§2 Editing). Today: projects: the
   name (required); people: the name (required), then measurements and notes under "Add details" (2026-12-03; before
   only the name, so measurements needed a second step on the page); pattern: photo, name (required), type (optional chips) and designer, then link and notes under "Add details" (2026-12-02); machine: name and type (both
   required, the type never changes), notes under "Add details" (not in a machine created inside "New setting", which
@@ -116,7 +116,7 @@ screens, fields and tabs).
     list) is saved the moment it is tapped, and its menu or dialog closes
     (a dialog that picks several, like labels or colours, stays open until Done). A typed value (text or number) opens a
     dialog with the cursor in its first field and the keyboard open (numbers get the number keyboard), Save and
-    Cancel; back saves (a "New …" form discards, see below), and the keyboard's Done key on the last field saves too. A dialog for one value (or a pair
+    Cancel; back saves (a "New …" form discards, see below), and the keyboard's Done key on the last field saves too (in a form: see “What a form needs” below). A dialog for one value (or a pair
     such as size and adjustments) is a small dialog; **creating or editing a record's several
     fields** ("New pattern", "New person" (2026-12-03), "New fabric", "New notion", "New machine", "New setting", "New expense", and a group of values:
     a person's measurements, a setting's values, a fabric's "Bought") opens **full screen**, like a long text: ✕ (discards) and the title on the left, Save on the right of
@@ -152,9 +152,23 @@ screens, fields and tabs).
     several photos asks "Discard 8 fabrics?" (§4.4), because many photos and amounts would be lost at once. Otherwise a tap
     outside a dialog does nothing and Cancel discards. Back in a text dialog
     that edits existing text saves, like back in a form (2026-11-29, long notes got lost); back in a "New …" dialog
-    discards, so nothing is created by accident. In a form ✕ discards and back saves. While a text dialog or form
-    can't be saved (an emptied name, a measurement that is not a number), back does nothing; one left unchanged
-    closes (2026-12-02, an empty "Bought" form trapped back).
+    discards, so nothing is created by accident. In a form ✕ discards and back saves. While a text dialog
+    can't be saved (an emptied name), its Save is grey and back does nothing; one left unchanged closes, like a form; only a space typed is no change.
+  - **What a form needs (2026-12-23; before, Save was grey without a reason and back did nothing):** Save can always be
+    tapped. If a required field is empty or a value is wrong, nothing is saved: the form scrolls to the first such field,
+    focuses it, and the field says what it needs. Back in a form that saves on back does the same if something was changed.
+    - A required empty field says "Needed to save" / "Zum Speichern nötig" below it, only after such a tap, until it is
+      filled. Where one of several is enough it names them: "Needed to save: a photo, a type, a material or a name" /
+      "Zum Speichern nötig: Foto, Stoffart, Material oder Name" (below the type, §4.4), "Needed to save: at least one
+      measurement" / "Zum Speichern nötig: mindestens ein Maß" (below the first one, §4.2).
+    - A wrong value is red and says why at once, while typing: "A number with at most two decimals" / "Zahl mit höchstens
+      zwei Nachkommastellen" (a price, metres), "Whole numbers only" / "Nur ganze Zahlen" (pieces, width, weight), "Too
+      large: at most 999,999" / "Zu groß: höchstens 999.999" (more digits than fit; 9,999,999 for a price or metres), "1 to
+      300 cm" / "1 bis 300 cm" (a measurement); a duration keeps its examples (§3.3).
+    - However often Save or Done is tapped, a form or text dialog saves once. Only while photos are being prepared Save is grey (§3.5).
+    - The keyboard's Next goes to the form's next text field, past chips and menus. Done on the last one saves. Only in a
+      full-screen form where a choice or date comes after it (New expense, "Bought") Done just closes the keyboard, so
+      nothing is saved unseen; a small dialog (time) shows everything at once. In a text of several lines (adjustments) the key starts a new line.
   - An open dialog or form keeps what was typed when the phone is rotated (2026-12-03), also a "New …" form opened
     from a project's picker. "New setting" also keeps it when Android closes Thimbly in the background, on a machine's
     page as on a project (2026-12-23).
@@ -427,8 +441,8 @@ in cm, numbers only (comma or dot), the field shows "cm". The page shows the new
 row under "Measured on <date>", or "Not measured yet".
 **A tap on them or ✎ corrects them (2026-12-23; before, it stored changed values as today's measuring, and older ones
 stayed hidden):** a full-screen form titled "Correct measurements" / "Maße korrigieren" with the date on top ("Measured
-on" / "Gemessen am"; the picker offers no day after today) and all fields. Save is disabled while a value is not a number
-between 1 and 300 or all are empty. Unchanged, it stores nothing. The trash icon beside Save asks "Delete “<date>”?" and
+on" / "Gemessen am"; the picker offers no day after today) and all fields. Save needs at least one value, each a number
+between 1 and 300 (§2). Unchanged, it stores nothing. The trash icon beside Save asks "Delete “<date>”?" and
 closes the form; the snackbar "Measurements deleted" / "Maße gelöscht" offers Undo (§6).
 **"+ Measure again" / "+ Neu messen"** below the values, once there are any, opens the same form titled "Measurements",
 without the trash icon, dated today and filled in with the newest values. Save always adds a measuring, also with
@@ -453,8 +467,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   where it was bought ("Where bought" / "Wo gekauft", optional, one line, e.g. a shop or market; 2026-12-02, schema 8).
   Categories are a fixed list: Fabric, Notions, Patterns, Tools, Machines, Other.
 - "+" opens one dialog with the required fields: name, price (numbers with comma or dot, at most two decimals; the field shows
-  the currency), category (chips, Fabric preselected) and date (today, a tap opens the date picker). Save is disabled
-  while the name is blank or the price is not a number. Save opens the new purchase's page; tapping a purchase in the
+  the currency), category (chips, Fabric preselected) and date (today, a tap opens the date picker). Save opens the new purchase's page; tapping a purchase in the
   list opens it too, like any Sewing room record: price, category, date, where bought and notes read-only (where bought and notes
   under "Add details" while empty), a tap edits one (price dialog, category choice, date picker, notes dialog), ✎ renames, the trash icon
   deletes (Undo, §6).
@@ -483,8 +496,8 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   clears), amount (m, numbers with comma or dot, at most two decimals) and width (cm, whole numbers) side by side,
   a "+ Price" chip (step 2, in "Add details") that opens the same "Bought" form as the page (below) on top of this one, and once
   filled shows "€24.90 · Stoffkiste · 3 Mar 2026" (a tap edits it, "Remove price" clears it), then the name ("Name (optional)"), showing the label of what is chosen as its placeholder, and last
-  "Add details" with composition, weight, location and notes (2026-12-02; before, they were added on the page). All are optional, but Save waits
-  for a photo, a type, a material or a name, so no empty tile lands in the stash; then the fabric's page opens (from a project:
+  "Add details" with composition, weight, location and notes (2026-12-02; before, they were added on the page). All are optional, but Save needs
+  a photo, a type, a material or a name, so no empty tile lands in the stash; then the fabric's page opens (from a project:
   the fabric is linked, the project stays open). The photo becomes the fabric's first photo (if it can't be added: §3.5); a price creates the
   fabric's expense (below).
 - **Several photos at once (2026-12-23),** to get an existing stash into the app quickly: in the form opened with "+" in the list,
@@ -495,7 +508,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   - With two or more photos the form becomes the **batch form** "Add 8 fabrics" / "8 Stoffe hinzufügen": on top one type for
     all, "Fabric type for all 8 (optional)" / "Stoffart für alle 8 (optional)" (a type chosen before stays), below it one row
     per photo with "Amount (optional)" / "Menge (optional)" and × to remove it. The keyboard's Next goes to the next amount.
-    An amount that is not a number is marked and Save waits. Nothing checks for duplicates, and no photos can be added.
+    Nothing checks for duplicates, and no photos can be added.
   - The photos are prepared one after the other; Save waits: "Preparing photo 3 of 8" / "Foto 3 von 8 wird vorbereitet". Those
     that can't be read are skipped and counted (§3.5). Rotating keeps photos, amounts and progress.
   - What was typed before (name, colours, an amount …) is hidden, not used, and never blocks Save; only if there is any, the
@@ -509,9 +522,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
 - **Price and where bought (2026-12-02, step 2):** kept on an expense of category Fabric linked from the fabric
   (`fabric.purchaseId`), never twice. On the page a "Bought" detail: "€24.90 · Stoffkiste · 3 Mar 2026" (where bought
   only if set); without an expense it is the "+ Price" chip in "Add details". A tap opens one full-screen form
-  "Bought" / "Gekauft" (§2): price (required), where bought, date (today, a tap opens the date picker). While the price is
-  empty and something in the form was changed, "Needed to save" / "Zum Speichern nötig" stands below it (2026-12-23); a
-  form that was only opened doesn't show it. Saving the
+  "Bought" / "Gekauft" (§2): price (required), where bought, date (today, a tap opens the date picker). Saving the
   first time creates the expense, named like the fabric (its name, or its label without one; renaming the fabric
   later leaves the expense's name), and links it; later saves change that expense. "Remove price" at the bottom of
   the form (only once there is one) deletes the expense (Undo, §6); a new price within the Undo window brings that expense back, so Undo can't count it twice. The word "expense" isn't needed on the fabric
@@ -630,14 +641,14 @@ is said here.
   Add buttons, zippers or elastic with a photo; each project shows what it used and the stash what is left." / "Noch keine
   Kurzwaren. Lege Knöpfe, Reißverschlüsse oder Gummiband mit einem Foto an; jedes Projekt zeigt, was es verbraucht hat,
   und der Vorrat, was noch da ist."
-- **New notion** / "Neue Kurzware" (full-screen form, §2): photo tile (§3.5), kind (required, the only thing Save waits for; a
+- **New notion** / "Neue Kurzware" (full-screen form, §2): photo tile (§3.5), kind (required, the only thing Save needs; a
   field that opens the grouped menu, like "Fabric type"), size and amount side by side (the amount once a kind is
   chosen, with its unit; a kind of the other unit empties it), colour swatches (any number, §4.4), "Name (optional)" with the label as
   placeholder, then "Add details" with price, storage location and notes. No width, material, composition, weight or pattern; brand,
   colour number or "invisible" go into the name.
 - **Several photos at once (2026-12-23)** as for fabrics (§4.4): "… each becomes its own notion." / "… Jedes wird eine eigene
   Kurzware.", "Add 8 notions" / "8 Kurzwaren hinzufügen", "Discard 8 notions?" / "8 Kurzwaren verwerfen?", "8 notions added" /
-  "8 Kurzwaren hinzugefügt". On top "Kind for all 8" / "Art für alle 8", which Save waits for; the amounts appear once it is
+  "8 Kurzwaren hinzugefügt". On top "Kind for all 8" / "Art für alle 8", which Save needs; the amounts appear once it is
   chosen, and a kind of the other unit empties them.
 - **Label** without a name: kind · size · colours ("Zipper · 20 cm · Blue" / "Reißverschluss · 20 cm · Blau"); the kind
   Other is left out, and with nothing else set it reads "Notion" / "Kurzware".
@@ -656,7 +667,7 @@ is said here.
 ### 5.1 Machines
 
 Name, type (sewing machine, overlocker, coverstitch, embroidery, other; chosen with chips in the "New machine" dialog
-next to the name, none preselected, Save is disabled until one is picked; shown read-only after: a machine never
+next to the name, none preselected, required; shown read-only after: a machine never
 changes kind), notes ("New machine" offers them under "Add details", §2; on the page ✎ in the top bar renames and
 the notes open the long-text editor, 2026-12-03), and the
 list of its settings with "+ New setting" (opens the "New setting" dialog for this machine, §5.2; the machine page
@@ -706,7 +717,7 @@ stays open). Deleting a machine deletes its settings and their project links (wi
     Switching the machine keeps what was typed per field (fields both types have keep their value; the others come
     back when switching back); Save stores only the shown, non-blank values.
   - Notes under "Add details" (§2, 2026-12-02); a machine created here gets its notes on its own page.
-  - Save waits for the name and a machine; values are optional. ✕ and back discard everything.
+  - Save needs the name and a machine; values are optional. ✕ and back discard everything.
   - After Save the dialog closes and you stay where you were: on a project the setting is linked; on the machine page
     it appears in its list. Later changes are made on its page (§2, 2026-12-03): ✎ in the top bar renames,
     a tap on the values opens the "Values" form (the machine's fields only), the notes open the long-text editor.

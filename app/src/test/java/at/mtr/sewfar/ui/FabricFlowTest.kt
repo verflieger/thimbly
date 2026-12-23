@@ -8,8 +8,6 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertCountEquals
-import androidx.compose.ui.test.assertIsEnabled
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
 import androidx.compose.ui.test.assertIsOff
 import androidx.compose.ui.test.assertIsOn
@@ -275,7 +273,8 @@ class FabricFlowTest {
         compose.onNodeWithText("Jersey").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("add-price")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("add-price").performScrollTo().performClick()
-        compose.onNodeWithTag("dialogSave").assertIsNotEnabled() // the price is required
+        compose.onNodeWithTag("dialogSave").performClick() // the price is required
+        compose.onNodeWithText("Needed to save").assertExists()
         Espresso.pressBack() // unchanged, so back closes it (SPEC 2)
         compose.onNodeWithTag("dialogSave").assertDoesNotExist()
         compose.onNodeWithTag("add-price").performScrollTo().performClick()
@@ -374,7 +373,8 @@ class FabricFlowTest {
 
         // "+" creates a fabric and opens its page; without a name it is shown by its type (SPEC 4.4).
         compose.onNodeWithTag("add").performClick()
-        compose.onNodeWithTag("dialogSave").assertIsNotEnabled() // nothing to recognise it by yet
+        compose.onNodeWithTag("dialogSave").performClick()
+        compose.onNodeWithText("Needed to save: a photo, a type, a material or a name").assertExists() // nothing to recognise it by yet
         compose.onNodeWithTag("fabricTypeField").performClick()
         compose.onNodeWithTag("fabricTypeItem-FLEECE").performScrollTo().performClick()
         // Colours and pattern by tap in the form; a second colour is added, a second tap on a pattern clears (SPEC 4.4).
@@ -527,17 +527,19 @@ class FabricFlowTest {
         // TalkBack: both fields only say "Choose", so each has its label.
         compose.onNodeWithTag("fabricTypeField").assertContentDescriptionEquals("Fabric type")
         compose.onNodeWithTag("materialField").assertContentDescriptionEquals("Material")
-        compose.onNodeWithTag("dialogSave").assertIsNotEnabled()
+        compose.onNodeWithTag("dialogSave").performClick()
+        val needed = "Needed to save: a photo, a type, a material or a name"
+        compose.onNodeWithText(needed).assertExists()
         pick("materialField", "materialItem-LINEN")
-        compose.onNodeWithTag("dialogSave").assertIsEnabled()
+        compose.onNodeWithText(needed).assertDoesNotExist()
         compose.onNodeWithTag("materialField").performClick()
         compose.onNodeWithTag("materialItem-LINEN").assertIsSelected()
         compose.onNodeWithTag("materialItem-COTTON").assertIsNotSelected()
         compose.onNodeWithTag("materialItem-LINEN").performClick()
-        compose.onNodeWithTag("dialogSave").assertIsNotEnabled() // cleared again
+        compose.onNodeWithText(needed).assertExists() // cleared again
         pick("fabricTypeField", "fabricTypeItem-WOVEN")
         pick("fabricTypeField", "fabricTypeItem-WOVEN")
-        compose.onNodeWithTag("dialogSave").assertIsNotEnabled()
+        compose.onNodeWithText(needed).assertExists()
 
         pick("fabricTypeField", "fabricTypeItem-JERSEY")
         pick("materialField", "materialItem-COTTON")
@@ -618,7 +620,7 @@ class FabricFlowTest {
         assertEquals(listOf("Unknown", "Old", "Gone"), shown)
     }
 
-    /** SPEC 4.4: "Bought" says that a price is needed once something else was changed, not when only opened. */
+    /** SPEC 2: "Bought" says that a price is needed once Save or back ask for it, not before; back stays in the form. */
     @Test
     fun boughtSaysThatThePriceIsNeeded() {
         val hint = "Needed to save"
@@ -631,8 +633,10 @@ class FabricFlowTest {
         compose.onNodeWithTag("add-price").performScrollTo().performClick()
         compose.onNodeWithText(hint).assertDoesNotExist()
         compose.onNodeWithTag("field-shop").performTextInput("Market")
+        compose.onNodeWithText(hint).assertDoesNotExist()
+        Espresso.pressBack()
         compose.onNodeWithText(hint).assertExists()
-        compose.onNodeWithTag("dialogSave").assertIsNotEnabled()
+        compose.onNodeWithTag("purchasePrice").assertIsFocused()
         compose.onNodeWithTag("purchasePrice").performTextInput("x") // red, but no longer empty
         compose.onNodeWithText(hint).assertDoesNotExist()
         compose.onNodeWithTag("purchasePrice").performTextReplacement("10")
@@ -642,6 +646,8 @@ class FabricFlowTest {
         compose.onNodeWithTag("edit-bought").performScrollTo().performClick()
         compose.onNodeWithText(hint).assertDoesNotExist()
         compose.onNodeWithTag("purchasePrice").performTextClearance()
+        compose.onNodeWithText(hint).assertDoesNotExist()
+        compose.onNodeWithTag("dialogSave").performClick()
         compose.onNodeWithText(hint).assertExists()
     }
 

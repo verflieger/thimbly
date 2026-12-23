@@ -2,6 +2,9 @@ package at.mtr.sewfar.domain
 
 /** Amounts and widths of fabrics and notions (SPEC 4.4, 4.5), stored in whole centimetres or pieces. */
 object Lengths {
+    /** The largest number [parseWhole] reads: 6 digits. */
+    const val MaxWhole = 999_999
+
     /** "1,5" / "1.50" / "2" metres → cm; null if not a length (blank, negative, more than two decimals). */
     fun parseMetres(text: String): Int? = Money.parseCents(text)?.toInt()
 

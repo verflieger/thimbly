@@ -54,11 +54,12 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
   this against the schema. Re-adding a removed link/value within the Undo window revives its row (unique indexes
   span deleted rows). Child-row changes must call `ProjectDao.touch` (`lastActivityAt`); `SoftDeleter.delete` does it for deletions. Status changes only via
   `ProjectRepository.setStatus`.
-- **Creating and editing** (SPEC 2): "+" opens one "New …" dialog with the most important fields, Save waiting only for the required ones (`TextDialog` for a name alone; `FormDialog` + `ChipChoice` for a pattern, machine or purchase), creates the row, opens the page (from a project's picker: links it, the project stays open). Every record is edited
+- **Creating and editing** (SPEC 2): "+" opens one "New …" dialog with the most important fields, only some required (`TextDialog` for a name alone; `FormDialog` + `ChipChoice` for a pattern, machine or purchase), creates the row, opens the page (from a project's picker: links it, the project stays open). Every record is edited
   on its page; delete is the trash icon in the page's top bar. Texts are shown read-only and edited in a `TextDialog`
   (library pages: `EditableText`/`EditableValue`/`EditableChoice`, rename via ✎ in `RecordScreen`). Single
   fields are edited alone; only a group of values (measurements, a setting's values, a fabric's "Bought") opens one
-  full-screen `FormDialog` (back saves via `backSaves`); state changes (status, timer, links, photos) are written at once.
+  full-screen `FormDialog` (back saves via `backSaves`). A form lists its fields (`rememberField`: required, how it is read, why it is wrong) in the order shown; Save, its reasons, back, Next/Done
+  and saving only once follow from that (`ui/common/Form.kt`), so never check them in the caller. Show them with `FormField`/`FormChoice`; a button that saves and does more calls `save { … }`; state changes (status, timer, links, photos) are written at once.
 - **Frozen formats** (SPEC 7, 8): database schemas 1–10 and backup formats 1–12 are released (v0.1, v0.1.3, v0.2.0, v0.3.0,
   v0.4.0, v0.6.0, v0.7.0, v0.8.0, v0.9.0, v0.13.0; testers use real data). A schema change needs a new `SewFarDatabase.VERSION`, a migration in `SewFarDatabase.MIGRATIONS` and
   a case in `MigrationTest` (`SchemaFreezeTest` pins the v1 hash and requires an exported schema and a migration for
@@ -101,7 +102,7 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
   Photo tests need `@GraphicsMode(NATIVE)`.
 - **UI conventions**: ViewModels are created with `viewModel { XViewModel(container) }`; their writes run in
   `container.appScope` so edits saved while leaving a screen survive.
-  Text inputs use `LabeledTextField`/`FormField` (label fixed above the field; tests find fields by tag, not label).
+  Text inputs use `FormField` in a form, else `LabeledTextField` (label fixed above the field; tests find fields by tag, not label).
   Snackbars (incl. Undo) go through `LocalMessages`. Pickers are `EntityPicker` (search + "Create …" from the typed
   name; for a pattern, person or machine it opens the "New …" dialog with the name filled in); show only one dialog at a time (except a field's dialog on top of its form, SPEC 2). After a suspend call, navigate inside `withContext(Dispatchers.Main)`.
 - Tests use `TestDb` (in-memory Room + `FakeTime`) under Robolectric. UI flow tests keep Robolectric's default screen

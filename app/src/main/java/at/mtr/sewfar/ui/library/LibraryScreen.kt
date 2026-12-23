@@ -320,23 +320,21 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
             },
             onDismiss = { creatingFabric = false },
             onSaveSeveral = { batch ->
-                if (creatingFabric) { // false for the second of two quick taps
-                    creatingFabric = false
-                    // Not the screen's scope: Undo and the failed photos must show after a rotation too.
-                    viewModel.viewModelScope.launch {
-                        val added = viewModel.createFabrics(batch)
-                        if (added.ready.isEmpty()) {
-                            showPhotoProblem(added)
-                            return@launch
-                        }
-                        val text = res.getQuantityString(stash.batchAdded, added.ready.size, added.ready.size)
-                        messages.showUndo(listOfNotNull(text, added.problem(res)).joinToString("\n")) { viewModel.deleteFabrics(added.ready) }
-                        scope.launch {
-                            // Only once the list has them: a grid already at the top would stay at its old first tile.
-                            snapshotFlow { fabrics }.first { list -> list.orEmpty().any { it.fabric.fabric.id == added.ready.first() } }
-                            closeSearch()
-                            batchesAdded++
-                        }
+                creatingFabric = false
+                // Not the screen's scope: Undo and the failed photos must show after a rotation too.
+                viewModel.viewModelScope.launch {
+                    val added = viewModel.createFabrics(batch)
+                    if (added.ready.isEmpty()) {
+                        showPhotoProblem(added)
+                        return@launch
+                    }
+                    val text = res.getQuantityString(stash.batchAdded, added.ready.size, added.ready.size)
+                    messages.showUndo(listOfNotNull(text, added.problem(res)).joinToString("\n")) { viewModel.deleteFabrics(added.ready) }
+                    scope.launch {
+                        // Only once the list has them: a grid already at the top would stay at its old first tile.
+                        snapshotFlow { fabrics }.first { list -> list.orEmpty().any { it.fabric.fabric.id == added.ready.first() } }
+                        closeSearch()
+                        batchesAdded++
                     }
                 }
             },

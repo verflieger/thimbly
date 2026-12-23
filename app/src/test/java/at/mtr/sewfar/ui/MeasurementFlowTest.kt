@@ -100,7 +100,8 @@ class MeasurementFlowTest {
 
         compose.onNodeWithTag("edit-measurements").performClick()
         compose.onNodeWithTag("measure-waist").performTextClearance()
-        compose.onNodeWithTag("dialogSave").assertIsNotEnabled() // all empty: the trash icon deletes
+        compose.onNodeWithTag("dialogSave").performClick()
+        compose.onNodeWithText("Needed to save: at least one measurement").assertExists() // the trash icon deletes
         compose.onNodeWithTag("measure-waist").performTextInput("75,5")
         compose.onNodeWithTag("dialogSave").performClick()
         waitForSets(id, listOf(yesterday to 75.5))
@@ -223,7 +224,8 @@ class MeasurementFlowTest {
         val id = lena(may to 55.0, yesterday to null)
         waitFor("Measured on ${date(yesterday)}")
         compose.onNodeWithTag("edit-measurements").performClick()
-        compose.onNodeWithTag("dialogSave").assertIsNotEnabled()
+        compose.onNodeWithTag("dialogSave").performClick()
+        compose.onNodeWithText("Needed to save: at least one measurement").assertExists()
         compose.waitForIdle()
         Espresso.pressBack() // unchanged: closes
         waitForTag("measuredOn", 0)
@@ -239,7 +241,8 @@ class MeasurementFlowTest {
         waitFor("Not measured yet")
         compose.onAllNodesWithTag("measureAgain").assertCountEquals(0)
         compose.onNodeWithTag("edit-measurements").performClick()
-        compose.onNodeWithTag("dialogSave").assertIsNotEnabled()
+        compose.onNodeWithTag("dialogSave").performClick()
+        compose.onNodeWithText("Needed to save: at least one measurement").assertExists()
         compose.onNodeWithTag("measure-waist").performTextInput("57")
         compose.onNodeWithTag("dialogSave").performClick()
         waitForSets(id, listOf(today to 57.0))
@@ -262,7 +265,6 @@ class MeasurementFlowTest {
         waitFor("Measured on ${date(first)}")
         compose.onNodeWithTag("edit-measurements").performScrollTo().performClick()
         compose.onNodeWithTag("measure-waist").performTextClearance() // the draft may be emptied again
-        compose.onTopDialog("dialogSave").assertIsEnabled()
         compose.onNodeWithTag("measure-waist").performTextInput("51")
         compose.onTopDialog("dialogSave").performClick()
         waitForTag("measuredOn", 0)

@@ -264,7 +264,6 @@
     <string name="fabric_bought">Bought</string>
     <string name="fabric_price">Price</string>
     <string name="fabric_remove_price">Remove price</string>
-    <string name="fabric_price_needed">Needed to save</string>
     <string name="fabric_price_removed">Price removed</string>
     <string name="purchase_date">Date</string>
     <string name="purchases_total">Total</string>
@@ -469,4 +468,13 @@
     <string name="batch_discard_text">Nothing has been saved yet.</string>
     <string name="action_keep_editing">Keep editing</string>
     <string name="action_discard">Discard</string>
+
+    <!-- What a form says below a field (SPEC 2) -->
+    <string name="field_needed">Needed to save</string>
+    <string name="fabric_needed">Needed to save: a photo, a type, a material or a name</string>
+    <string name="measurements_needed">Needed to save: at least one measurement</string>
+    <string name="wrong_decimals">A number with at most two decimals</string>
+    <string name="wrong_whole">Whole numbers only</string>
+    <string name="wrong_too_large">Too large: at most %1$,d</string>
+    <string name="wrong_cm">1 to 300 cm</string>
 </resources>

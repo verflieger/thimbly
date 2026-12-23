@@ -262,7 +262,6 @@
     <string name="fabric_bought">Gekauft</string>
     <string name="fabric_price">Preis</string>
     <string name="fabric_remove_price">Preis entfernen</string>
-    <string name="fabric_price_needed">Zum Speichern nötig</string>
     <string name="fabric_price_removed">Preis entfernt</string>
     <string name="purchase_date">Datum</string>
     <string name="purchases_total">Gesamt</string>
@@ -467,4 +466,13 @@
     <string name="batch_discard_text">Es wurde noch nichts gespeichert.</string>
     <string name="action_keep_editing">Weiter bearbeiten</string>
     <string name="action_discard">Verwerfen</string>
+
+    <!-- What a form says below a field (SPEC 2) -->
+    <string name="field_needed">Zum Speichern nötig</string>
+    <string name="fabric_needed">Zum Speichern nötig: Foto, Stoffart, Material oder Name</string>
+    <string name="measurements_needed">Zum Speichern nötig: mindestens ein Maß</string>
+    <string name="wrong_decimals">Zahl mit höchstens zwei Nachkommastellen</string>
+    <string name="wrong_whole">Nur ganze Zahlen</string>
+    <string name="wrong_too_large">Zu groß: höchstens %1$,d</string>
+    <string name="wrong_cm">1 bis 300 cm</string>
 </resources>

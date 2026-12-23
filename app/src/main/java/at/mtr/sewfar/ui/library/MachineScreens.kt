@@ -39,11 +39,14 @@ import at.mtr.sewfar.domain.MachineTemplates
 import at.mtr.sewfar.domain.MachineType
 import at.mtr.sewfar.ui.common.EditHeader
 import at.mtr.sewfar.ui.common.ChipChoice
+import at.mtr.sewfar.ui.common.Field
+import at.mtr.sewfar.ui.common.Form
+import at.mtr.sewfar.ui.common.FormChoice
 import at.mtr.sewfar.ui.common.FormDialog
-import at.mtr.sewfar.ui.common.LabeledTextField
+import at.mtr.sewfar.ui.common.FormField
+import at.mtr.sewfar.ui.common.rememberField
 import at.mtr.sewfar.ui.common.EditableText
 import at.mtr.sewfar.ui.common.AddDetails
-import at.mtr.sewfar.ui.common.FormField
 import at.mtr.sewfar.ui.common.ReadOnlyField
 import at.mtr.sewfar.ui.common.SectionLabel
 import at.mtr.sewfar.ui.common.fieldLabel
@@ -107,8 +110,8 @@ fun MachineScreen(viewModel: MachineViewModel, onBack: () -> Unit, onOpenSetup: 
     val fixed = machine
     if (draft != null && fixed != null) {
         SetupDialog(
-            draft, { newSetup = it }, machines = listOf(fixed), fixed = fixed, onNewMachine = {},
-            onSave = { title, d, values -> newSetup = null; viewModel.createSetup(title, values, d.notes) },
+            draft, machines = listOf(fixed), fixed = fixed, onNewMachine = {},
+            onSave = { d, values -> newSetup = null; viewModel.createSetup(d.title, values, d.notes) },
             onDismiss = { newSetup = null },
         )
     }
@@ -188,32 +191,21 @@ fun SetupScreen(
  */
 @Composable
 private fun SetupValuesDialog(keys: List<String>, initial: Map<String, String>, onSave: (Map<String, String>) -> Unit, onDismiss: () -> Unit) {
-    val start = keys.associateWith { initial[it].orEmpty() }
-    var values by rememberSaveable { mutableStateOf(start) }
+    val fields = keys.associateWith { rememberField(initial[it].orEmpty()) }
     FormDialog(
-        stringResource(R.string.setup_values), canSave = true, onSave = { onSave(values) }, onDismiss = onDismiss,
-        backSaves = true, changed = values != start, fullScreen = true,
-    ) {
-        SetupFields(keys, { values[it].orEmpty() }, onDone = { onSave(values) }) { key, value -> values = values + (key to value) }
-    }
+        stringResource(R.string.setup_values), fields.values.toList(), onSave = { onSave(fields.mapValues { it.value.value }) }, onDismiss = onDismiss,
+        backSaves = true, fullScreen = true,
+    ) { SetupFields(fields, autoFocus = true) }
 }
 
-/** The value fields of a setting for [keys], two per row: most values are short numbers (SPEC 5.2). */
+/** The value inputs of a setting by key, two per row: most values are short numbers (SPEC 5.2). */
 @Composable
-private fun SetupFields(
-    keys: List<String>, valueOf: (String) -> String,
-    /** Only in the "Values" form, whose first field is a value (SPEC 2): focus it, and Done on the last one calls it. */
-    onDone: (() -> Unit)? = null,
-    onChange: (key: String, value: String) -> Unit,
-) {
-    keys.chunked(2).forEach { row ->
+private fun Form.SetupFields(fields: Map<String, Field<String, String>>, autoFocus: Boolean = false) {
+    fields.entries.chunked(2).forEach { row ->
         // Bottom-aligned: a label that wraps (long German ones) doesn't push its field out of line.
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.Bottom) {
-            row.forEach { key ->
-                FormField(
-                    valueOf(key), { onChange(key, it) }, stringResource(fieldLabel(key)), Modifier.weight(1f), tag = "field-$key",
-                    autoFocus = onDone != null && key == keys.first(), onDone = onDone.takeIf { key == keys.last() },
-                )
+            row.forEach { (key, field) ->
+                FormField(field, stringResource(fieldLabel(key)), "field-$key", Modifier.weight(1f), autoFocus = autoFocus && key == fields.keys.first())
             }
             if (row.size == 1) Spacer(Modifier.weight(1f))
         }
@@ -221,7 +213,7 @@ private fun SetupFields(
 }
 
 /**
- * What the "New setting" dialog holds (SPEC 5.2), kept by its caller so it survives the trip to "New machine":
+ * What the "New setting" dialog starts with (SPEC 5.2) and hands back, so it survives the trip to "New machine":
  * [machineId] is the chosen machine; null with a [newMachine] means that one, which is created only on Save. [values]
  * by field key, kept across machine switches.
  */
@@ -235,61 +227,58 @@ data class SetupDraft(
 
 /**
  * "New setting" (SPEC 5.2): name, machine and the values of its type in one dialog. [fixed]: created on that machine's
- * page, shown as a line instead of chips. [onSave] gets the name, the draft and every shown value (blank = none).
+ * page, shown as a line instead of chips. [onSave] gets every shown value (blank = none).
  */
 @Composable
 fun SetupDialog(
     draft: SetupDraft,
-    onChange: (SetupDraft) -> Unit,
     machines: List<MachineEntity>,
     fixed: MachineEntity? = null,
-    onNewMachine: () -> Unit,
-    onSave: (title: String, draft: SetupDraft, values: Map<String, String>) -> Unit,
+    onNewMachine: (SetupDraft) -> Unit,
+    onSave: (draft: SetupDraft, values: Map<String, String>) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val type = fixed?.type
-        ?: draft.newMachine?.second?.takeIf { draft.machineId == null }
-        ?: machines.firstOrNull { it.id == draft.machineId }?.type
-    val keys = type?.let(MachineTemplates::of).orEmpty()
+    val title = rememberField(draft.title, required = true)
+    val newMachine = draft.newMachine
+    val needed = stringResource(R.string.field_needed)
+    val machineId = rememberField(draft.machineId, required = newMachine == null, wrong = { needed }) { id -> machines.firstOrNull { it.id == id } }
+    // Of every type, so a value comes back when the machine is switched back.
+    val values = MachineType.entries.flatMap(MachineTemplates::of).distinct().associateWith { rememberField(draft.values[it].orEmpty()) }
+    var notes by rememberSaveable { mutableStateOf(draft.notes) }
+    val type = fixed?.type ?: if (machineId.value == null) newMachine?.second else machineId.read?.type
+    val shown = type?.let(MachineTemplates::of).orEmpty().associateWith(values::getValue)
+    fun current() = SetupDraft(title.value.trim(), machineId.value, newMachine, values.mapValues { it.value.value }, notes)
     FormDialog(
-        stringResource(R.string.setup_new),
-        canSave = draft.title.isNotBlank() && type != null,
-        onSave = { onSave(draft.title.trim(), draft, keys.associateWith { draft.values[it].orEmpty() }) },
-        onDismiss = onDismiss,
-        fullScreen = true,
+        stringResource(R.string.setup_new), listOfNotNull(title, machineId.takeIf { fixed == null }) + shown.values,
+        onSave = { onSave(current(), shown.mapValues { it.value.value }) }, onDismiss = onDismiss, fullScreen = true,
     ) {
-        LabeledTextField(
-            draft.title, { onChange(draft.copy(title = it)) }, stringResource(R.string.setup_title),
-            fieldModifier = Modifier.testTag("dialogText"), autoFocus = draft.title.isBlank(),
-        )
+        FormField(title, stringResource(R.string.setup_title), "dialogText", autoFocus = draft.title.isBlank())
         if (fixed != null) {
             ReadOnlyField(stringResource(R.string.setup_machine), machineLabel(fixed.name, fixed.type))
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SectionLabel(stringResource(R.string.picker_choose_machine))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    machines.forEach { m ->
-                        FilterChip(
-                            selected = draft.machineId == m.id, onClick = { onChange(draft.copy(machineId = m.id)) },
-                            label = { Text(m.name.ifBlank { stringResource(R.string.untitled) }) }, modifier = Modifier.testTag("machine-${m.id}"),
-                        )
-                    }
-                    draft.newMachine?.let { (name, _) ->
-                        FilterChip(
-                            selected = draft.machineId == null, onClick = { onChange(draft.copy(machineId = null)) },
-                            label = { Text(name.ifBlank { stringResource(R.string.untitled) }) }, modifier = Modifier.testTag("machine-new"),
-                        )
-                    }
-                    AssistChip(
-                        onClick = onNewMachine, label = { Text(stringResource(R.string.machine_new)) },
-                        leadingIcon = { Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)) }, modifier = Modifier.testTag("newMachine"),
+        } else FormChoice(machineId) {
+            SectionLabel(stringResource(R.string.picker_choose_machine))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                machines.forEach { m ->
+                    FilterChip(
+                        selected = machineId.value == m.id, onClick = { machineId.value = m.id },
+                        label = { Text(m.name.ifBlank { stringResource(R.string.untitled) }) }, modifier = Modifier.testTag("machine-${m.id}"),
                     )
                 }
+                newMachine?.let { (name, _) ->
+                    FilterChip(
+                        selected = machineId.value == null, onClick = { machineId.value = null },
+                        label = { Text(name.ifBlank { stringResource(R.string.untitled) }) }, modifier = Modifier.testTag("machine-new"),
+                    )
+                }
+                AssistChip(
+                    onClick = { onNewMachine(current()) }, label = { Text(stringResource(R.string.machine_new)) },
+                    leadingIcon = { Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)) }, modifier = Modifier.testTag("newMachine"),
+                )
             }
         }
-        SetupFields(keys, { draft.values[it].orEmpty() }) { key, value -> onChange(draft.copy(values = draft.values + (key to value))) }
+        SetupFields(shown)
         val adds = mutableListOf<@Composable () -> Unit>()
-        EditableText(stringResource(R.string.setup_notes), draft.notes, "notes", adds) { onChange(draft.copy(notes = it)) }
+        EditableText(stringResource(R.string.setup_notes), notes, "notes", adds) { notes = it }
         AddDetails(adds)
     }
 }
@@ -303,19 +292,16 @@ private fun machineLabel(name: String, type: MachineType) = "${name.ifBlank { st
  */
 @Composable
 fun NewMachineDialog(initialName: String = "", withNotes: Boolean = true, onSave: (String, MachineType, notes: String) -> Unit, onDismiss: () -> Unit) {
-    var name by rememberSaveable { mutableStateOf(initialName) }
+    val name = rememberField(initialName, required = true)
     // None preselected: a machine never changes kind (SPEC 5.1).
-    var type by rememberSaveable { mutableStateOf<MachineType?>(null) }
+    val type = rememberField<MachineType?>(null, required = true)
     var notes by rememberSaveable { mutableStateOf("") }
     FormDialog(
-        stringResource(R.string.machine_new),
-        canSave = name.isNotBlank() && type != null,
-        onSave = { type?.let { onSave(name.trim(), it, notes) } },
-        onDismiss = onDismiss,
+        stringResource(R.string.machine_new), listOf(name, type), onSave = { onSave(name.value.trim(), type.value!!, notes) }, onDismiss = onDismiss,
         fullScreen = true,
     ) {
-        LabeledTextField(name, { name = it }, stringResource(R.string.machine_name), fieldModifier = Modifier.testTag("dialogText"), autoFocus = initialName.isBlank())
-        ChipChoice(stringResource(R.string.machine_type_question), MachineType.entries, type, { it.label }, "type") { type = it }
+        FormField(name, stringResource(R.string.machine_name), "dialogText", autoFocus = initialName.isBlank())
+        FormChoice(type) { ChipChoice(stringResource(R.string.machine_type_question), MachineType.entries, type.value, { it.label }, "type") { type.value = it } }
         if (withNotes) {
             val adds = mutableListOf<@Composable () -> Unit>()
             EditableText(stringResource(R.string.machine_notes), notes, "notes", adds) { notes = it }

@@ -1,6 +1,5 @@
 package at.mtr.sewfar.ui
 
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
@@ -58,7 +57,8 @@ class NotionFlowTest {
         compose.onNodeWithTag("pickerSearch").performTextInput("Shell")
         compose.onNodeWithText("Create “Shell”").performClick()
         compose.onNodeWithTag("dialogText").assertTextEquals("Shell")
-        compose.onNodeWithTag("dialogSave").assertIsNotEnabled() // the name isn't enough, the kind sets the unit
+        compose.onNodeWithTag("dialogSave").performClick()
+        compose.onNodeWithText("Needed to save").assertExists() // the name isn't enough, the kind sets the unit
         compose.onNodeWithTag("field-amount").assertDoesNotExist()
         compose.onNodeWithTag("notionKindField").performScrollTo().performClick()
         compose.onNodeWithTag("notionKindItem-ELASTIC").performScrollTo().performClick()

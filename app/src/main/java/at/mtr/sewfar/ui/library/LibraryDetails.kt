@@ -47,6 +47,8 @@ import at.mtr.sewfar.ui.common.contentWidth
 import at.mtr.sewfar.ui.common.EditableChoice
 import at.mtr.sewfar.ui.common.ChipChoice
 import at.mtr.sewfar.ui.common.FormDialog
+import at.mtr.sewfar.ui.common.FormField
+import at.mtr.sewfar.ui.common.rememberField
 import at.mtr.sewfar.ui.common.AddDetails
 import at.mtr.sewfar.ui.common.AddChip
 import at.mtr.sewfar.ui.common.EditableRow
@@ -65,13 +67,13 @@ import at.mtr.sewfar.data.db.ProjectPhoto
 import at.mtr.sewfar.data.db.ProjectRef
 import at.mtr.sewfar.domain.Measurements
 import at.mtr.sewfar.domain.PhotoOwner
+import at.mtr.sewfar.domain.MeasurementFields
 import at.mtr.sewfar.domain.parseCm
 import at.mtr.sewfar.ui.common.DateField
 import at.mtr.sewfar.ui.common.DeleteButton
 import at.mtr.sewfar.ui.common.DetailScaffold
 import at.mtr.sewfar.ui.common.GroupHeader
 import at.mtr.sewfar.ui.common.EditableText
-import at.mtr.sewfar.ui.common.LabeledTextField
 import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.MeasurementsView
 import at.mtr.sewfar.ui.common.SectionLabel
@@ -197,22 +199,21 @@ fun <T : Any> RecordScreen(
 fun NewPatternDialog(
     initialName: String = "", prepare: suspend (PickedPhoto) -> String, onSave: (NewPattern, photoPath: String?) -> Unit, onDismiss: () -> Unit,
 ) {
-    var name by rememberSaveable { mutableStateOf(initialName) }
-    var type by rememberSaveable { mutableStateOf<GarmentType?>(null) }
-    var designer by rememberSaveable { mutableStateOf("") }
+    val name = rememberField(initialName, required = true)
+    val type = rememberField<GarmentType?>(null)
+    val designer = rememberField("")
     var url by rememberSaveable { mutableStateOf("") }
     var notes by rememberSaveable { mutableStateOf("") }
     val photos = rememberFormPhotos(prepare)
     FormDialog(
-        stringResource(R.string.pattern_new), canSave = name.isNotBlank() && !photos.preparing,
-        onSave = { onSave(NewPattern(name.trim(), type, designer.trim(), url, notes), photos.result.ready.firstOrNull()) },
-        onDismiss = { photos.clear(); onDismiss() },
-        fullScreen = true,
+        stringResource(R.string.pattern_new), listOf(name, type, designer),
+        onSave = { onSave(NewPattern(name.value.trim(), type.value, designer.value.trim(), url, notes), photos.result.ready.firstOrNull()) },
+        onDismiss = { photos.clear(); onDismiss() }, waiting = photos.preparing, fullScreen = true,
     ) {
         StagedPhotoField(photos)
-        LabeledTextField(name, { name = it }, stringResource(R.string.pattern_name), fieldModifier = Modifier.testTag("dialogText"), autoFocus = initialName.isBlank())
-        ChipChoice(stringResource(R.string.pattern_type_question), GarmentType.entries, type, { it.label }, "type") { type = if (type == it) null else it }
-        LabeledTextField(designer, { designer = it }, stringResource(R.string.pattern_designer), fieldModifier = Modifier.testTag("field-designer"))
+        FormField(name, stringResource(R.string.pattern_name), "dialogText", autoFocus = initialName.isBlank())
+        ChipChoice(stringResource(R.string.pattern_type_question), GarmentType.entries, type.value, { it.label }, "type") { type.value = it.takeIf { it != type.value } }
+        FormField(designer, stringResource(R.string.pattern_designer), "field-designer")
         val adds = mutableListOf<@Composable () -> Unit>()
         EditableText(stringResource(R.string.pattern_link), url, "link", adds, singleLine = true, keyboardType = KeyboardType.Uri) { url = it }
         EditableText(stringResource(R.string.pattern_notes), notes, "notes", adds) { notes = it }
@@ -290,17 +291,17 @@ fun NewPersonDialog(
     initialName: String = "", onDismiss: () -> Unit,
     onSave: (name: String, notes: String, measurementsCm: Map<String, Double>, measuredOn: LocalDate) -> Unit,
 ) {
-    var name by rememberSaveable { mutableStateOf(initialName) }
+    val name = rememberField(initialName, required = true)
     var notes by rememberSaveable { mutableStateOf("") }
     var measured by rememberSaveable { mutableStateOf(mapOf<String, String>()) } // text by key
     var measuredOn by rememberSaveable { mutableStateOf(LocalDate.now()) }
     var editingMeasurements by rememberSaveable { mutableStateOf(false) }
     val valuesCm = cmByKey(measured)
     FormDialog(
-        stringResource(R.string.person_new), canSave = name.isNotBlank(),
-        onSave = { onSave(name.trim(), notes, valuesCm, measuredOn) }, onDismiss = onDismiss, fullScreen = true,
+        stringResource(R.string.person_new), listOf(name),
+        onSave = { onSave(name.value.trim(), notes, valuesCm, measuredOn) }, onDismiss = onDismiss, fullScreen = true,
     ) {
-        LabeledTextField(name, { name = it }, stringResource(R.string.person_name), fieldModifier = Modifier.testTag("dialogText"), autoFocus = initialName.isBlank())
+        FormField(name, stringResource(R.string.person_name), "dialogText", autoFocus = initialName.isBlank())
         val adds = mutableListOf<@Composable () -> Unit>()
         val measurementsLabel = stringResource(R.string.measurements)
         if (valuesCm.isNotEmpty()) EditableRow(measurementsLabel, "measurements", { editingMeasurements = true }) {
@@ -320,29 +321,31 @@ fun NewPersonDialog(
 
 /**
  * The measuring form (SPEC 4.2): new measurements, in "New person" too, or with [onDelete] existing ones to correct.
- * [initial] holds the texts by key, without blank ones. Save waits for valid numbers, at least one unless [mayBeEmpty].
+ * [initial] holds the texts by key, without blank ones. Save needs valid numbers, at least one unless [mayBeEmpty].
  */
 @Composable
 private fun MeasurementsDialog(
     initial: Map<String, String>, initialDate: LocalDate, onSave: (texts: Map<String, String>, on: LocalDate) -> Unit, onDismiss: () -> Unit,
     mayBeEmpty: Boolean = false, onDelete: (() -> Unit)? = null,
 ) {
-    var texts by rememberSaveable { mutableStateOf(initial) }
-    var date by rememberSaveable { mutableStateOf(initialDate) }
-    // What the form opened with: today's date moves on if it stays open past midnight.
-    val openedWith = rememberSaveable { initial }
-    val openedOn = rememberSaveable { initialDate }
-    val canSave = texts.values.all { parseCm(it) != null } && (mayBeEmpty || texts.isNotEmpty())
-    val save = { onSave(texts, date) }
+    val date = rememberField(initialDate)
+    val wrongCm = stringResource(R.string.wrong_cm)
+    @Composable
+    fun cmField(key: String, required: Boolean = false) = rememberField(
+        initial[key].orEmpty(), required, stringResource(R.string.measurements_needed), { wrongCm }, ::parseCm,
+    )
+    val others = MeasurementFields.drop(1).associateWith { cmField(it) }
+    // While all are empty the first one asks for a measurement, any will do.
+    val first = MeasurementFields.first()
+    val fields = mapOf(first to cmField(first, required = !mayBeEmpty && others.values.all { it.value.isBlank() })) + others
     FormDialog(
-        stringResource(if (onDelete == null) R.string.measurements else R.string.measurements_correct), canSave = canSave,
-        onSave = save, onDismiss = onDismiss, backSaves = true, changed = texts != openedWith || date != openedOn, fullScreen = true,
+        stringResource(if (onDelete == null) R.string.measurements else R.string.measurements_correct), listOf(date) + fields.values,
+        onSave = { onSave(fields.mapValues { it.value.value }.filterValues { it.isNotBlank() }, date.value) }, onDismiss = onDismiss,
+        backSaves = true, fullScreen = true,
         actions = { if (onDelete != null) DeleteButton(initialDate.format(), onDelete = onDelete) },
     ) {
-        DateField(stringResource(R.string.measured_on_label), date, "measuredOn", max = LocalDate.now()) { date = it }
-        MeasurementInputs({ texts[it].orEmpty() }, onDone = { if (canSave) save() }) { key, text ->
-            texts = if (text.isBlank()) texts - key else texts + (key to text)
-        }
+        DateField(stringResource(R.string.measured_on_label), date.value, "measuredOn", max = LocalDate.now()) { date.value = it }
+        MeasurementInputs(fields)
     }
 }
 
@@ -411,8 +414,7 @@ fun PersonScreen(viewModel: PersonViewModel, onBack: () -> Unit, onOpenProject: 
         if (measuring) {
             MeasurementsDialog(
                 textsOf(newest), LocalDate.now(),
-                // A second tap on Save before the form closes adds nothing.
-                onSave = { texts, on -> if (measuring) viewModel.addMeasurements(texts, on); measuring = false }, onDismiss = { measuring = false },
+                onSave = { texts, on -> viewModel.addMeasurements(texts, on); measuring = false }, onDismiss = { measuring = false },
             )
         }
         detail.measurements.firstOrNull { it.id == correcting }?.let { m ->

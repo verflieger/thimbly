@@ -4,7 +4,6 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
@@ -30,6 +29,7 @@ import org.junit.Assert.assertEquals
 import kotlinx.coroutines.flow.first
 import at.mtr.sewfar.domain.MachineType
 import org.junit.After
+import androidx.compose.ui.semantics.SemanticsActions
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -76,7 +76,8 @@ class ProjectFlowTest {
         compose.onNodeWithTag("pickerSearch").performTextInput("Jersey seam")
         compose.onNodeWithText("New setting “Jersey seam”").performClick()
         compose.onNodeWithTag("dialogText").assertTextEquals("Jersey seam") // the New setting dialog has the name filled in
-        compose.onNodeWithTag("dialogSave").assertIsNotEnabled() // no machine yet
+        compose.onNodeWithTag("dialogSave").performClick()
+        compose.onNodeWithText("Needed to save").assertExists() // no machine yet
         compose.onNodeWithTag("newMachine").performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Overlock")
         compose.onNodeWithTag("type-OVERLOCKER").performClick()
@@ -369,14 +370,15 @@ class ProjectFlowTest {
         compose.onNodeWithTag("dialogText").assertTextContains("Lena B.")
     }
 
-    /** SPEC 2, 5.1: name and type in one dialog (Save waits for a type); the type is then shown read-only. */
+    /** SPEC 2, 5.1: name and type in one dialog (Save asks for the type); the type is then shown read-only. */
     @Test
     fun newMachineAsksForItsTypeOnce() {
         compose.onNodeWithTag("library").performClick()
         compose.openRoomList("MACHINES")
         compose.onNodeWithTag("add").performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Juki")
-        compose.onNodeWithTag("dialogSave").assertIsNotEnabled()
+        compose.onNodeWithTag("dialogSave").performClick()
+        compose.onNodeWithText("Needed to save").assertExists()
         compose.onNodeWithTag("type-COVERSTITCH").performClick()
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("Coverstitch")
@@ -637,5 +639,18 @@ class ProjectFlowTest {
         compose.waitForIdle()
         compose.onNodeWithTag("timer").performScrollTo().performClick() // Stop
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("timer").fetchSemanticsNodes().isEmpty() }
+    }
+
+    /** SPEC 2: two quick taps on Save, before the dialog can close, create one project. */
+    @Test
+    fun aDoubleTapOnSaveCreatesOneProject() {
+        compose.onNodeWithTag("newProject").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Hoodie")
+        val tap = compose.onNodeWithTag("dialogSave").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        compose.runOnUiThread { repeat(2) { tap() } }
+        pageOpen()
+        compose.waitForIdle()
+        val projects = (compose.activity.application as SewFarApp).container.projects
+        assertEquals(1, runBlocking { projects.observeAll().first().size })
     }
 }

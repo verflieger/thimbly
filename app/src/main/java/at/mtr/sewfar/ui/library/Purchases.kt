@@ -18,30 +18,23 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import at.mtr.sewfar.AppContainer
@@ -65,9 +58,13 @@ import at.mtr.sewfar.domain.Money
 import at.mtr.sewfar.domain.PurchaseCategory
 import at.mtr.sewfar.ui.common.ChipChoice
 import at.mtr.sewfar.ui.common.DatePickDialog
+import at.mtr.sewfar.ui.common.Field
+import at.mtr.sewfar.ui.common.Form
 import at.mtr.sewfar.ui.common.FormDialog
+import at.mtr.sewfar.ui.common.FormField
+import at.mtr.sewfar.ui.common.rememberField
+import at.mtr.sewfar.ui.common.wrongNumber
 import at.mtr.sewfar.ui.common.EmptyState
-import at.mtr.sewfar.ui.common.LabeledTextField
 import at.mtr.sewfar.ui.common.SectionLabel
 import at.mtr.sewfar.ui.common.currentLocale
 import at.mtr.sewfar.ui.common.inputSeparator
@@ -151,8 +148,7 @@ fun PurchaseList(purchases: List<PurchaseEntity>, currency: Currency, padding: P
 
 /**
  * Adds a purchase with its required fields in one dialog (SPEC 2, 4.3), where bought and notes under "Add details" as
- * on its page ([PurchaseScreen], which opens after Save). Save is disabled while the name is blank or the price is not
- * a number.
+ * on its page ([PurchaseScreen], which opens after Save).
  */
 @Composable
 fun NewPurchaseDialog(
@@ -161,28 +157,20 @@ fun NewPurchaseDialog(
     onSave: (name: String, category: PurchaseCategory, priceCents: Long, boughtOn: LocalDate, shop: String, notes: String) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    var name by rememberSaveable { mutableStateOf("") }
-    var price by rememberSaveable { mutableStateOf("") }
-    var category by rememberSaveable { mutableStateOf(PurchaseCategory.FABRIC) }
-    var date by rememberSaveable { mutableStateOf(today) }
+    val name = rememberField("", required = true)
+    val price = rememberPriceField()
+    val category = rememberField(PurchaseCategory.FABRIC)
+    val date = rememberField(today)
     var shop by rememberSaveable { mutableStateOf("") }
     var notes by rememberSaveable { mutableStateOf("") }
-    val cents = Money.parseCents(price)
     FormDialog(
-        title = stringResource(R.string.purchase_new),
-        canSave = name.isNotBlank() && cents != null,
-        onSave = { cents?.let { onSave(name.trim(), category, it, date, shop, notes) } },
-        onDismiss = onDismiss,
-        fullScreen = true,
+        stringResource(R.string.purchase_new), listOf(name, price, category, date),
+        onSave = { onSave(name.value.trim(), category.value, price.read!!, date.value, shop, notes) }, onDismiss = onDismiss, fullScreen = true,
     ) {
-        LabeledTextField(
-            name, { name = it }, stringResource(R.string.purchase_name),
-            fieldModifier = Modifier.testTag("purchaseName"), autoFocus = true,
-            placeholder = stringResource(R.string.purchase_name_hint),
-        )
-        PriceField(price, { price = it }, currency)
-        ChipChoice(stringResource(R.string.purchase_category), PurchaseCategory.entries, category, { it.label }, "category") { category = it }
-        DateField(stringResource(R.string.purchase_date), date, "boughtDate", max = LocalDate.now()) { date = it }
+        FormField(name, stringResource(R.string.purchase_name), "purchaseName", placeholder = stringResource(R.string.purchase_name_hint), autoFocus = true)
+        PriceField(price, currency)
+        ChipChoice(stringResource(R.string.purchase_category), PurchaseCategory.entries, category.value, { it.label }, "category") { category.value = it }
+        DateField(stringResource(R.string.purchase_date), date.value, "boughtDate", max = LocalDate.now()) { date.value = it }
         val adds = mutableListOf<@Composable () -> Unit>()
         EditableText(stringResource(R.string.purchase_shop), shop, "shop", adds, singleLine = true) { shop = it }
         EditableText(stringResource(R.string.purchase_notes), notes, "notes", adds) { notes = it }
@@ -190,20 +178,20 @@ fun NewPurchaseDialog(
     }
 }
 
-/** The price input: comma or dot, at most two decimals, the currency as suffix (SPEC 4.3). */
+/** A required price in cents (SPEC 4.3): comma or dot, at most two decimals; starts with [cents]. */
 @Composable
-internal fun PriceField(
-    price: String, onChange: (String) -> Unit, currency: Currency, focus: FocusRequester? = null, onDone: (() -> Unit)? = null,
-    label: String = stringResource(R.string.purchase_price), autoFocus: Boolean = false, supportingText: String? = null,
-) {
-    LabeledTextField(
-        price, onChange, label, onDone = onDone, autoFocus = autoFocus, supportingText = supportingText,
-        fieldModifier = (focus?.let { Modifier.focusRequester(it) } ?: Modifier).testTag("purchasePrice"),
-        suffix = currency.getSymbol(currentLocale),
-        isError = price.isNotBlank() && Money.parseCents(price) == null,
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, capitalization = KeyboardCapitalization.None),
+internal fun rememberPriceField(cents: Long? = null): Field<String, Long> {
+    val separator = inputSeparator(currentLocale)
+    return rememberField(
+        cents?.let { Money.toInput(it, separator) }.orEmpty(), required = true, read = Money::parseCents,
+        wrong = wrongNumber(Money.MaxWhole, stringResource(R.string.wrong_decimals)),
     )
 }
+
+/** The input of a [rememberPriceField], the currency as suffix (SPEC 4.3). */
+@Composable
+internal fun Form.PriceField(price: Field<String, Long>, currency: Currency, label: String = stringResource(R.string.purchase_price), autoFocus: Boolean = false) =
+    FormField(price, label, "purchasePrice", suffix = currency.getSymbol(currentLocale), keyboardType = KeyboardType.Decimal, autoFocus = autoFocus)
 
 // ---- Purchase page (SPEC 4.3): like every library page ----
 
@@ -277,15 +265,8 @@ fun PurchaseScreen(viewModel: PurchaseViewModel, onBack: () -> Unit, onOpenFabri
 
 @Composable
 private fun PriceDialog(cents: Long, currency: Currency, onSave: (Long) -> Unit, onDismiss: () -> Unit) {
-    val separator = inputSeparator(currentLocale)
-    var price by rememberSaveable { mutableStateOf(Money.toInput(cents, separator)) }
-    val parsed = Money.parseCents(price)
-    val focus = remember { FocusRequester() }
-    FormDialog(
-        stringResource(R.string.purchase_price), canSave = parsed != null, onSave = { parsed?.let(onSave) }, onDismiss = onDismiss,
-        backSaves = true, changed = parsed != cents,
-    ) {
-        PriceField(price, { price = it }, currency, focus, onDone = { parsed?.let(onSave) })
+    val price = rememberPriceField(cents)
+    FormDialog(stringResource(R.string.purchase_price), listOf(price), onSave = { onSave(price.read!!) }, onDismiss = onDismiss, backSaves = true) {
+        PriceField(price, currency, autoFocus = true)
     }
-    LaunchedEffect(Unit) { runCatching { focus.requestFocus() } }
 }

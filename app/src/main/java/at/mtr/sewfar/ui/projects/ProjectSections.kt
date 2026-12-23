@@ -7,7 +7,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
@@ -30,7 +29,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.clickable
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import at.mtr.sewfar.data.ProjectDetailState
 import at.mtr.sewfar.R
@@ -38,7 +36,8 @@ import at.mtr.sewfar.domain.Durations
 import at.mtr.sewfar.domain.ProjectStatus
 import at.mtr.sewfar.ui.common.DateField
 import at.mtr.sewfar.ui.common.FormDialog
-import at.mtr.sewfar.ui.common.LabeledTextField
+import at.mtr.sewfar.ui.common.FormField
+import at.mtr.sewfar.ui.common.rememberField
 import at.mtr.sewfar.ui.common.SectionLabel
 import at.mtr.sewfar.ui.common.format
 import at.mtr.sewfar.ui.common.formatDuration
@@ -49,10 +48,9 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.mtr.sewfar.ui.common.AddChip
-import at.mtr.sewfar.ui.common.currentLocale
 import at.mtr.sewfar.ui.common.formatAmount
-import at.mtr.sewfar.ui.common.amountInput
 import at.mtr.sewfar.ui.library.AmountField
+import at.mtr.sewfar.ui.library.rememberAmountField
 import at.mtr.sewfar.ui.library.Stash
 import at.mtr.sewfar.ui.library.linkedFabricTitle
 import androidx.compose.ui.platform.LocalResources
@@ -63,7 +61,6 @@ import at.mtr.sewfar.ui.library.fabricLabel
 import at.mtr.sewfar.ui.library.fabricWords
 import at.mtr.sewfar.ui.library.leftLabel
 import at.mtr.sewfar.data.db.LinkedFabric
-import at.mtr.sewfar.domain.Lengths
 import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.ui.common.EntityPicker
 import at.mtr.sewfar.ui.common.PickerItem
@@ -246,19 +243,16 @@ internal fun FabricSection(
 private fun FabricUsedDialog(
     link: LinkedFabric, justPicked: Boolean, onSave: (usedCm: Int?) -> Unit, onOpenFabric: (usedCm: Int?) -> Unit, onDismiss: () -> Unit,
 ) {
-    val locale = currentLocale
-    var used by rememberSaveable { mutableStateOf(link.usedCm?.let { amountInput(it, link.notionKind, locale) }.orEmpty()) }
-    val typed = Lengths.parseAmount(used, link.notionKind)
-    val valid = used.isBlank() || typed != null
+    val used = rememberAmountField(link.usedCm, link.notionKind)
     FormDialog(
-        fabricLabel(LocalResources.current, link), canSave = valid, onSave = { onSave(typed) }, onDismiss = onDismiss, backSaves = true,
+        fabricLabel(LocalResources.current, link), listOf(used), onSave = { onSave(used.read) }, onDismiss = onDismiss, backSaves = true,
         dismissLabel = stringResource(if (justPicked) R.string.action_skip else R.string.action_cancel),
     ) {
-        AmountField(used, { used = it }, stringResource(if (link.planned) R.string.fabric_link_planned_field else R.string.fabric_link_used_field), link.notionKind, "field-used", autoFocus = true, onDone = { if (valid) onSave(typed) })
+        AmountField(used, stringResource(if (link.planned) R.string.fabric_link_planned_field else R.string.fabric_link_used_field), link.notionKind, "field-used", autoFocus = true)
         // Follows the typing; an invalid entry counts as this link's saved amount (SPEC 3.2).
-        val left = link.remainingWith(if (valid) typed else link.usedCm)
+        val left = link.remainingWith(if (used.ok) used.read else link.usedCm)
         // Thread is counted in spools but used by the metre, so an empty amount is the normal case (SPEC 4.5).
-        if (link.notionKind == NotionKind.THREAD && used.isBlank()) {
+        if (link.notionKind == NotionKind.THREAD && used.value.isBlank()) {
             Text(stringResource(R.string.notion_thread_used_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else if (left != null) {
             Text(
@@ -269,7 +263,7 @@ private fun FabricUsedDialog(
             )
         }
         if (!justPicked) {
-            TextButton(onClick = { if (valid) onOpenFabric(typed) }, contentPadding = PaddingValues(0.dp), modifier = Modifier.testTag("openFabric")) {
+            TextButton(onClick = { save { onOpenFabric(used.read) } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.testTag("openFabric")) {
                 Text(stringResource(Stash.of(link.notionKind).open))
             }
         }
@@ -292,24 +286,14 @@ internal fun TimeDialog(
     focusDuration: Boolean = true,
 ) {
     val initialText = initialMinutes?.let { "%d:%02d".format(it / 60, it % 60) }.orEmpty()
-    var text by rememberSaveable { mutableStateOf(initialText) }
-    var date by rememberSaveable { mutableStateOf(initialDate) }
-    val minutes = Durations.parseMinutes(text)
-    val save = { minutes?.let { onSave(date, it) }; Unit }
+    val hint = stringResource(R.string.time_duration_hint)
+    val duration = rememberField(initialText, required = true, wrong = { hint }, read = Durations::parseMinutes)
+    val date = rememberField(initialDate)
     // The shared dialog rules (SPEC 2, 3.3): back saves a correction, "Add time" (nothing pre-filled) is new and discards.
     FormDialog(
-        title, canSave = minutes != null, onSave = save, onDismiss = onDismiss,
-        backSaves = initialMinutes != null, changed = text != initialText || date != initialDate,
+        title, listOf(duration, date), onSave = { onSave(date.value, duration.read!!) }, onDismiss = onDismiss, backSaves = initialMinutes != null,
     ) {
-        LabeledTextField(
-            text, { text = it }, stringResource(R.string.time_duration),
-            fieldModifier = Modifier.testTag("duration"),
-            placeholder = "1:30",
-            supportingText = stringResource(R.string.time_duration_hint),
-            isError = text.isNotBlank() && minutes == null,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-            autoFocus = focusDuration, onDone = save,
-        )
-        DateField(stringResource(R.string.purchase_date), date, "timeDate", max = LocalDate.now()) { date = it }
+        FormField(duration, stringResource(R.string.time_duration), "duration", placeholder = "1:30", hint = hint, autoFocus = focusDuration)
+        DateField(stringResource(R.string.purchase_date), date.value, "timeDate", max = LocalDate.now()) { date.value = it }
     }
 }

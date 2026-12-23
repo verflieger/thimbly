@@ -10,6 +10,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
@@ -56,14 +57,16 @@ class TimeFlowTest {
         setDuration("1:30")
         waitFor("1 h 30 min")
 
-        // Tap the entry: the dialog opens with its duration, Save replaces it.
+        // Tap the entry: the dialog opens with its duration, saving replaces it.
         compose.onNodeWithText("Show entries (1)").performScrollTo().performClick()
         val projects = (compose.activity.application as SewFarApp).container.projects
         val projectId = runBlocking { projects.observeAll().first().single().id }
         val entry = runBlocking { projects.observeTime(projectId).first().single() }
         compose.onNodeWithTag("timeEntry-${entry.id}").performScrollTo().performClick()
         compose.onNodeWithTag("duration").assertTextContains("1:30")
-        setDuration("45")
+        compose.onNodeWithTag("duration").performTextClearance()
+        compose.onNodeWithTag("duration").performTextInput("45")
+        compose.onNodeWithTag("duration").performImeAction() // SPEC 3.3: Done saves, the day is in view
         waitFor("45 min")
         // SPEC 3.3: back saves a correction, like every edit dialog (SPEC 2).
         compose.onNodeWithTag("timeEntry-${entry.id}").performScrollTo().performClick()
