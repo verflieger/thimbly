@@ -98,8 +98,8 @@ import androidx.compose.foundation.border
 import androidx.compose.material.icons.outlined.CalendarMonth
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import at.mtr.sewfar.R
 import java.time.LocalDate
 
@@ -696,17 +696,19 @@ object PhotoGridCells : GridCells {
 fun PhotoTile(
     coverPhotoId: String?, placeholder: ImageVector, title: String, line: String, modifier: Modifier = Modifier,
     /** Background without a photo (a fabric's colours, SPEC 4.4), shown plain; null = the surface with [placeholder]. */
-    placeholderBrush: Brush? = null,
+    placeholderFill: (DrawScope.() -> Unit)? = null,
     /** Lines the title may take; a fabric's label wraps so its pattern stays readable (SPEC 4.4). */
     titleLines: Int = 1,
     onOpen: () -> Unit,
 ) {
     Card(modifier.fillMaxWidth().clickable(onClick = onOpen)) {
-        val tinted = placeholderBrush?.takeIf { coverPhotoId == null }
+        val tinted = placeholderFill?.takeIf { coverPhotoId == null }
         BoxWithConstraints(
-            Modifier.fillMaxWidth().aspectRatio(1f).background(tinted ?: SolidColor(MaterialTheme.colorScheme.surfaceVariant))
+            Modifier.fillMaxWidth().aspectRatio(1f).then(
                 // An outline, so a white tile still shows its edge on the light background.
-                .then(if (tinted != null) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)) else Modifier),
+                if (tinted != null) Modifier.drawBehind(tinted).border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp))
+                else Modifier.background(MaterialTheme.colorScheme.surfaceVariant),
+            ),
             contentAlignment = Alignment.Center,
         ) {
             val px = with(LocalDensity.current) { maxWidth.roundToPx() }

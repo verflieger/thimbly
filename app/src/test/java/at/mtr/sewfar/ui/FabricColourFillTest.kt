@@ -13,7 +13,7 @@ import at.mtr.sewfar.domain.FabricColour.BLUE
 import at.mtr.sewfar.domain.FabricColour.MULTICOLOUR
 import at.mtr.sewfar.domain.FabricColour.RED
 import at.mtr.sewfar.domain.FabricColour.WHITE
-import at.mtr.sewfar.ui.library.coloursBrush
+import at.mtr.sewfar.ui.library.coloursFill
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -25,11 +25,11 @@ import org.robolectric.annotation.GraphicsMode
 /** SPEC 4.4: what a swatch or a tile without a photo shows for the colours. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
-class FabricColourBrushTest {
+class FabricColourFillTest {
     /** The middle row of a 60 px square filled with [colours]. */
     private fun row(colours: List<FabricColour>): List<Color> {
         val image = ImageBitmap(60, 60)
-        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(60f, 60f)) { drawRect(coloursBrush(colours)!!) }
+        CanvasDrawScope().draw(Density(1f), LayoutDirection.Ltr, Canvas(image), Size(60f, 60f)) { coloursFill(colours)!!() }
         return image.toPixelMap().let { map -> List(60) { map[it, 30] } }
     }
 
@@ -39,10 +39,10 @@ class FabricColourBrushTest {
         assertEquals(3, setOf(blue, white, red).size)
         assertEquals(List(60) { blue }, row(listOf(BLUE)))
         val stripes = row(listOf(BLUE, WHITE, RED))
-        // Hard edges: every pixel but those at an edge has exactly its stripe's colour.
-        for (x in 1..18) assertEquals("$x", blue, stripes[x])
-        for (x in 21..38) assertEquals("$x", white, stripes[x])
-        for (x in 41..58) assertEquals("$x", red, stripes[x])
+        assertEquals(List(20) { blue } + List(20) { white } + List(20) { red }, stripes)
+        // Hard edges without a gap, also where the width doesn't divide evenly: every pixel has exactly a stripe's colour.
+        val seven = FabricColour.entries.filter { it != MULTICOLOUR }.take(7)
+        assertEquals(seven.map { row(listOf(it)).first() }, row(seven).distinct())
     }
 
     @Test
@@ -53,5 +53,5 @@ class FabricColourBrushTest {
     }
 
     @Test
-    fun noColourKeepsTheIcon() = assertNull(coloursBrush(emptyList()))
+    fun noColourKeepsTheIcon() = assertNull(coloursFill(emptyList()))
 }

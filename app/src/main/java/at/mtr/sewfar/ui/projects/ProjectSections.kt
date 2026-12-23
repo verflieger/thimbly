@@ -56,7 +56,7 @@ import at.mtr.sewfar.ui.library.Stash
 import at.mtr.sewfar.ui.library.linkedFabricTitle
 import androidx.compose.ui.platform.LocalResources
 import at.mtr.sewfar.ui.library.NewFabricDialog
-import at.mtr.sewfar.ui.library.coloursBrush
+import at.mtr.sewfar.ui.library.coloursFill
 import at.mtr.sewfar.domain.coloursOf
 import at.mtr.sewfar.ui.library.fabricLabel
 import at.mtr.sewfar.ui.library.fabricWords
@@ -202,7 +202,7 @@ internal fun FabricSection(
                     f.fabric.id, fabricLabel(f.fabric), leftLabel(res, f.remainingCm, f.fabric.notionKind),
                     keywords = fabricWords(res, f.fabric),
                 ) {
-                    CoverThumbnail(choices.fabricCovers[f.fabric.id], stash.icon, 40.dp, coloursBrush(coloursOf(f.fabric.colour)))
+                    CoverThumbnail(choices.fabricCovers[f.fabric.id], stash.icon, 40.dp, coloursFill(coloursOf(f.fabric.colour)))
                 }
             },
             linked = links.map { it.fabricId }.toSet(),

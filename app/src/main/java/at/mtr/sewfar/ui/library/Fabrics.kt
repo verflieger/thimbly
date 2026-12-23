@@ -48,7 +48,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -62,7 +62,9 @@ import at.mtr.sewfar.domain.toggleColour
 import at.mtr.sewfar.domain.enumOrNull
 import at.mtr.sewfar.ui.common.EditButton
 import at.mtr.sewfar.ui.common.EditableRow
-import androidx.compose.foundation.background
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import kotlin.math.round
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -216,15 +218,15 @@ fun linkedFabricTitle(res: Resources, link: LinkedFabric): String =
     else typedLabel(link.name, kindWords(res, link.type, link.material, link.notionKind))
 
 /** What a swatch or tile shows for a fabric's colours (SPEC 4.4): equal vertical stripes, or the rainbow with multicolour among them; null = none. */
-internal fun coloursBrush(colours: List<FabricColour>): Brush? = when {
+internal fun coloursFill(colours: List<FabricColour>): (DrawScope.() -> Unit)? = when {
     colours.isEmpty() -> null
-    FabricColour.MULTICOLOUR in colours -> Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red))
-    colours.size == 1 -> SolidColor(colours.single().shade)
-    // Two stops at the same place make a hard edge.
-    else -> Brush.horizontalGradient(
-        *colours.flatMapIndexed { i, c -> listOf(i, i + 1).map { it.toFloat() / colours.size to c.shade } }.toTypedArray(),
-    )
+    FabricColour.MULTICOLOUR in colours -> { { drawRect(Rainbow) } }
+    // Plain rectangles, no gradient: a hard-edged one crashed the emulator's default renderer while scrolling. Each reaches to the
+    // right edge under the next and starts on a whole pixel, so there is no gap or blurred edge.
+    else -> { { colours.forEachIndexed { i, c -> drawRect(c.shade, Offset(round(size.width * i / colours.size), 0f)) } } }
 }
+
+private val Rainbow = Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red))
 
 private val FabricColour.shade: Color get() = when (this) {
     FabricColour.WHITE -> Color(0xFFFFFFFF)
@@ -246,7 +248,7 @@ private val FabricColour.shade: Color get() = when (this) {
 @Composable
 private fun Swatch(colours: List<FabricColour>, size: Dp, selected: Boolean = false) {
     Box(
-        Modifier.size(size).clip(CircleShape).background(coloursBrush(colours) ?: SolidColor(Color.Unspecified))
+        Modifier.size(size).clip(CircleShape).drawBehind(coloursFill(colours) ?: {})
             .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
@@ -658,7 +660,7 @@ private fun FabricTile(item: FabricItem, onOpen: (String) -> Unit) {
         item.coverPhotoId, Stash.of(f.notionKind).icon, fabricLabel(f), tileLine(item.fabric),
         Modifier.testTag("fabric-${f.id}"),
         // Without a photo the tile takes the fabric's colours, so the grid stays easy to tell apart (SPEC 4.4).
-        placeholderBrush = coloursBrush(coloursOf(f.colour)),
+        placeholderFill = coloursFill(coloursOf(f.colour)),
         titleLines = 3,
     ) { onOpen(f.id) }
 }
