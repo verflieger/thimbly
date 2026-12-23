@@ -23,6 +23,9 @@
     <string name="action_cancel">Abbrechen</string>
     <string name="action_skip">Überspringen</string>
     <string name="action_undo">Rückgängig</string>
+    <string name="not_saved">Das konnte nicht gespeichert werden</string>
+    <string name="not_removed">Das konnte nicht entfernt werden</string>
+    <string name="not_undone">Das konnte nicht rückgängig gemacht werden</string>
     <string name="action_remove">Entfernen</string>
     <string name="action_search">Suchen</string>
     <string name="action_take_photo">Foto aufnehmen</string>

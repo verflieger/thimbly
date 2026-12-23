@@ -114,6 +114,13 @@ screens, fields and tabs).
   A person's measurements are deleted with the trash icon in their form (2026-12-23, §4.2), which asks the same question
   with their date as the name.
   Photos (viewer), links, tags and time entries are removed where they are shown, with Undo only.
+- **What can't be stored is said (2026-12-24; before, a full storage ended the app):** if a change, a new record, a
+  deletion or an Undo can't be stored, nothing of it is kept, and the snackbar says "That could not be saved" / "Das konnte
+  nicht gespeichert werden", "That could not be removed" / "Das konnte nicht entfernt werden" or "That could not be undone" /
+  "Das konnte nicht rückgängig gemacht werden", with §8.2's message about the storage space below it if that was full. It
+  appears also if the page was left meanwhile, or once Thimbly is open again. Dialogs close as always, a page whose record
+  could not be deleted stays open, and no page opens for a new record that could not be stored. Photos (§3.5) and
+  backups (§8.2) have their own messages.
 - **Editing (2026-11-24, one way everywhere since 2026-11-25):** texts are edited in a dialog with Save; state
   changes apply at once.
   - **One rule: a tap saves, typing needs Save (2026-12-02; before, some typed values opened without a cursor and
@@ -317,12 +324,13 @@ was moved after it in the meantime (then today).
   and pre-filled with the measured time. Save corrects it, Cancel keeps it. The question is
   remembered until it is answered (2026-12-12; before, it was lost if Android closed Thimbly while it showed) and
   asked the next time the app is open, also after a Stop from the notification; several are asked one after another.
+  An answer that can't be stored (§2) closes the dialog too, and the question comes back the next time (2026-12-24).
 - **Notification (2026-11-30):** while a timer runs, also with Thimbly in the background, an ongoing silent
   notification shows the project's name and the time counting up, with a **Stop** button; a tap opens Thimbly. On
   Android 16 it also shows as a chip in the status bar. Swiped away, it comes back when Thimbly is opened or another
   timer starts; after a restart of the phone, too. Starting a timer asks to allow notifications while they are
   not allowed (Android stops asking after the second "Don't allow"); without them there is no notification and
-  nothing else changes.
+  nothing else changes. It always shows what is stored: if a Stop can't be stored (§2), timer and notification run on.
 
 ### 3.4 Completion
 
@@ -356,7 +364,9 @@ from an imported older backup) is appended to the notes.
   Saving cuts and turns the stored JPEG and re-encodes it as JPEG 85 (no downscale; files stay immutable): the edited
   photo is a new photo that takes the original's place, with its caption, day, position and cover pin, and the
   original is deleted. The snackbar says "Photo edited" with Undo (60 s), which brings the original back, pin
-  included, and deletes the edited one. A failed edit says "Photo could not be edited" and keeps the original.
+  included, and deletes the edited one. A failed edit says "Photo could not be edited", with
+  §8.2's message if the storage was full (2026-12-24), and keeps the original. A photo deleted while its edit is still
+  being stored stays deleted: the edit fails, and Undo of the deletion brings the original back.
 - Share (2026-11-26): the viewer's top bar also has share (every viewer, also "From projects", §4.1). A copy of the
   stored JPEG (`thimbly-<id prefix>.jpg`, at most 2048/4096 px, no EXIF) goes to the Android share sheet via the cache's
   share folder, like a shared backup (§8.2); no permission needed.
@@ -731,7 +741,9 @@ stays open). Deleting a machine deletes its settings and their project links (wi
   exactly the rows of that deletion.
   The Undo snackbar shows for 6 s (longer with an accessibility timeout, at most 50 s, before the purge); a new one
   replaces the one on screen instead of queueing behind it. It stands above Android's navigation buttons and above "+" on
-  the project list and the Sewing room's lists (2026-12-23; before, it covered both).
+  the project list and the Sewing room's lists (2026-12-23; before, it covered both). It also appears if the phone is turned
+  or the page left while the deletion is being stored (2026-12-24). Other messages wait until it is gone, and one already on
+  screen or waiting is not repeated, so failed saves (§2) never hide it (2026-12-24). If the deletion fails there is no Undo, only the message (§2).
   The Undo after adding several fabrics or notions at once (§4.4) deletes all of them the same way.
   A deletion never contains a running timer (§3.3), so Undo needs no further checks.
 - **Purge (2026-11-25):** 60 s after a deletion (and on every start) rows deleted longer ago are removed for good,
@@ -860,7 +872,7 @@ automatic backup's folder, §8.1), About
   left, deleting a project before and after the purge, with Undo, and in a backup made in between), measurements (correcting, redating and deleting with Undo, and
   what a finished project then shows; two on one day), fabric types and materials (every old type through the migration and through a restore,
   also from a format 12 backup), several photos at once (rows and amounts, the way back to one photo, discarding, rotating, failed
-  photos, order, Undo), adding photos (failed ones, full storage, recreation while preparing), several colours (adding, removing, order, unknown names), duration and price parsing, search, purchases.
+  photos, order, Undo), changes, deletions and Undo that can't be stored, Undo after turning the phone, adding photos (failed ones, full storage, recreation while preparing), several colours (adding, removing, order, unknown names), duration and price parsing, search, purchases.
 - Compose UI tests: navigation, creating a project with a pattern (New pattern dialog with type) and a machine
   setting (New machine dialog) inline, a tag from the suggestions filtering the search, a pattern type grouping the
   Sewing room (picked, changed, deselected), adding a purchase, filtering the totals by category and editing and deleting

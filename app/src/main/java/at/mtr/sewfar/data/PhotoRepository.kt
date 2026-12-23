@@ -61,13 +61,16 @@ class PhotoRepository(
 
     /**
      * Rotates and crops a photo (SPEC 3.5): the edited file becomes a new photo that takes the original's place
-     * (caption, day, position, cover pin) and the original is deleted. Null if the photo is gone.
+     * (caption, day, position, cover pin) and the original is deleted. Null, and nothing stored, if the photo is gone, also if it was deleted meanwhile.
      */
     suspend fun edit(photoId: String, edit: PhotoEdit): PhotoEdited? {
-        val original = dao.get(photoId)?.takeIf { it.deletedAt == null } ?: return null
+        suspend fun original() = dao.get(photoId)?.takeIf { it.deletedAt == null }
+        if (original() == null) return null
         val editedId = Ids.random()
         withContext(Dispatchers.IO) { files.writeEdited(editedId, photoId, edit) }
-        return db.withTransaction {
+        val edited = db.withTransaction {
+            // Read again: writing the file takes a while, and the photo may have been deleted or changed.
+            val original = original() ?: return@withTransaction null
             val now = time.nowMillis()
             dao.insert(original.copy(id = editedId, updatedAt = now))
             val pinned = pinnedOf(original.ownerType, original.ownerId) == photoId
@@ -75,6 +78,8 @@ class PhotoRepository(
             val token = checkNotNull(deleter.delete("photo", photoId)) // throws, so the insert rolls back
             PhotoEdited(original, editedId, token, pinned)
         }
+        if (edited == null) withContext(Dispatchers.IO) { files.delete(editedId) }
+        return edited
     }
 
     /**

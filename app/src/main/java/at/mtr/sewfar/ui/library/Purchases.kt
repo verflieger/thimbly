@@ -203,7 +203,7 @@ class PurchaseViewModel(container: AppContainer, private val id: String) : Recor
         else container.photos.observe(PhotoOwner.FABRIC, f.fabric.id).map { ps -> f.fabric to fabricCovers(listOf(f), ps)[f.fabric.id] }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    override suspend fun delete() = container.runInApp { repo.delete(id) }
+    override suspend fun deleteRecord() = repo.delete(id)
 
     fun change(change: (PurchaseEntity) -> PurchaseEntity) = write { repo.edit(id, change) }
 }
@@ -221,7 +221,7 @@ fun PurchaseScreen(viewModel: PurchaseViewModel, onBack: () -> Unit, onOpenFabri
     var editing by rememberSaveable { mutableStateOf<String?>(null) } // "price" or "date"
     RecordScreen(
         viewModel = viewModel,
-        deletedText = stringResource(R.string.purchase_deleted),
+        deletedText = R.string.purchase_deleted,
         onBack = onBack,
         onOpenProject = {},
         titleOf = { it.name },

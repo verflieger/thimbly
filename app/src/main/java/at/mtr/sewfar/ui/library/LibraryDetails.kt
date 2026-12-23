@@ -3,6 +3,7 @@ package at.mtr.sewfar.ui.library
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import androidx.annotation.StringRes
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material3.Icon
@@ -26,7 +27,6 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
@@ -69,6 +69,7 @@ import at.mtr.sewfar.domain.Measurements
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.MeasurementFields
 import at.mtr.sewfar.domain.parseCm
+import at.mtr.sewfar.ui.common.CloseWhen
 import at.mtr.sewfar.ui.common.DateField
 import at.mtr.sewfar.ui.common.DeleteButton
 import at.mtr.sewfar.ui.common.DetailScaffold
@@ -87,6 +88,7 @@ import at.mtr.sewfar.ui.common.label
 import at.mtr.sewfar.ui.photos.CoverThumbnail
 import at.mtr.sewfar.ui.photos.PhotoStrip
 import at.mtr.sewfar.ui.photos.ReadOnlyPhotoRow
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -100,20 +102,21 @@ import kotlinx.coroutines.withContext
 /** A loaded record: null until the first read, then [value] (null = deleted). */
 data class Loaded<T>(val value: T?)
 
-/** Shared behaviour of library detail pages: the record, the projects using it, delete with undo (SPEC 4, 5). */
+/** Shared behaviour of library detail pages: the record, the projects using it, delete with undo (SPEC 4, 5, 6). */
 abstract class RecordViewModel<T : Any>(protected val container: AppContainer) : ViewModel() {
-    protected val app = container.appScope
     abstract val record: Flow<T?>
     abstract val projectsFlow: Flow<List<ProjectRef>>
-    abstract suspend fun delete(): DeletionToken?
+    protected abstract suspend fun deleteRecord(): DeletionToken?
 
     val state: StateFlow<Loaded<T>?> by lazy { record.map { Loaded(it) }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null) }
     val projects: StateFlow<List<ProjectRef>> by lazy { projectsFlow.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList()) }
 
     protected fun write(block: suspend () -> Unit) {
-        app.launch { block() }
+        container.saving.save(block)
     }
 
+    /** Deletes the record and shows [deletedText] with Undo; null if that failed. */
+    fun delete(@StringRes deletedText: Int): Deferred<DeletionToken?> = container.saving.delete(deletedText, ::deleteRecord)
 }
 
 /**
@@ -124,7 +127,7 @@ abstract class RecordViewModel<T : Any>(protected val container: AppContainer) :
 @Composable
 fun <T : Any> RecordScreen(
     viewModel: RecordViewModel<T>,
-    deletedText: String,
+    @StringRes deletedText: Int,
     onBack: () -> Unit,
     onOpenProject: (String) -> Unit,
     titleOf: @Composable (T) -> String,
@@ -139,21 +142,17 @@ fun <T : Any> RecordScreen(
 ) {
     val loaded by viewModel.state.collectAsStateWithLifecycle()
     val projects by viewModel.projects.collectAsStateWithLifecycle()
-    val messages = LocalMessages.current
     val scope = rememberCoroutineScope()
     var renaming by rememberSaveable { mutableStateOf(false) }
-    LaunchedEffect(loaded) { if (loaded != null && loaded?.value == null) onBack() }
+    CloseWhen(loaded != null && loaded?.value == null, onBack)
     val record = loaded?.value ?: return
     DetailScaffold(
         title = titleOf(record),
         onBack = onBack,
         onEdit = { renaming = true },
         onDelete = {
-            scope.launch {
-                val token = viewModel.delete()
-                withContext(Dispatchers.Main) { onBack() }
-                if (token != null) messages.showUndo(deletedText, token)
-            }
+            val deleted = viewModel.delete(deletedText)
+            scope.launch { if (deleted.await() != null) withContext(Dispatchers.Main) { onBack() } }
         },
     ) { padding ->
         Column(
@@ -229,7 +228,7 @@ class PatternViewModel(container: AppContainer, private val id: String) : Record
     val projectPhotos: StateFlow<List<ProjectPhoto>> = repo.observeProjectPhotos(id)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    override suspend fun delete() = container.runInApp { repo.delete(id) }
+    override suspend fun deleteRecord() = repo.delete(id)
 
     fun rename(name: String) = write { repo.edit(id) { it.copy(name = name) } }
     fun setDesigner(text: String) = write { repo.edit(id) { it.copy(designer = text) } }
@@ -245,7 +244,7 @@ fun PatternScreen(
 ) {
     val projectPhotos by viewModel.projectPhotos.collectAsStateWithLifecycle()
     RecordScreen(
-        viewModel, stringResource(R.string.pattern_deleted), onBack, onOpenProject,
+        viewModel, R.string.pattern_deleted, onBack, onOpenProject,
         titleOf = { it.name }, nameOf = { it.name }, nameLabel = stringResource(R.string.pattern_name), onRename = viewModel::rename,
     ) { pattern ->
         // Photos first and empty fields as "Add details", in the order of "New pattern" (SPEC 2, 4.1).
@@ -357,7 +356,7 @@ class PersonViewModel(container: AppContainer, private val id: String) : RecordV
     override val record = combine(repo.observe(id), repo.observeMeasurements(id)) { p, m -> p?.let { PersonDetail(it, m) } }
     override val projectsFlow = repo.observeProjects(id)
 
-    override suspend fun delete() = container.runInApp { repo.delete(id) }
+    override suspend fun deleteRecord() = repo.delete(id)
 
     fun rename(name: String) = write { repo.edit(id) { it.copy(name = name) } }
     fun setNotes(text: String) = write { repo.edit(id) { it.copy(notes = text) } }
@@ -366,7 +365,9 @@ class PersonViewModel(container: AppContainer, private val id: String) : RecordV
     fun addMeasurements(texts: Map<String, String>, on: LocalDate) = write { repo.addMeasurements(id, cmByKey(texts), on) }
     fun correctMeasurements(measurementId: String, texts: Map<String, String>, on: LocalDate) =
         write { repo.correctMeasurements(measurementId, cmByKey(texts), on) }
-    suspend fun deleteMeasurements(measurementId: String): DeletionToken? = container.runInApp { repo.deleteMeasurements(measurementId) }
+    fun deleteMeasurements(measurementId: String) {
+        container.saving.delete(R.string.measurements_deleted) { repo.deleteMeasurements(measurementId) }
+    }
 }
 
 private fun cmByKey(texts: Map<String, String>): Map<String, Double> =
@@ -377,11 +378,8 @@ fun PersonScreen(viewModel: PersonViewModel, onBack: () -> Unit, onOpenProject: 
     var measuring by rememberSaveable { mutableStateOf(false) }
     var correcting by rememberSaveable { mutableStateOf<String?>(null) } // measurement ID
     var earlierOpen by rememberSaveable { mutableStateOf(false) }
-    val messages = LocalMessages.current
-    val deletedText = stringResource(R.string.measurements_deleted)
-    val scope = rememberCoroutineScope()
     RecordScreen(
-        viewModel, stringResource(R.string.person_deleted), onBack, onOpenProject,
+        viewModel, R.string.person_deleted, onBack, onOpenProject,
         titleOf = { it.person.name }, nameOf = { it.person.name }, nameLabel = stringResource(R.string.person_name),
         onRename = viewModel::rename,
     ) { detail ->
@@ -421,10 +419,7 @@ fun PersonScreen(viewModel: PersonViewModel, onBack: () -> Unit, onOpenProject: 
             MeasurementsDialog(
                 textsOf(m), m.measuredOn,
                 onSave = { texts, on -> viewModel.correctMeasurements(m.id, texts, on); correcting = null }, onDismiss = { correcting = null },
-                onDelete = {
-                    correcting = null
-                    scope.launch { viewModel.deleteMeasurements(m.id)?.let { messages.showUndo(deletedText, it) } }
-                },
+                onDelete = { correcting = null; viewModel.deleteMeasurements(m.id) },
             )
         }
         val adds = mutableListOf<@Composable () -> Unit>()

@@ -19,13 +19,12 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.key
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
@@ -77,13 +76,16 @@ import at.mtr.sewfar.ui.projects.ProjectsScreen
 import at.mtr.sewfar.ui.projects.TimeDialog
 import at.mtr.sewfar.ui.settings.SettingsScreen
 import at.mtr.sewfar.ui.tools.ToolsScreen
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
+import android.util.Log
 import java.io.IOException
 import java.time.Instant
 import java.time.ZoneId
@@ -130,8 +132,9 @@ private fun NavHostController.open(route: Any, options: NavOptionsBuilder.() -> 
 /** SPEC 2: a project opens with only home below it, so one back returns to the project list. */
 private fun NavHostController.openProject(id: String) = open(ProjectRoute(id)) { popUpTo<ProjectsRoute>() }
 
-private class ShellViewModel(container: AppContainer) : ViewModel() {
-    val snackbarHost = SnackbarHostState()
+private class ShellViewModel(private val container: AppContainer) : ViewModel() {
+    /** Answered since Thimbly was opened: the dialog closes even if the answer could not be stored. */
+    private val answered = MutableStateFlow(emptySet<String>())
 
     /**
      * SPEC 3.3: a timer that ran 4 h or more may have been forgotten; the question (entry, project name) is asked on
@@ -139,29 +142,35 @@ private class ShellViewModel(container: AppContainer) : ViewModel() {
      * closing Thimbly doesn't drop it. Entries deleted meanwhile, or
      * running again after a restore, are skipped.
      */
-    val longStop: StateFlow<Pair<TimeEntryEntity, String>?> = container.settings.pendingLongStops.distinctUntilChanged()
+    val longStop: StateFlow<Pair<TimeEntryEntity, String>?> = combine(container.settings.pendingLongStops, answered) { ids, done -> ids - done }.distinctUntilChanged()
         .map { ids ->
             ids.firstNotNullOfOrNull { id -> container.projects.getTime(id)?.takeIf { it.endedAt != null } }
                 ?.let { entry -> entry to container.projects.get(entry.projectId)?.name.orEmpty() }
         }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** Closes the question about [entryId] after storing [correction], if any; what can't be stored is asked again next time. */
+    fun answerLongStop(entryId: String, correction: suspend () -> Unit = {}) {
+        answered.value += entryId
+        container.saving.save {
+            correction()
+            // Not reported: the correction is stored, only the question comes back.
+            try { container.settings.removePendingLongStops(listOf(entryId)) } catch (e: IOException) { Log.w("SewFar", "Answer not remembered", e) }
+        }
+    }
 }
 
 /** App shell (SPEC 2): the project list is home; everything else opens on top of it. No bottom bar. */
 @Composable
 fun SewFarRoot(container: AppContainer) {
     val nav = rememberNavController()
-    // Held by the activity's ViewModel, so an Undo bar survives rotation, dark mode and language changes.
     val shell = viewModel { ShellViewModel(container) }
-    val snackbarHost = shell.snackbarHost
+    val messages = container.messages
     val scope = shell.viewModelScope
-    val undoLabel = stringResource(R.string.action_undo)
     val a11y = LocalAccessibilityManager.current
     val undoMillis = a11y?.calculateRecommendedTimeoutMillis(Messages.UndoMillis, containsText = true, containsControls = true)
         ?: Messages.UndoMillis
-    val messages = remember(snackbarHost, scope, undoLabel, undoMillis) {
-        Messages(snackbarHost, scope, undoLabel, container::undo, undoMillis)
-    }
+    SideEffect { messages.undoMillis = undoMillis }
     val openProject = { id: String -> nav.openProject(id) }
     val context = LocalContext.current
     val shareFailed = stringResource(R.string.photo_share_failed)
@@ -189,13 +198,8 @@ fun SewFarRoot(container: AppContainer) {
                 stringResource(R.string.time_check_title, name.ifBlank { stringResource(R.string.project_untitled) }, formatDuration(minutes * 60_000L)),
                 initialMinutes = minutes, focusDuration = false,
                 initialDate = Instant.ofEpochMilli(entry.startedAt).atZone(ZoneId.systemDefault()).toLocalDate(),
-                onSave = { date, m ->
-                    container.appScope.launch {
-                        container.projects.editTime(entry.id, date, m)
-                        container.settings.removePendingLongStops(listOf(entry.id))
-                    }
-                },
-                onDismiss = { container.appScope.launch { container.settings.removePendingLongStops(listOf(entry.id)) } },
+                onSave = { date, m -> shell.answerLongStop(entry.id) { container.projects.editTime(entry.id, date, m) } },
+                onDismiss = { shell.answerLongStop(entry.id) },
             )
         } }
         // SPEC 8.2: nothing can be edited while a restore replaces the data; no buttons, back does nothing.
@@ -220,7 +224,7 @@ fun SewFarRoot(container: AppContainer) {
         // Insets are 0 on purpose: each screen has its own Scaffold that handles them.
         @Suppress("UnusedMaterial3ScaffoldPaddingParameter")
         Scaffold(contentWindowInsets = WindowInsets(0), snackbarHost = {
-            SnackbarHost(snackbarHost, Modifier.navigationBarsPadding().padding(bottom = if (hasAdd) 72.dp else 0.dp)) // "+" is 56 dp, 16 dp from the edge
+            SnackbarHost(messages.host, Modifier.navigationBarsPadding().padding(bottom = if (hasAdd) 72.dp else 0.dp)) // "+" is 56 dp, 16 dp from the edge
         }) { _ ->
             NavHost(
                 nav,

@@ -58,6 +58,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.withResumed
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
@@ -292,6 +294,16 @@ fun DeleteButton(name: String, note: String? = null, onDelete: () -> Unit) {
             dismissButton = { TextButton(onClick = { confirming = false }) { Text(stringResource(R.string.action_cancel)) } },
         )
     }
+}
+
+/**
+ * Closes a page whose record is [gone]. Waits until the page is ready, as [onBack] ignores one that is still opening: the
+ * deletion may finish just while the phone is turned.
+ */
+@Composable
+fun CloseWhen(gone: Boolean, onBack: () -> Unit) {
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(gone) { if (gone) lifecycle.withResumed { onBack() } }
 }
 
 /** Frame of a detail page (SPEC 2): back, [title], edit (if [onEdit]) and delete, which asks first and then calls [onDelete]. */

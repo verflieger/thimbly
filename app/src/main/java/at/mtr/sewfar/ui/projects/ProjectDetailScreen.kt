@@ -43,7 +43,6 @@ import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -66,7 +65,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.mtr.sewfar.R
 import at.mtr.sewfar.data.ProjectDetailState
-import at.mtr.sewfar.data.db.DeletionToken
 import at.mtr.sewfar.data.db.LinkedPattern
 import at.mtr.sewfar.data.db.doneOn
 import at.mtr.sewfar.domain.ProjectStatus
@@ -76,6 +74,7 @@ import at.mtr.sewfar.ui.common.AddDetails
 import at.mtr.sewfar.ui.common.EditableText
 import at.mtr.sewfar.ui.common.EditableValue
 import at.mtr.sewfar.ui.common.DatePickDialog
+import at.mtr.sewfar.ui.common.CloseWhen
 import at.mtr.sewfar.ui.common.DetailScaffold
 import at.mtr.sewfar.ui.common.EntityPicker
 import at.mtr.sewfar.ui.common.FormDialog
@@ -124,8 +123,6 @@ fun ProjectDetailScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val messages = LocalMessages.current
     val scope = rememberCoroutineScope()
-    val deletedText = stringResource(R.string.project_deleted)
-    val removedText = stringResource(R.string.removed)
     var dialog by rememberSaveable { mutableStateOf<PageDialog?>(null) }
     var sharing by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -134,12 +131,8 @@ fun ProjectDetailScreen(
     val pdfFailed = stringResource(R.string.pdf_failed)
 
     // Deleted elsewhere: nothing to show.
-    LaunchedEffect(state.loaded, state.project) { if (state.loaded && state.project == null) onBack() }
+    CloseWhen(state.loaded && state.project == null, onBack)
     val project = state.project ?: return
-
-    fun removeWithUndo(remove: suspend () -> DeletionToken?) {
-        scope.launch { remove()?.let { token -> messages.showUndo(removedText, token) } }
-    }
 
     DetailScaffold(
         title = project.name.ifBlank { stringResource(R.string.project_untitled) },
@@ -165,11 +158,8 @@ fun ProjectDetailScreen(
             }, modifier = Modifier.testTag("sharePdf")) { Icon(Icons.Outlined.Share, stringResource(R.string.action_share_pdf)) }
         },
         onDelete = {
-            scope.launch {
-                val token = viewModel.delete()
-                withContext(Dispatchers.Main) { onBack() }
-                if (token != null) messages.showUndo(deletedText, token)
-            }
+            val deleted = viewModel.delete()
+            scope.launch { if (deleted.await() != null) withContext(Dispatchers.Main) { onBack() } }
         },
     ) { padding ->
         Column(
@@ -198,31 +188,24 @@ fun ProjectDetailScreen(
                 }
             }
 
-            if (trackTime || state.running != null) TimeSection(state, viewModel, onRemove = { id -> removeWithUndo { viewModel.deleteTime(id) } })
+            if (trackTime || state.running != null) TimeSection(state, viewModel, onRemove = viewModel::deleteTime)
 
             PhotoStrip(viewModel.photos, onOpenPhoto)
 
             // Empty sections fold into one "Add details" row below the filled ones (SPEC 3.2).
             val addChips = mutableListOf<@Composable () -> Unit>()
 
-            PatternSection(state, viewModel, addChips, onRemove = { link -> removeWithUndo { viewModel.removePattern(link) } }, onOpenPattern = onOpenPattern)
+            PatternSection(state, viewModel, addChips, onRemove = viewModel::removePattern, onOpenPattern = onOpenPattern)
             Stash.entries.forEach { stash ->
                 FabricSection(
                     stash, state, viewModel, addChips,
-                    onRemove = { link -> removeWithUndo { viewModel.removeFabric(link) } }, onOpenFabric = onOpenFabric,
+                    onRemove = viewModel::removeFabric, onOpenFabric = onOpenFabric,
                 )
             }
 
-            PersonSection(
-                state, viewModel, addChips,
-                onRemove = { personId ->
-                    viewModel.setPerson(null)
-                    messages.showUndo(removedText) { viewModel.setPerson(personId) }
-                },
-                onOpenPerson = onOpenPerson,
-            )
-            SetupSection(state, viewModel, addChips, onRemove = { link -> removeWithUndo { viewModel.removeSetup(link) } }, onOpenSetup = onOpenSetup)
-            TagSection(state, viewModel, addChips, onRemove = { link -> removeWithUndo { viewModel.removeTag(link) } })
+            PersonSection(state, viewModel, addChips, onRemove = viewModel::removePerson, onOpenPerson = onOpenPerson)
+            SetupSection(state, viewModel, addChips, onRemove = viewModel::removeSetup, onOpenSetup = onOpenSetup)
+            TagSection(state, viewModel, addChips, onRemove = viewModel::removeTag)
 
             EditableText(stringResource(R.string.project_notes), project.notes, "notes", addChips, onSave = viewModel::setNotes)
 
@@ -473,7 +456,6 @@ private fun TagSection(
     state: ProjectDetailState, viewModel: ProjectDetailViewModel, adds: MutableList<@Composable () -> Unit>, onRemove: (String) -> Unit,
 ) {
     val choices by viewModel.choices.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
     var dialog by rememberSaveable { mutableStateOf<TagDialog?>(null) }
     if (state.tags.isNotEmpty()) {
         Links(stringResource(R.string.project_tags), stringResource(R.string.project_add_tag), "addTag",
@@ -497,7 +479,7 @@ private fun TagSection(
                 selected = names.filter { SearchText.fold(it) in own }.toSet(),
                 onPick = { name ->
                     val link = state.tags.firstOrNull { SearchText.fold(it.name) == SearchText.fold(name.orEmpty()) }
-                    if (link != null) scope.launch { viewModel.removeTag(link.linkId) } else name?.let(viewModel::addTag)
+                    if (link != null) viewModel.untickTag(link.linkId) else name?.let(viewModel::addTag)
                 },
                 onCreate = { name -> dialog = d.copy(atOpen = d.atOpen + name); viewModel.addTag(name) },
                 onDismiss = { dialog = null },

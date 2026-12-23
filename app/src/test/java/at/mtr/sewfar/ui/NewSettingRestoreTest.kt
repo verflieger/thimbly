@@ -1,6 +1,5 @@
 package at.mtr.sewfar.ui
 
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertTextContains
@@ -15,7 +14,6 @@ import androidx.test.core.app.ApplicationProvider
 import at.mtr.sewfar.SewFarApp
 import at.mtr.sewfar.domain.MachineType
 import at.mtr.sewfar.ui.common.LocalMessages
-import at.mtr.sewfar.ui.common.Messages
 import at.mtr.sewfar.ui.library.MachineScreen
 import at.mtr.sewfar.ui.library.MachineViewModel
 import kotlinx.coroutines.runBlocking
@@ -39,7 +37,7 @@ class NewSettingRestoreTest {
         val id = runBlocking { container.machines.create("Juki", MachineType.COVERSTITCH) }
         val restoration = StateRestorationTester(compose)
         restoration.setContent {
-            CompositionLocalProvider(LocalMessages provides Messages(SnackbarHostState(), container.appScope, "Undo", {})) {
+            CompositionLocalProvider(LocalMessages provides container.messages) {
                 MachineScreen(remember { MachineViewModel(container, id) }, onBack = {}, onOpenSetup = {})
             }
         }

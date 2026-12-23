@@ -201,9 +201,9 @@ fun BackupSection(container: AppContainer) {
                     if (on) {
                         folderLauncher.launch(null)
                     } else {
-                        container.appScope.launch {
+                        container.saving.save {
+                            settings.setAutoBackupFolder(null) // first: if it can't be stored, the backup stays on and keeps its folder
                             folder?.let { SafBackupFolder.release(appContext, Uri.parse(it)) }
-                            settings.setAutoBackupFolder(null)
                             AutoBackupWorker.schedule(appContext, enabled = false)
                         }
                     }

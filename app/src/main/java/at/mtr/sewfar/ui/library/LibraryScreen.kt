@@ -42,7 +42,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import at.mtr.sewfar.AppContainer
-import at.mtr.sewfar.ui.common.LocalMessages
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.snapshotFlow
@@ -67,6 +66,7 @@ import at.mtr.sewfar.ui.common.TextDialog
 import at.mtr.sewfar.ui.common.currencyOf
 import at.mtr.sewfar.domain.PurchaseCategory
 import java.time.LocalDate
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -111,12 +111,16 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
 
     suspend fun preparePhoto(photo: PickedPhoto): String = container.photoIntake.prepare(photo)
 
-    suspend fun createFabric(fabric: NewFabric, photoPath: String?, onPhotoFailed: (PhotoResult<String>) -> Unit): String =
-        container.createFabric(fabric, photoPath, onPhotoFailed = onPhotoFailed)
+    // Each create gives the new record's ID, null if it could not be stored.
+    fun createFabric(fabric: NewFabric, photoPath: String?, onPhotoFailed: (PhotoResult<String>) -> Unit): Deferred<String?> =
+        container.saving.save { container.createFabric(fabric, photoPath, onPhotoFailed = onPhotoFailed) }
 
-    suspend fun createFabrics(batch: List<Pair<NewFabric, String>>): PhotoResult<String> = container.createFabrics(batch)
-
-    suspend fun deleteFabrics(ids: List<String>) = container.runInApp { container.fabrics.deleteAll(ids) }
+    /** Several at once (SPEC 4.4) with one Undo for all; null if none could be stored, which [onNoneAdded] is told. */
+    fun createFabrics(
+        batch: List<Pair<NewFabric, String>>, addedText: (PhotoResult<String>) -> String, onNoneAdded: (PhotoResult<String>) -> Unit,
+    ): Deferred<PhotoResult<String>?> = container.saving.withUndo(addedText, undo = { container.fabrics.deleteAll(it.ready) }) {
+        container.createFabrics(batch).also { if (it.ready.isEmpty()) onNoneAdded(it) }.takeIf { it.ready.isNotEmpty() }
+    }
 
     /** Purchases (SPEC 4.3), newest first, and the chosen currency code (null = the phone's). */
     val purchases = container.purchases.observeAll().stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -124,19 +128,18 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
 
     fun today(): LocalDate = container.time.today()
 
-    suspend fun createPurchase(name: String, category: PurchaseCategory, priceCents: Long, boughtOn: LocalDate, shop: String, notes: String): String =
-        container.runInApp {
-            container.purchases.create(name, category, priceCents, boughtOn, shop, notes)
-        }
+    fun createPurchase(name: String, category: PurchaseCategory, priceCents: Long, boughtOn: LocalDate, shop: String, notes: String): Deferred<String?> =
+        container.saving.save { container.purchases.create(name, category, priceCents, boughtOn, shop, notes) }
 
-    suspend fun createPattern(pattern: NewPattern, photoPath: String?, onPhotoFailed: (PhotoResult<String>) -> Unit): String =
-        container.createPattern(pattern, photoPath, onPhotoFailed = onPhotoFailed)
+    fun createPattern(pattern: NewPattern, photoPath: String?, onPhotoFailed: (PhotoResult<String>) -> Unit): Deferred<String?> =
+        container.saving.save { container.createPattern(pattern, photoPath, onPhotoFailed = onPhotoFailed) }
 
     /** A machine always gets its type picked (SPEC 5.1), so it has no default here. */
-    suspend fun createMachine(name: String, type: MachineType, notes: String): String = container.runInApp { container.machines.create(name, type, notes) }
+    fun createMachine(name: String, type: MachineType, notes: String): Deferred<String?> =
+        container.saving.save { container.machines.create(name, type, notes) }
 
-    suspend fun createPerson(name: String, notes: String, measurementsCm: Map<String, Double>, measuredOn: LocalDate): String =
-        container.runInApp { container.persons.create(name, notes, measurementsCm, measuredOn) }
+    fun createPerson(name: String, notes: String, measurementsCm: Map<String, Double>, measuredOn: LocalDate): Deferred<String?> =
+        container.saving.save { container.persons.create(name, notes, measurementsCm, measuredOn) }
 }
 
 /** One Sewing room list: patterns, people, machines (with their settings) or expenses (SPEC 2, 4, 5). */
@@ -154,7 +157,6 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
     val stash = if (tab == LibraryTab.NOTIONS) Stash.NOTIONS else Stash.FABRICS
     var creatingFabric by rememberSaveable { mutableStateOf(false) }
     var batchesAdded by rememberSaveable { mutableIntStateOf(0) }
-    val messages = LocalMessages.current
     val res = LocalResources.current
     val fabrics by viewModel.fabrics.collectAsStateWithLifecycle()
     val purchases by viewModel.purchases.collectAsStateWithLifecycle()
@@ -233,11 +235,14 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
         }
     }
     val showPhotoProblem = photoProblemMessage()
+    fun openOnceStored(created: Deferred<String?>) {
+        scope.launch { created.await()?.let { id -> withContext(Dispatchers.Main) { onOpen(tab, id) } } }
+    }
     if (creatingPerson) {
         NewPersonDialog(
             onSave = { name, notes, measurements, measuredOn ->
                 creatingPerson = false
-                scope.launch { val id = viewModel.createPerson(name, notes, measurements, measuredOn); withContext(Dispatchers.Main) { onOpen(LibraryTab.PEOPLE, id) } }
+                openOnceStored(viewModel.createPerson(name, notes, measurements, measuredOn))
             },
             onDismiss = { creatingPerson = false },
         )
@@ -247,10 +252,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
             currency = currency, today = viewModel.today(),
             onSave = { name, category, cents, date, shop, notes ->
                 creatingPurchase = false
-                scope.launch {
-                    val id = viewModel.createPurchase(name, category, cents, date, shop, notes)
-                    withContext(Dispatchers.Main) { onOpen(LibraryTab.PURCHASES, id) }
-                }
+                openOnceStored(viewModel.createPurchase(name, category, cents, date, shop, notes))
             },
             onDismiss = { creatingPurchase = false },
         )
@@ -260,7 +262,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
             prepare = viewModel::preparePhoto,
             onSave = { pattern, photo ->
                 creatingPattern = false
-                scope.launch { val id = viewModel.createPattern(pattern, photo, showPhotoProblem); withContext(Dispatchers.Main) { onOpen(LibraryTab.PATTERNS, id) } }
+                openOnceStored(viewModel.createPattern(pattern, photo, showPhotoProblem))
             },
             onDismiss = { creatingPattern = false },
         )
@@ -270,29 +272,22 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
             stash, currency = currency, today = viewModel.today(), prepare = viewModel::preparePhoto,
             onSave = { fabric, photo ->
                 creatingFabric = false
-                scope.launch {
-                    val id = viewModel.createFabric(fabric, photo, showPhotoProblem)
-                    withContext(Dispatchers.Main) { onOpen(tab, id) }
-                }
+                openOnceStored(viewModel.createFabric(fabric, photo, showPhotoProblem))
             },
             onDismiss = { creatingFabric = false },
             onSaveSeveral = { batch ->
                 creatingFabric = false
-                // Not the screen's scope: Undo and the failed photos must show after a rotation too.
-                viewModel.viewModelScope.launch {
-                    val added = viewModel.createFabrics(batch)
-                    if (added.ready.isEmpty()) {
-                        showPhotoProblem(added)
-                        return@launch
-                    }
-                    val text = res.getQuantityString(stash.batchAdded, added.ready.size, added.ready.size)
-                    messages.showUndo(listOfNotNull(text, added.problem(res)).joinToString("\n")) { viewModel.deleteFabrics(added.ready) }
-                    scope.launch {
-                        // Only once the list has them: a grid already at the top would stay at its old first tile.
-                        snapshotFlow { fabrics }.first { list -> list.orEmpty().any { it.fabric.fabric.id == added.ready.first() } }
-                        search.close()
-                        batchesAdded++
-                    }
+                val stored = viewModel.createFabrics(
+                    batch,
+                    addedText = { listOfNotNull(res.getQuantityString(stash.batchAdded, it.ready.size, it.ready.size), it.problem(res)).joinToString("\n") },
+                    onNoneAdded = showPhotoProblem,
+                )
+                scope.launch {
+                    val added = stored.await() ?: return@launch
+                    // Only once the list has them: a grid already at the top would stay at its old first tile.
+                    snapshotFlow { fabrics }.first { list -> list.orEmpty().any { it.fabric.fabric.id == added.ready.first() } }
+                    search.close()
+                    batchesAdded++
                 }
             },
         )
@@ -301,7 +296,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
         NewMachineDialog(
             onSave = { name, type, notes ->
                 creatingMachine = false
-                scope.launch { val id = viewModel.createMachine(name, type, notes); withContext(Dispatchers.Main) { onOpen(LibraryTab.MACHINES, id) } }
+                openOnceStored(viewModel.createMachine(name, type, notes))
             },
             onDismiss = { creatingMachine = false },
         )

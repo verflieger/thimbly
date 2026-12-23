@@ -14,6 +14,7 @@ import at.mtr.sewfar.domain.coloursOf
 import at.mtr.sewfar.domain.enumOrNull
 import at.mtr.sewfar.ui.common.label
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -124,26 +125,30 @@ class ProjectListViewModel(private val container: AppContainer) : ViewModel() {
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProjectListState())
 
     fun setCollapsed(status: ProjectStatus, collapsed: Boolean) {
-        container.appScope.launch { container.settings.setSectionCollapsed(status, collapsed) }
+        container.saving.save { container.settings.setSectionCollapsed(status, collapsed) }
     }
 
     fun snoozeBackupReminder() {
-        container.appScope.launch { container.settings.snoozeBackupReminder(container.time.nowMillis() + BackupReminderSnoozeMillis) }
+        container.saving.save { container.settings.snoozeBackupReminder(container.time.nowMillis() + BackupReminderSnoozeMillis) }
     }
 
     fun turnOffBackupReminder() {
-        container.appScope.launch { container.settings.setBackupReminderOff(true) }
+        container.saving.save { container.settings.setBackupReminderOff(true) }
     }
 
-    suspend fun useBackupFolder(folder: android.net.Uri): Boolean = container.useAutoBackupFolder(folder)
+    /** Tells [onDone] whether it worked, also if the page was left or recreated meanwhile. */
+    fun useBackupFolder(folder: android.net.Uri, onDone: (Boolean) -> Unit) {
+        container.appScope.launch { onDone(container.useAutoBackupFolder(folder)) }
+    }
 
-    suspend fun create(name: String): String = container.runInApp { container.projects.create(name) }
+    /** Gives the new project's ID, null if it could not be stored. */
+    fun create(name: String): Deferred<String?> = container.saving.save { container.projects.create(name) }
 
     fun startTimer(id: String) {
-        container.appScope.launch { container.projects.startTimer(id) }
+        container.saving.save { container.projects.startTimer(id) }
     }
 
     fun stopTimer(id: String) {
-        container.appScope.launch { container.projects.stopTimer(id) }
+        container.saving.save { container.projects.stopTimer(id) }
     }
 }

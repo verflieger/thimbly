@@ -78,12 +78,7 @@ class StopTimerReceiver : BroadcastReceiver() {
         val projectId = intent.getStringExtra(TimerNotification.ExtraProject) ?: return
         val container = (context.applicationContext as SewFarApp).container
         val pending = goAsync()
-        container.appScope.launch {
-            try {
-                container.projects.stopTimer(projectId)
-            } finally {
-                pending.finish()
-            }
-        }
+        // If it can't be stored the timer runs on, and so does the notification; the message waits until Thimbly is open.
+        container.saving.save { container.projects.stopTimer(projectId) }.invokeOnCompletion { pending.finish() }
     }
 }

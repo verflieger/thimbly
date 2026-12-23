@@ -4,14 +4,12 @@ import android.content.res.Resources
 import androidx.compose.ui.platform.LocalResources
 import at.mtr.sewfar.ui.common.PhotoGridCells
 import at.mtr.sewfar.ui.common.DateField
-import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.format
 import at.mtr.sewfar.ui.common.formatMoney
 import at.mtr.sewfar.ui.common.currencyOf
 import at.mtr.sewfar.ui.photos.OwnerPhotos
 import java.util.Currency
 import java.time.LocalDate
-import at.mtr.sewfar.data.db.DeletionToken
 import at.mtr.sewfar.data.db.PurchaseEntity
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flatMapLatest
@@ -101,7 +99,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -157,8 +154,6 @@ import at.mtr.sewfar.ui.projects.typedLabel
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.CoroutineStart
-import kotlinx.coroutines.launch
 
 // ---- Stash of fabrics and notions (SPEC 4.4, 4.5) ----
 
@@ -744,14 +739,12 @@ class FabricViewModel(container: AppContainer, private val id: String) : RecordV
     override val projectsFlow = repo.observeProjects(id)
     val photos = OwnerPhotos(container, PhotoOwner.FABRIC, id, viewModelScope)
 
-    override suspend fun delete() = container.runInApp { repo.delete(id) }
+    override suspend fun deleteRecord() = repo.delete(id)
 
     fun edit(change: (FabricEntity) -> FabricEntity) = write { repo.edit(id, change) }
 
-    /** A tap on a colour (SPEC 4.4). Starts at once instead of being queued, so quick taps are stored in the order tapped. */
-    fun tapColour(colour: FabricColour) {
-        app.launch(start = CoroutineStart.UNDISPATCHED) { repo.edit(id) { it.copy(colour = toggleColour(it.colour, colour)) } }
-    }
+    /** A tap on a colour (SPEC 4.4). */
+    fun tapColour(colour: FabricColour) = write { repo.edit(id) { it.copy(colour = toggleColour(it.colour, colour)) } }
 
     fun setLeft(leftCm: Int?) = write { repo.setLeft(id, leftCm) }
 
@@ -771,7 +764,9 @@ class FabricViewModel(container: AppContainer, private val id: String) : RecordV
     }
 
     /** Deletes the fabric's expense (Undo, SPEC 6). */
-    suspend fun removePrice(): DeletionToken? = container.runInApp { purchase.value?.let { container.purchases.delete(it.id) } }
+    fun removePrice() {
+        container.saving.delete(R.string.fabric_price_removed) { purchase.value?.let { container.purchases.delete(it.id) } }
+    }
 }
 
 /** The texts of a fabric's details (SPEC 4.4), in page order: label, value, how to store an edit. */
@@ -795,13 +790,10 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
     val currency = currencyOf(viewModel.currency.collectAsStateWithLifecycle().value)
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val locale = currentLocale
-    val messages = LocalMessages.current
-    val scope = rememberCoroutineScope()
-    val removedText = stringResource(R.string.fabric_price_removed)
     val hasUsed by viewModel.hasUsed.collectAsStateWithLifecycle()
     val stash = Stash.of(viewModel.state.collectAsStateWithLifecycle().value?.value?.fabric?.notionKind)
     RecordScreen(
-        viewModel, stringResource(stash.deleted), onBack, onOpenProject,
+        viewModel, stash.deleted, onBack, onOpenProject,
         titleOf = { fabricLabel(it.fabric) }, nameOf = { it.fabric.name }, nameLabel = stringResource(R.string.fabric_name_optional), nameRequired = false,
         onRename = { name -> viewModel.edit { it.copy(name = name.trim()) } }, notionKindOf = { it.fabric.notionKind },
     ) { item ->
@@ -858,11 +850,7 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
                 BoughtDialog(
                     bought?.priceCents, bought?.shop.orEmpty(), bought?.boughtOn ?: viewModel.today(), currency,
                     onSave = { cents, shop, date -> viewModel.setBought(label, cents, shop, date); editing = null },
-                    onRemove = {
-                        editing = null
-                        scope.launch { viewModel.removePrice()?.let { messages.showUndo(removedText, it) } }
-                        Unit
-                    }.takeIf { bought != null },
+                    onRemove = { editing = null; viewModel.removePrice() }.takeIf { bought != null },
                     onDismiss = { editing = null },
                 )
             }

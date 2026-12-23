@@ -1,10 +1,12 @@
 package at.mtr.sewfar.ui.photos
 
 import at.mtr.sewfar.AppContainer
+import at.mtr.sewfar.R
 import at.mtr.sewfar.data.coverOf
-import at.mtr.sewfar.data.db.DeletionToken
 import at.mtr.sewfar.data.db.PhotoEntity
 import at.mtr.sewfar.data.oldestCovers
+import at.mtr.sewfar.data.photos.PhotoEdit
+import at.mtr.sewfar.data.photos.PhotoImportException
 import at.mtr.sewfar.data.photos.PhotoResult
 import at.mtr.sewfar.data.photos.PickedPhoto
 import at.mtr.sewfar.domain.PhotoOwner
@@ -41,10 +43,28 @@ class OwnerPhotos(private val container: AppContainer, private val owner: PhotoO
         }
     }
 
-    suspend fun delete(photoId: String): DeletionToken? = container.runInApp { repo.delete(photoId) }
+    /** Deletes with Undo (SPEC 6). */
+    fun delete(photoId: String) {
+        container.saving.delete(R.string.photo_deleted) { repo.delete(photoId) }
+    }
+
+    /** Rotates and crops with Undo (SPEC 3.5). */
+    fun edit(photoId: String, edit: PhotoEdit) {
+        container.saving.withUndo({ container.string(R.string.photo_edited) }, undo = container::undo, failed = R.string.photo_edit_failed) {
+            try {
+                repo.edit(photoId, edit) ?: throw PhotoImportException("The photo is gone")
+            } catch (e: OutOfMemoryError) {
+                throw PhotoImportException("Too large to edit", e)
+            }
+        }
+    }
+
+    fun setCaption(photoId: String, caption: String) {
+        container.saving.save { repo.setCaption(photoId, caption) }
+    }
 
     /** Pins [photoId] as the cover; null returns to the automatic one. */
     fun setCover(photoId: String?) {
-        container.appScope.launch { repo.setCover(owner, ownerId, photoId) }
+        container.saving.save { repo.setCover(owner, ownerId, photoId) }
     }
 }

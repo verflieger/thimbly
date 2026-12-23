@@ -39,7 +39,6 @@ import at.mtr.sewfar.ui.common.SectionHeader
 import at.mtr.sewfar.ui.common.currentLocale
 import java.util.Currency
 import java.util.Locale
-import kotlinx.coroutines.launch
 
 /** Settings (SPEC 9). */
 @OptIn(ExperimentalMaterial3Api::class)
@@ -54,7 +53,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
     val locale = currentLocale
     val currency = currencyOf(currencyCode)
     var pickingCurrency by rememberSaveable { mutableStateOf(false) }
-    val scope = container.appScope // a change made just before leaving is still saved
+    val saving = container.saving
     Scaffold(
         topBar = {
             TopAppBar(
@@ -76,7 +75,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                     trailingContent = {
                         Switch(
                             checked = dynamicColor,
-                            onCheckedChange = { enabled -> scope.launch { settings.setDynamicColor(enabled) } },
+                            onCheckedChange = { enabled -> saving.save { settings.setDynamicColor(enabled) } },
                         )
                     },
                 )
@@ -96,7 +95,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                 trailingContent = {
                     Switch(
                         checked = trackTime,
-                        onCheckedChange = { enabled -> scope.launch { settings.setTrackTime(enabled) } },
+                        onCheckedChange = { enabled -> saving.save { settings.setTrackTime(enabled) } },
                         modifier = Modifier.testTag("trackTime"),
                     )
                 },
@@ -109,7 +108,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                 trailingContent = {
                     Switch(
                         checked = finePhotos,
-                        onCheckedChange = { enabled -> scope.launch { settings.setFinePhotos(enabled) } },
+                        onCheckedChange = { enabled -> saving.save { settings.setFinePhotos(enabled) } },
                         modifier = Modifier.testTag("finePhotos"),
                     )
                 },
@@ -126,7 +125,7 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
         }
     }
     if (pickingCurrency) {
-        CurrencyDialog(currency, onPick = { c -> pickingCurrency = false; scope.launch { settings.setCurrency(c.currencyCode) } }, onDismiss = { pickingCurrency = false })
+        CurrencyDialog(currency, onPick = { c -> pickingCurrency = false; saving.save { settings.setCurrency(c.currencyCode) } }, onDismiss = { pickingCurrency = false })
     }
 }
 

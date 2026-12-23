@@ -46,8 +46,8 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
   return both; `Stash` (`ui/library/Fabrics.kt`) splits them and holds the texts that differ. `amountCm`/`usedCm` hold
   pieces for kinds counted by the piece: show them with `formatAmount`, read them with `Lengths.parseAmount`.
 - **Data rules** (SPEC 1, 6, 7): UUID string keys. Delete through `SoftDeleter`, which stamps `deletedAt` on the row
-  and its cascade (SPEC 6) and returns a `DeletionToken`; the UI passes it to `messages.showUndo(text, token)`,
-  which undoes through `AppContainer.undo` (repositories have no `undo`). After the 60 s Undo window
+  and its cascade (SPEC 6) and returns a `DeletionToken`; `container.saving.delete` shows the Undo bar for it
+  and undoes through `AppContainer.undo` (repositories have no `undo`). After the 60 s Undo window
   `SoftDeleter.purge` removes the rows for good and logs each in `deletion_log` (for a future sync); the app runs it
   on start and after each deletion. A deletion must never contain a running time entry (SPEC 3.3). Add any new table
   to `AllTables` (parents first) and each of its foreign keys to `Cascade` or `Detach`; `TableRegistryTest` checks
@@ -100,10 +100,13 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
   UI: `rememberTakePhoto` (TakePicture → cache temp file via FileProvider, no CAMERA permission),
   `rememberPickPhotos` (Photo Picker), `PhotoImage` (via `LocalPhotoLoader`), `PhotoStrip`, `PhotoViewerRoute`; sharing (photos, backups) goes through `shareFile`.
   Photo tests need `@GraphicsMode(NATIVE)`.
-- **UI conventions**: ViewModels are created with `viewModel { XViewModel(container) }`; their writes run in
-  `container.appScope` so edits saved while leaving a screen survive.
+- **UI conventions**: ViewModels are created with `viewModel { XViewModel(container) }`; every write goes through
+  `container.saving` (`ui/common/Saving.kt`): `save { … }`, `delete(deletedText) { … }`, `withUndo(…)` for other changes with Undo.
+  It finishes when the page is left, reports a storage or database error and shows Undo, so never launch a write or show
+  an Undo bar yourself. Call it directly in the tap; `await()` the result (null = not stored) only for what the open page does next.
+  Backup, restore and `PhotoIntake` report on their own.
   Text inputs use `FormField` in a form, else `LabeledTextField` (label fixed above the field; tests find fields by tag, not label).
-  Snackbars (incl. Undo) go through `LocalMessages`. Pickers are `EntityPicker` (search + "Create …" from the typed
+  Other snackbars go through `LocalMessages` (`container.messages`, which lives as long as the app). Pickers are `EntityPicker` (search + "Create …" from the typed
   name; for a pattern, person or machine it opens the "New …" dialog with the name filled in); show only one dialog at a time (except a field's dialog on top of its form, SPEC 2). After a suspend call, navigate inside `withContext(Dispatchers.Main)`.
 - Tests use `TestDb` (in-memory Room + `FakeTime`) under Robolectric. UI flow tests keep Robolectric's default screen
   (a larger `w…dp-h…dp` qualifier made dialogs with text fields never go idle) and reach off-screen controls with

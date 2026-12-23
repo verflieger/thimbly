@@ -30,7 +30,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.DisposableEffect
 import java.util.concurrent.atomic.AtomicBoolean
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -44,7 +43,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.mtr.sewfar.R
-import at.mtr.sewfar.data.db.DeletionToken
 import at.mtr.sewfar.data.db.PhotoEntity
 import at.mtr.sewfar.data.photos.PhotoResult
 import at.mtr.sewfar.data.photos.PickedPhoto
@@ -54,7 +52,6 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import kotlinx.coroutines.launch
 
 /** The photo strip of one owner, with its cover and pin (SPEC 3.5). */
 @Composable
@@ -74,15 +71,13 @@ fun PhotoStrip(photos: OwnerPhotos, onOpen: (String) -> Unit) {
 fun PhotoStrip(
     photos: List<PhotoEntity>,
     add: (List<PickedPhoto>, onDone: (PhotoResult<String>) -> Unit) -> Unit,
-    delete: suspend (String) -> DeletionToken?,
+    delete: (String) -> Unit,
     onOpen: (String) -> Unit,
     coverId: String? = null,
     pinnedId: String? = null,
     setCover: ((String?) -> Unit)? = null,
 ) {
     val messages = LocalMessages.current
-    val deletedText = stringResource(R.string.photo_deleted)
-    val scope = rememberCoroutineScope()
     val addedText = stringResource(R.string.photo_added)
     val anotherText = stringResource(R.string.photo_another)
     val showProblem = photoProblemMessage()
@@ -131,7 +126,7 @@ fun PhotoStrip(
                             leadingIcon = { Icon(Icons.Outlined.Delete, null) },
                             onClick = {
                                 menuOpen = false
-                                scope.launch { delete(photo.id)?.let { token -> messages.showUndo(deletedText, token) } }
+                                delete(photo.id)
                             },
                         )
                     }

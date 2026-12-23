@@ -75,10 +75,7 @@ object ImageProcessor {
             Canvas(it).apply { drawColor(Color.WHITE); drawBitmap(result, 0f, 0f, null) }
         }
         try {
-            // Through memory: compress() swallows a write error, and a full storage must be told apart (SPEC 4.4).
-            val jpeg = ByteArrayOutputStream()
-            if (!opaque.compress(Bitmap.CompressFormat.JPEG, Quality, jpeg)) throw PhotoImportException("Encoding failed")
-            target.outputStream().use(jpeg::writeTo)
+            opaque.writeJpeg(target)
         } finally {
             if (opaque !== result) opaque.recycle()
             if (result !== decoded) result.recycle()
@@ -96,13 +93,18 @@ object ImageProcessor {
         val h = ((b * decoded.height).toInt() - y).coerceIn(1, decoded.height - y)
         val result = Bitmap.createBitmap(decoded, x, y, w, h, Matrix().apply { postRotate(90f * edit.quarterTurns.mod(4)) }, true)
         try {
-            target.outputStream().use { out ->
-                if (!result.compress(Bitmap.CompressFormat.JPEG, Quality, out)) throw PhotoImportException("Encoding failed")
-            }
+            result.writeJpeg(target)
         } finally {
             if (result !== decoded) result.recycle()
             decoded.recycle()
         }
+    }
+
+    /** Through memory: compress() swallows a write error, and a full storage must be told apart (SPEC 2, 4.4). */
+    private fun Bitmap.writeJpeg(target: File) {
+        val jpeg = ByteArrayOutputStream()
+        if (!compress(Bitmap.CompressFormat.JPEG, Quality, jpeg)) throw PhotoImportException("Encoding failed")
+        target.outputStream().use(jpeg::writeTo)
     }
 
     /**

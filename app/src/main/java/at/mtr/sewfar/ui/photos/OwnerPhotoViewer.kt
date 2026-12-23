@@ -12,9 +12,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.mtr.sewfar.AppContainer
 import at.mtr.sewfar.R
 import at.mtr.sewfar.domain.PhotoOwner
-import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.TextDialog
-import kotlinx.coroutines.launch
 
 /**
  * The photo viewer of one project, pattern or fabric (SPEC 3.5), opened at [photoId]: captions and days, delete with
@@ -26,10 +24,6 @@ fun OwnerPhotoViewer(container: AppContainer, owner: PhotoOwner, ownerId: String
     val owned = remember(owner, ownerId) { OwnerPhotos(container, owner, ownerId, scope) }
     val photos by owned.photos.collectAsStateWithLifecycle()
     val pinnedId by owned.pinnedId.collectAsStateWithLifecycle()
-    val messages = LocalMessages.current
-    val deletedText = stringResource(R.string.photo_deleted)
-    val editedText = stringResource(R.string.photo_edited)
-    val editFailedText = stringResource(R.string.photo_edit_failed)
     var editingCaption by rememberSaveable { mutableStateOf<String?>(null) }
     var editingPhoto by rememberSaveable { mutableStateOf<String?>(null) }
     val list = photos ?: return
@@ -41,7 +35,7 @@ fun OwnerPhotoViewer(container: AppContainer, owner: PhotoOwner, ownerId: String
         dayOf = { id -> days[id].orEmpty() },
         captionHint = stringResource(R.string.photo_add_caption),
         onCaption = { id -> editingCaption = id },
-        onDelete = { id -> scope.launch { owned.delete(id)?.let { messages.showUndo(deletedText, it) } } },
+        onDelete = owned::delete,
         pinnedId = pinnedId,
         onSetCover = owned::setCover,
         onShare = onShare,
@@ -50,15 +44,7 @@ fun OwnerPhotoViewer(container: AppContainer, owner: PhotoOwner, ownerId: String
     editingPhoto?.let { id ->
         PhotoEditDialog(
             id,
-            onDone = { edit ->
-                editingPhoto = null
-                // appScope: closing the viewer mid-save must not turn a saved edit into "could not be edited".
-                container.appScope.launch {
-                    val edited = runCatching { container.photos.edit(id, edit) }
-                        .onFailure { android.util.Log.w("SewFar", "Photo edit failed", it) }.getOrNull()
-                    if (edited != null) messages.showUndo(editedText) { container.undo(edited) } else messages.show(editFailedText)
-                }
-            },
+            onDone = { edit -> editingPhoto = null; owned.edit(id, edit) },
             onDismiss = { editingPhoto = null },
         )
     }
@@ -66,7 +52,7 @@ fun OwnerPhotoViewer(container: AppContainer, owner: PhotoOwner, ownerId: String
         TextDialog(
             stringResource(R.string.photo_caption), stringResource(R.string.photo_caption),
             initial = byId[id]?.caption.orEmpty(), required = false,
-            onSave = { text -> container.appScope.launch { container.photos.setCaption(id, text) }; editingCaption = null },
+            onSave = { text -> owned.setCaption(id, text); editingCaption = null },
             onDismiss = { editingCaption = null },
         )
     }

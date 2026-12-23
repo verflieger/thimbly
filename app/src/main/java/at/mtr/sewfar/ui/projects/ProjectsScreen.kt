@@ -120,7 +120,7 @@ fun ProjectsScreen(
     val backupOnText = stringResource(R.string.backup_reminder_on)
     val backupFailedText = stringResource(R.string.backup_failed)
     val chooseBackupFolder = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) scope.launch { messages.show(if (viewModel.useBackupFolder(uri)) backupOnText else backupFailedText) }
+        if (uri != null) viewModel.useBackupFolder(uri) { on -> messages.show(if (on) backupOnText else backupFailedText) }
     }
 
     Scaffold(
@@ -226,7 +226,8 @@ fun ProjectsScreen(
         NewProjectDialog(
             onCreate = { name ->
                 naming = false
-                scope.launch { val id = viewModel.create(name); withContext(Dispatchers.Main) { onOpenProject(id) } }
+                val created = viewModel.create(name)
+                scope.launch { created.await()?.let { id -> withContext(Dispatchers.Main) { onOpenProject(id) } } }
             },
             onDismiss = { naming = false },
         )

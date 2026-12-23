@@ -2,11 +2,9 @@ package at.mtr.sewfar.ui
 
 import android.annotation.SuppressLint
 import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -24,7 +22,6 @@ import at.mtr.sewfar.SewFarApp
 import at.mtr.sewfar.data.SettingsRepository
 import at.mtr.sewfar.data.backup.AutoBackup
 import at.mtr.sewfar.ui.common.LocalMessages
-import at.mtr.sewfar.ui.common.Messages
 import at.mtr.sewfar.ui.settings.SettingsScreen
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.first
@@ -61,7 +58,7 @@ class SettingsScreenTest {
 
         var open by mutableStateOf(true)
         compose.setContent {
-            CompositionLocalProvider(LocalMessages provides Messages(SnackbarHostState(), container.appScope, "Undo", {})) {
+            CompositionLocalProvider(LocalMessages provides container.messages) {
                 if (open) SettingsScreen(container, onBack = {})
             }
         }
@@ -80,7 +77,7 @@ class SettingsScreenTest {
         runBlocking { container.settings.recordAutoBackup(success = false, error = AutoBackup.ERROR_STORAGE_FULL, at = 0) }
         try {
             compose.setContent {
-                CompositionLocalProvider(LocalMessages provides Messages(SnackbarHostState(), container.appScope, "Undo", {})) {
+                CompositionLocalProvider(LocalMessages provides container.messages) {
                     SettingsScreen(container, onBack = {})
                 }
             }
@@ -110,10 +107,9 @@ class SettingsScreenTest {
         runBlocking { container.settings.setAutoBackupFolder("content://folder") }
         try {
             compose.setContent {
-                val snackbars = remember { SnackbarHostState() }
-                CompositionLocalProvider(LocalMessages provides Messages(snackbars, container.appScope, "Undo", {})) {
+                CompositionLocalProvider(LocalMessages provides container.messages) {
                     SettingsScreen(container, onBack = {})
-                    SnackbarHost(snackbars)
+                    SnackbarHost(container.messages.host)
                 }
             }
             compose.waitUntil(5_000) { compose.onAllNodesWithText("Back up now").fetchSemanticsNodes().isNotEmpty() }

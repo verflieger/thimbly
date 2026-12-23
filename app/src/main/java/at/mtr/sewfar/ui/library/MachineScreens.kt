@@ -67,7 +67,7 @@ class MachineViewModel(container: AppContainer, private val id: String) : Record
     val setups: StateFlow<List<SetupRow>> = repo.observeSetups().map { all -> all.filter { it.machineId == id } }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
-    override suspend fun delete() = container.runInApp { repo.delete(id) }
+    override suspend fun deleteRecord() = repo.delete(id)
 
     fun rename(name: String) = write { repo.edit(id) { it.copy(name = name) } }
     fun setNotes(notes: String) = write { repo.edit(id) { it.copy(notes = notes) } }
@@ -81,7 +81,7 @@ fun MachineScreen(viewModel: MachineViewModel, onBack: () -> Unit, onOpenSetup: 
     var newSetup by rememberSaveable { mutableStateOf<SetupDraft?>(null) }
     val machine = viewModel.state.collectAsStateWithLifecycle().value?.value
     RecordScreen(
-        viewModel, stringResource(R.string.machine_deleted), onBack, onOpenProject = {},
+        viewModel, R.string.machine_deleted, onBack, onOpenProject = {},
         titleOf = { it.name }, nameOf = { it.name }, nameLabel = stringResource(R.string.machine_name), onRename = viewModel::rename,
     ) { machine ->
         // A machine never changes kind: the type is picked when it is created (SPEC 5.1).
@@ -128,7 +128,7 @@ class SetupViewModel(container: AppContainer, private val id: String) : RecordVi
     }
     override val projectsFlow = repo.observeSetupProjects(id)
 
-    override suspend fun delete() = container.runInApp { repo.deleteSetup(id) }
+    override suspend fun deleteRecord() = repo.deleteSetup(id)
 
     fun rename(title: String) = write { repo.editSetup(id) { it.copy(title = title) } }
     fun setNotes(notes: String) = write { repo.editSetup(id) { it.copy(notes = notes) } }
@@ -146,7 +146,7 @@ fun SetupScreen(
 ) {
     var editingValues by rememberSaveable { mutableStateOf(false) }
     RecordScreen(
-        viewModel, stringResource(R.string.setup_deleted), onBack, onOpenProject,
+        viewModel, R.string.setup_deleted, onBack, onOpenProject,
         titleOf = { it.setup.title.ifBlank { stringResource(R.string.setup_untitled) } },
         nameOf = { it.setup.title }, nameLabel = stringResource(R.string.setup_title), onRename = viewModel::rename,
     ) { detail ->

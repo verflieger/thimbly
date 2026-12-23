@@ -29,6 +29,9 @@ import at.mtr.sewfar.data.photos.PhotoIntake
 import at.mtr.sewfar.data.photos.PhotoLoader
 import at.mtr.sewfar.data.photos.PhotoResult
 import at.mtr.sewfar.data.photos.PickedPhoto
+import at.mtr.sewfar.ui.common.Messages
+import at.mtr.sewfar.ui.common.Saving
+import androidx.compose.material3.SnackbarHostState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -39,11 +42,18 @@ import kotlinx.coroutines.launch
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.PhotoOwner
 import java.io.File
+import java.io.IOException
 
 /** Creates and owns long-lived objects (database, repositories, settings). */
 class AppContainer(private val context: Context) {
     /** Lives as long as the app process; for work that must not be cancelled with a screen. */
     val appScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    /** The app's snackbars; a message waits here until a screen is open. */
+    val messages = Messages(SnackbarHostState(), CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)) { string(R.string.action_undo) }
+
+    /** Stores changes, deletes and offers Undo: every write from a screen goes through it. */
+    val saving = Saving(appScope, messages, ::string, ::undo)
 
     val time = TimeSource()
 
@@ -51,7 +61,7 @@ class AppContainer(private val context: Context) {
 
     private val deleter: SoftDeleter by lazy { SoftDeleter(database, time, onDelete = ::schedulePurge) }
 
-    val projects: ProjectRepository by lazy { ProjectRepository(database, deleter, time) { settings.addPendingLongStops(it) } }
+    val projects: ProjectRepository by lazy { ProjectRepository(database, deleter, time, ::rememberLongStops) }
     val patterns: PatternRepository by lazy { PatternRepository(database, deleter, time) }
     val persons: PersonRepository by lazy { PersonRepository(database, deleter, time) }
     val machines: MachineRepository by lazy { MachineRepository(database, deleter, time) }
@@ -82,16 +92,13 @@ class AppContainer(private val context: Context) {
     /** A text in the app's language, for searches built outside the UI (the list's fabric types). */
     fun string(id: Int): String = context.getString(id)
 
-    /** Restores everything one deletion removed (SPEC 6); runs in [appScope]. The only way to undo a deletion. */
-    suspend fun undo(token: DeletionToken) = runInApp { deleter.undo(token) }
+    /** Restores everything one deletion removed (SPEC 6), the only way to undo a deletion; [saving] calls it. */
+    suspend fun undo(token: DeletionToken) = deleter.undo(token)
 
     /** Undoes a photo edit (SPEC 3.5): the original comes back, pin included, and the edited photo is deleted. */
-    suspend fun undo(edit: PhotoEdited) = runInApp { undoPhotoEdit(database, deleter, photos, edit) }
+    suspend fun undo(edit: PhotoEdited) = undoPhotoEdit(database, deleter, photos, edit)
 
-    /**
-     * Runs [block] in [appScope] and waits for it: the write finishes even if the calling screen goes away
-     * (CLAUDE.md, "UI conventions").
-     */
+    /** Runs [block] in [appScope] and waits for it, for a job that reports its own errors; everything else is stored through [saving]. */
     suspend fun <T> runInApp(block: suspend () -> T): T = appScope.async { block() }.await()
 
     /**
@@ -108,6 +115,11 @@ class AppContainer(private val context: Context) {
         }
     }.onFailure { Log.w("SewFar", "Could not use the backup folder", it) }.isSuccess
 
+    /** The timers are already stopped: a question that can't be remembered (SPEC 3.3) must not read as a failed stop. */
+    private suspend fun rememberLongStops(ids: List<String>) {
+        try { settings.addPendingLongStops(ids) } catch (e: IOException) { Log.w("SewFar", "Long stop not remembered", e) }
+    }
+
     /** Long edge for new photos (SPEC 3.5). */
     private suspend fun photoEdge(): Int = if (settings.finePhotos.first()) ImageProcessor.FineEdge else ImageProcessor.MaxEdge
 
@@ -122,20 +134,18 @@ class AppContainer(private val context: Context) {
      */
     suspend fun createFabric(
         fabric: NewFabric, photoPath: String?, projectId: String? = null, onPhotoFailed: (PhotoResult<String>) -> Unit = {},
-    ): String = runInApp {
-        val id = if (projectId != null) projectPage.createFabric(projectId, fabric) else fabrics.create(fabric)
-        addPrepared(PhotoOwner.FABRIC, id, photoPath, onPhotoFailed)
-        id
+    ): String = createWithPhoto(PhotoOwner.FABRIC, photoPath, onPhotoFailed) {
+        if (projectId != null) projectPage.createFabric(projectId, fabric) else fabrics.create(fabric)
     }
 
     /**
      * Creates one fabric or notion per prepared photo (SPEC 4.4), the first one newest; returns their IDs. The files are stored first,
      * then all rows in one transaction, so none is ever left without its photo; one whose photo can't be stored is not created.
      */
-    suspend fun createFabrics(batch: List<Pair<NewFabric, String>>): PhotoResult<String> = runInApp {
+    suspend fun createFabrics(batch: List<Pair<NewFabric, String>>): PhotoResult<String> {
         val stored = PhotoResult.each(batch) { (fabric, path) -> fabric to photos.storeProcessed(File(path)) }
         val added = PhotoResult<String>(failed = stored.failed, storageFull = stored.storageFull)
-        runCatching {
+        return runCatching {
             database.withTransaction {
                 val now = time.nowMillis()
                 stored.ready.mapIndexed { i, (fabric, photoId) -> fabrics.create(fabric, now - i).also { photos.insert(PhotoOwner.FABRIC, it, photoId) } }
@@ -147,15 +157,17 @@ class AppContainer(private val context: Context) {
     /** Creates a pattern with its prepared photo (SPEC 4.1), like [createFabric]. */
     suspend fun createPattern(
         pattern: NewPattern, photoPath: String?, projectId: String? = null, onPhotoFailed: (PhotoResult<String>) -> Unit = {},
-    ): String = runInApp {
-        val id = if (projectId != null) projectPage.createPattern(projectId, pattern) else patterns.create(pattern)
-        addPrepared(PhotoOwner.PATTERN, id, photoPath, onPhotoFailed)
-        id
+    ): String = createWithPhoto(PhotoOwner.PATTERN, photoPath, onPhotoFailed) {
+        if (projectId != null) projectPage.createPattern(projectId, pattern) else patterns.create(pattern)
     }
 
-    private suspend fun addPrepared(owner: PhotoOwner, id: String, photoPath: String?, onPhotoFailed: (PhotoResult<String>) -> Unit) {
-        val photo = PickedPhoto.temp(File(photoPath ?: return))
-        photoIntake.addTo(owner, id, listOf(photo)).let { if (it.failed > 0) onPhotoFailed(it) }
+    private suspend fun createWithPhoto(
+        owner: PhotoOwner, photoPath: String?, onPhotoFailed: (PhotoResult<String>) -> Unit, create: suspend () -> String,
+    ): String {
+        val photo = photoPath?.let { PickedPhoto.temp(File(it)) }
+        val id = try { create() } catch (e: Exception) { photo?.release(); throw e }
+        if (photo != null) photoIntake.addTo(owner, id, listOf(photo)).let { if (it.failed > 0) onPhotoFailed(it) }
+        return id
     }
 
     /** Re-applies the weekly auto-backup schedule on start (KEEP: an existing schedule stays as it is). */

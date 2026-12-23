@@ -5,6 +5,7 @@ import at.mtr.sewfar.data.NewPattern
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import at.mtr.sewfar.AppContainer
+import at.mtr.sewfar.R
 import at.mtr.sewfar.data.ProjectDetailState
 import at.mtr.sewfar.data.patternCovers
 import at.mtr.sewfar.data.db.DeletionToken
@@ -22,6 +23,7 @@ import at.mtr.sewfar.domain.ProjectStatus
 import android.content.res.Resources
 import at.mtr.sewfar.ui.photos.OwnerPhotos
 import java.io.OutputStream
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -30,7 +32,6 @@ import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
 
 /** Choices for the pickers on the project screen. */
 data class Choices(
@@ -50,7 +51,6 @@ data class Choices(
 /** One project, edited in place (SPEC 3). Writes run in the app scope so they finish after leaving the screen. */
 class ProjectDetailViewModel(private val container: AppContainer, val id: String) : ViewModel() {
     private val projects = container.projects
-    private val app = container.appScope
 
     val state: StateFlow<ProjectDetailState> = container.projectPage.state(id)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProjectDetailState())
@@ -71,10 +71,13 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), Choices())
 
     private fun write(block: suspend () -> Unit) {
-        app.launch { block() }
+        container.saving.save(block)
     }
 
-    private suspend fun <T> run(block: suspend () -> T): T = container.runInApp(block)
+    /** Removes something from the page, with Undo. */
+    private fun remove(block: suspend () -> DeletionToken?) {
+        container.saving.delete(R.string.removed, block)
+    }
 
     fun rename(name: String) = write { projects.edit(id) { it.copy(name = name.trim()) } }
 
@@ -83,7 +86,11 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
     fun setSize(text: String) = write { projects.edit(id) { it.copy(size = text) } }
     fun setStartedOn(date: LocalDate) = write { projects.edit(id) { it.copy(startedOn = date) } }
     fun setFinishedOn(date: LocalDate) = write { projects.edit(id) { it.copy(finishedOn = date) } }
-    fun setPerson(personId: String?) = write { projects.edit(id) { it.copy(personId = personId) } }
+    fun setPerson(personId: String?) = write { link(personId) }
+    fun removePerson(personId: String) {
+        container.saving.withUndo({ container.string(R.string.removed) }, undo = ::link) { link(null); personId }
+    }
+    private suspend fun link(personId: String?) = projects.edit(id) { it.copy(personId = personId) }
     fun createPerson(personName: String, notes: String, measurementsCm: Map<String, Double>, measuredOn: LocalDate) =
         write { container.projectPage.createPerson(id, personName, notes, measurementsCm, measuredOn) }
 
@@ -91,12 +98,12 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
     /** "New pattern" from the picker (SPEC 4.1): created with its photo and linked; the project stays open. */
     fun createPattern(pattern: NewPattern, photoPath: String?, onPhotoFailed: (PhotoResult<String>) -> Unit) =
         write { container.createPattern(pattern, photoPath, projectId = id, onPhotoFailed) }
-    suspend fun removePattern(linkId: String): DeletionToken? = run { projects.removePattern(linkId) }
+    fun removePattern(linkId: String) = remove { projects.removePattern(linkId) }
     fun setPatternDetails(linkId: String, size: String, adjustments: String) = write { projects.setPatternDetails(linkId, size, adjustments) }
 
     fun addFabric(fabricId: String) = write { projects.addFabric(id, fabricId) }
     fun setFabricUsed(linkId: String, usedCm: Int?) = write { projects.setFabricUsed(linkId, usedCm) }
-    suspend fun removeFabric(linkId: String): DeletionToken? = run { projects.removeFabric(linkId) }
+    fun removeFabric(linkId: String) = remove { projects.removeFabric(linkId) }
     suspend fun preparePhoto(photo: PickedPhoto): String = container.photoIntake.prepare(photo)
 
     /** "New fabric" from the picker (SPEC 4.4): created with its photo and linked; the project stays open. */
@@ -105,7 +112,9 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
 
     fun addTag(name: String) = write { projects.addTag(id, name) }
     fun renameTag(old: String, new: String) = write { projects.renameTag(old, new) }
-    suspend fun removeTag(linkId: String): DeletionToken? = run { projects.removeTag(linkId) }
+    fun removeTag(linkId: String) = remove { projects.removeTag(linkId) }
+    /** Unticked in the picker: no Undo, tick again. */
+    fun untickTag(linkId: String) = write { projects.removeTag(linkId) }
 
     fun addSetup(setupId: String) = write { projects.addSetup(id, setupId) }
 
@@ -114,17 +123,17 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
         title: String, machineId: String?, newMachineName: String?, newMachineType: MachineType?, values: Map<String, String>, notes: String,
     ) = write { container.projectPage.createSetup(id, title, machineId, newMachineName, newMachineType, values, notes) }
 
-    suspend fun removeSetup(linkId: String): DeletionToken? = run { projects.removeSetup(linkId) }
+    fun removeSetup(linkId: String) = remove { projects.removeSetup(linkId) }
 
     fun startTimer() = write { projects.startTimer(id) }
     fun stopTimer() = write { projects.stopTimer(id) }
     fun addTime(date: LocalDate, minutes: Int) = write { projects.addTime(id, date, minutes) }
     fun editTime(entryId: String, date: LocalDate, minutes: Int) = write { projects.editTime(entryId, date, minutes) }
-    suspend fun deleteTime(entryId: String): DeletionToken? = run { projects.deleteTime(entryId) }
+    fun deleteTime(entryId: String) = remove { projects.deleteTime(entryId) }
 
     val photos = OwnerPhotos(container, PhotoOwner.PROJECT, id, viewModelScope)
 
-    suspend fun delete(): DeletionToken? = run { projects.delete(id) }
+    fun delete(): Deferred<DeletionToken?> = container.saving.delete(R.string.project_deleted) { projects.delete(id) }
 
     /** Writes the project sheet (SPEC 3.6) with the page's current state into [out]. */
     suspend fun writePdf(res: Resources, out: OutputStream) {

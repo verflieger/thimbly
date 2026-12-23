@@ -89,7 +89,9 @@ class ListSearchTest {
         runBlocking {
             c.projects.setStatus(c.projects.create("Bag"), ProjectStatus.IN_PROGRESS)
             c.projects.create("Apron")
-            for (i in 10..29) c.projects.create("Big apron $i")
+            // Times of their own: two created in the same millisecond have no order.
+            val now = System.currentTimeMillis()
+            for (i in 10..29) c.database.projectDao().touch(c.projects.create("Big apron $i"), now + i)
         }
         waitFor("Bag")
         compose.onNodeWithTag("openSearch").performClick()

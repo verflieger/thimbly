@@ -1,16 +1,23 @@
 package at.mtr.sewfar.ui.photos
 
+import android.graphics.BitmapFactory
+import androidx.room.withTransaction
 import androidx.test.core.app.ApplicationProvider
 import at.mtr.sewfar.SewFarApp
 import at.mtr.sewfar.data.TestDb
+import at.mtr.sewfar.data.photos.PhotoEdit
 import at.mtr.sewfar.domain.PhotoOwner
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -47,5 +54,30 @@ class OwnerPhotosTest {
             coverOf(owner, id, other)
             assertEquals(other, c.photos.observePinned(owner, id).first())
         }
+    }
+
+    /** SPEC 3.5: the deletion wins over an edit still being stored, leaves no file of it, and its Undo brings the original back. */
+    @Test
+    fun aPhotoDeletedWhileItsEditIsStoredStaysDeleted() = runBlocking {
+        val project = c.projects.create("Skirt")
+        val photo = c.photos.add(PhotoOwner.PROJECT, project) { TestDb.jpeg(60, 40).inputStream() }
+        val holding = CompletableDeferred<Unit>()
+        // Deleted in a transaction that the edit has to wait for, once its file is written.
+        val deleting = async(Dispatchers.IO) {
+            c.database.withTransaction {
+                holding.complete(Unit)
+                withTimeout(5_000) { while (c.photoFiles.stored().size < 2) delay(10) }
+                c.photos.delete(photo)!!
+            }
+        }
+        holding.await()
+        val edited = c.photos.edit(photo, PhotoEdit.None.turned())
+        val token = deleting.await()
+        assertNull(edited)
+        assertEquals(emptyList<String>(), c.photos.observe(PhotoOwner.PROJECT, project).first().map { it.id })
+        assertEquals(setOf(photo), c.photoFiles.stored().keys)
+        c.undo(token)
+        assertEquals(listOf(photo), c.photos.observe(PhotoOwner.PROJECT, project).first().map { it.id })
+        assertEquals(60, BitmapFactory.decodeFile(c.photoFiles.file(photo).path).width)
     }
 }
