@@ -5,7 +5,10 @@ import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onLast
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -15,7 +18,12 @@ import androidx.compose.ui.test.performTextReplacement
 import androidx.test.espresso.Espresso
 import at.mtr.sewfar.MainActivity
 import at.mtr.sewfar.SewFarApp
+import at.mtr.sewfar.domain.PurchaseCategory
+import java.time.LocalDate
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -63,6 +71,9 @@ class PurchaseFlowTest {
         compose.onTopDialog("dialogSave").performClick()
         waitFor("Market hall")
         compose.onNodeWithTag("purchaseName").assertTextContains("Thread")
+        compose.onNodeWithTag("boughtDate").performScrollTo().performClick()
+        compose.assertNoDayAfterToday()
+        compose.onAllNodesWithText("Cancel").onLast().performClick()
         compose.onNodeWithTag("dialogCancel").performClick()
 
         add("Jersey 2 m", "18,50", "FABRIC")
@@ -74,6 +85,10 @@ class PurchaseFlowTest {
         compose.onNodeWithText("Jersey 2 m").assertDoesNotExist()
         compose.onNodeWithTag("filter-TOOLS").performClick()
         compose.onNodeWithTag("total").assertTextEquals("€43.40")
+        compose.onNodeWithTag("filter-PATTERNS").performScrollTo().performClick() // a category without expenses says so
+        compose.onNodeWithText("No expenses in this category yet.").assertExists()
+        compose.onNodeWithTag("filter-PATTERNS").performClick()
+        compose.onNodeWithText("No expenses in this category yet.").assertDoesNotExist()
 
         // Edited on its page, like every library record (SPEC 2).
         compose.onNodeWithText("Scissors").performClick()
@@ -126,8 +141,34 @@ class PurchaseFlowTest {
         compose.onNodeWithTag("delete").performClick()
         compose.onNodeWithTag("confirmDelete").performClick()
         waitFor("Expense deleted")
+        // SPEC 6: the Undo bar doesn't cover "+".
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("add").fetchSemanticsNodes().isNotEmpty() }
+        assertTrue(compose.onNodeWithText("Undo").getUnclippedBoundsInRoot().bottom <= compose.onNodeWithTag("add").getUnclippedBoundsInRoot().top)
         compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("total").assertTextEquals("€18.50") }.isSuccess }
         compose.onNodeWithText("Undo").performClick()
         compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("total").assertTextEquals("€49.50") }.isSuccess }
+    }
+
+    /** SPEC 2: an expense dated in the future (from an older version) opens and keeps its date until another day is picked. */
+    @Test
+    fun aDateAlreadyInTheFutureStays() {
+        val purchases = (compose.activity.application as SewFarApp).container.purchases
+        val future = LocalDate.now().plusYears(1)
+        runBlocking { purchases.create("Voucher", PurchaseCategory.OTHER, 100, future) }
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("PURCHASES")
+        waitFor("Voucher")
+        compose.onNodeWithText("Voucher").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("edit-date").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("edit-date").performClick()
+        compose.onNodeWithText("OK").performClick()
+        compose.onNodeWithText("OK").assertDoesNotExist()
+        compose.waitForIdle()
+        runBlocking { assertEquals(future, purchases.observeAll().first().single().boughtOn) }
+        // With today as the picked day, no later one is offered.
+        runBlocking { purchases.edit(purchases.observeAll().first().single().id) { it.copy(boughtOn = LocalDate.now()) } }
+        waitFor(LocalDate.now().year.toString())
+        compose.onNodeWithTag("edit-date").performClick()
+        compose.assertNoDayAfterToday()
     }
 }

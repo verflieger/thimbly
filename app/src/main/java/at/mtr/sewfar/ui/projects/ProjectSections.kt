@@ -308,6 +308,6 @@ internal fun TimeDialog(
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
             autoFocus = focusDuration, onDone = save,
         )
-        DateField(stringResource(R.string.purchase_date), date, "timeDate") { date = it }
+        DateField(stringResource(R.string.purchase_date), date, "timeDate", max = LocalDate.now()) { date = it }
     }
 }

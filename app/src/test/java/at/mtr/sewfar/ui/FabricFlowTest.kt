@@ -79,6 +79,7 @@ class FabricFlowTest {
         waitFor("Market")
         // Back from the date the cursor must not jump to the price (SPEC 2).
         compose.onNodeWithTag("boughtDate").performScrollTo().performClick()
+        compose.assertNoDayAfterToday()
         compose.onNodeWithText("OK").performClick()
         compose.onNodeWithTag("purchasePrice").assertIsNotFocused()
         compose.onTopDialog("dialogSave").performClick()

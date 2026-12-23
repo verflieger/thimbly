@@ -270,6 +270,7 @@
     <string name="purchase_date">Date</string>
     <string name="purchases_total">Total</string>
     <string name="purchases_empty">No expenses yet. Note what you spend on sewing to see what your hobby costs.</string>
+    <string name="purchases_empty_category">No expenses in this category yet.</string>
     <string name="purchase_deleted">Expense deleted</string>
     <string name="pcat_fabric">Fabric</string>
     <string name="pcat_notions">Notions</string>

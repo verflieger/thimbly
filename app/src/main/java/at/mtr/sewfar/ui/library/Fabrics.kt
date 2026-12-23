@@ -1027,7 +1027,7 @@ private fun BoughtDialog(
             shop, { shop = it }, stringResource(R.string.purchase_shop), fieldModifier = Modifier.testTag("field-shop"),
             onDone = { if (cents != null) save() },
         )
-        DateField(stringResource(R.string.purchase_date), date, "boughtDate") { date = it }
+        DateField(stringResource(R.string.purchase_date), date, "boughtDate", max = LocalDate.now()) { date = it }
         onRemove?.let { TextButton(onClick = it, modifier = Modifier.testTag("removePrice")) { Text(stringResource(R.string.fabric_remove_price)) } }
     }
 }

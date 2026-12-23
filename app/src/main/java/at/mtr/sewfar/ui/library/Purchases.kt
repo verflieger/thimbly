@@ -122,6 +122,12 @@ fun PurchaseList(purchases: List<PurchaseEntity>, currency: Currency, padding: P
                 )
             }
         }
+        // A category without expenses (SPEC 4.3).
+        if (shown.isEmpty() && query.isBlank()) {
+            item(key = "emptyCategory") {
+                EmptyState(stringResource(R.string.purchases_empty_category), PaddingValues(), LibraryTab.PURCHASES.icon)
+            }
+        }
         shown.groupBy { it.boughtOn.year }.forEach { (year, rows) ->
             item(key = "year-$year") {
                 Row(Modifier.contentWidth().padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 4.dp)) {
@@ -176,7 +182,7 @@ fun NewPurchaseDialog(
         )
         PriceField(price, { price = it }, currency)
         ChipChoice(stringResource(R.string.purchase_category), PurchaseCategory.entries, category, { it.label }, "category") { category = it }
-        DateField(stringResource(R.string.purchase_date), date, "boughtDate") { date = it }
+        DateField(stringResource(R.string.purchase_date), date, "boughtDate", max = LocalDate.now()) { date = it }
         val adds = mutableListOf<@Composable () -> Unit>()
         EditableText(stringResource(R.string.purchase_shop), shop, "shop", adds, singleLine = true) { shop = it }
         EditableText(stringResource(R.string.purchase_notes), notes, "notes", adds) { notes = it }
@@ -264,7 +270,7 @@ fun PurchaseScreen(viewModel: PurchaseViewModel, onBack: () -> Unit, onOpenFabri
         }
         when (editing) {
             "price" -> PriceDialog(purchase.priceCents, currency, onSave = { cents -> editing = null; viewModel.change { it.copy(priceCents = cents) } }, onDismiss = { editing = null })
-            "date" -> DatePickDialog(purchase.boughtOn, onPick = { date -> editing = null; viewModel.change { it.copy(boughtOn = date) } }, onDismiss = { editing = null })
+            "date" -> DatePickDialog(purchase.boughtOn, onPick = { date -> editing = null; viewModel.change { it.copy(boughtOn = date) } }, onDismiss = { editing = null }, max = LocalDate.now())
         }
     }
 }

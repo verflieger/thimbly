@@ -51,6 +51,7 @@ class TimeFlowTest {
         compose.onNodeWithTag("timeDate").performClick()
         compose.activityRule.scenario.recreate()
         waitFor("Select date")
+        compose.assertNoDayAfterToday()
         compose.onAllNodesWithText("Cancel").onLast().performClick()
         setDuration("1:30")
         waitFor("1 h 30 min")

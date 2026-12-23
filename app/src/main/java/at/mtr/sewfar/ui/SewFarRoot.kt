@@ -7,6 +7,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -35,10 +36,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavBackStackEntry
+import androidx.navigation.NavDestination.Companion.hasRoute
 import androidx.navigation.NavHostController
 import androidx.navigation.NavOptionsBuilder
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.toRoute
 import at.mtr.sewfar.AppContainer
@@ -211,9 +214,14 @@ fun SewFarRoot(container: AppContainer) {
                 modifier = Modifier.testTag("restoring"),
             )
         }
+        // The Undo bar stays above Android's navigation buttons and above "+" on the screens that have one (SPEC 6).
+        val screen = nav.currentBackStackEntryAsState().value?.destination
+        val hasAdd = screen?.hasRoute<ProjectsRoute>() == true || screen?.hasRoute<LibraryRoute>() == true
         // Insets are 0 on purpose: each screen has its own Scaffold that handles them.
         @Suppress("UnusedMaterial3ScaffoldPaddingParameter")
-        Scaffold(contentWindowInsets = WindowInsets(0), snackbarHost = { SnackbarHost(snackbarHost) }) { _ ->
+        Scaffold(contentWindowInsets = WindowInsets(0), snackbarHost = {
+            SnackbarHost(snackbarHost, Modifier.navigationBarsPadding().padding(bottom = if (hasAdd) 72.dp else 0.dp)) // "+" is 56 dp, 16 dp from the edge
+        }) { _ ->
             NavHost(
                 nav,
                 startDestination = ProjectsRoute,

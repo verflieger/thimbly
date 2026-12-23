@@ -48,7 +48,6 @@ import at.mtr.sewfar.ui.common.ReadOnlyField
 import at.mtr.sewfar.ui.common.SectionLabel
 import at.mtr.sewfar.ui.common.fieldLabel
 import at.mtr.sewfar.ui.common.label
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -70,15 +69,13 @@ class MachineViewModel(container: AppContainer, private val id: String) : Record
     fun rename(name: String) = write { repo.edit(id) { it.copy(name = name) } }
     fun setNotes(notes: String) = write { repo.edit(id) { it.copy(notes = notes) } }
     fun createSetup(title: String, values: Map<String, String>, notes: String) = write { repo.createSetup(id, title, values, notes) }
-
-    /** The open "New setting" dialog; here so it survives rotating the phone. */
-    val newSetup = MutableStateFlow<SetupDraft?>(null)
 }
 
 @Composable
 fun MachineScreen(viewModel: MachineViewModel, onBack: () -> Unit, onOpenSetup: (String) -> Unit) {
     val setups by viewModel.setups.collectAsStateWithLifecycle()
-    val newSetup by viewModel.newSetup.collectAsStateWithLifecycle()
+    // The open "New setting" dialog.
+    var newSetup by rememberSaveable { mutableStateOf<SetupDraft?>(null) }
     val machine = viewModel.state.collectAsStateWithLifecycle().value?.value
     RecordScreen(
         viewModel, stringResource(R.string.machine_deleted), onBack, onOpenProject = {},
@@ -99,7 +96,7 @@ fun MachineScreen(viewModel: MachineViewModel, onBack: () -> Unit, onOpenSetup: 
                 )
             }
             AssistChip(
-                onClick = { viewModel.newSetup.value = SetupDraft("") },
+                onClick = { newSetup = SetupDraft("") },
                 label = { Text(stringResource(R.string.setup_new)) },
                 leadingIcon = { Icon(Icons.Outlined.Add, null, Modifier.size(18.dp)) },
                 modifier = Modifier.testTag("newSetup"),
@@ -110,9 +107,9 @@ fun MachineScreen(viewModel: MachineViewModel, onBack: () -> Unit, onOpenSetup: 
     val fixed = machine
     if (draft != null && fixed != null) {
         SetupDialog(
-            draft, { viewModel.newSetup.value = it }, machines = listOf(fixed), fixed = fixed, onNewMachine = {},
-            onSave = { title, d, values -> viewModel.newSetup.value = null; viewModel.createSetup(title, values, d.notes) },
-            onDismiss = { viewModel.newSetup.value = null },
+            draft, { newSetup = it }, machines = listOf(fixed), fixed = fixed, onNewMachine = {},
+            onSave = { title, d, values -> newSetup = null; viewModel.createSetup(title, values, d.notes) },
+            onDismiss = { newSetup = null },
         )
     }
 }

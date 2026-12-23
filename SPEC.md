@@ -146,6 +146,8 @@ screens, fields and tabs).
   - **Dates in a form (2026-12-03; before, an outlined button with or without a label):** a date looks like a
     field: its label above ("Date", "Bought on" …), the date in an outlined box with a calendar icon; a tap opens
     the date picker. On a page a date is a value row like any other (label with ✎, a tap opens the picker).
+    The picker offers no day after today, in forms and on pages (2026-12-23; before, expenses, "Bought" and time entries
+    accepted one). A date already in the future stays until another day is picked.
   - Nothing asks "Discard changes?", with one exception (2026-12-23): ✕ or back in a "New fabric" or "New notion" form with
     several photos asks "Discard 8 fabrics?" (§4.4), because many photos and amounts would be lost at once. Otherwise a tap
     outside a dialog does nothing and Cancel discards. Back in a text dialog
@@ -154,7 +156,8 @@ screens, fields and tabs).
     can't be saved (an emptied name, a measurement that is not a number), back does nothing; one left unchanged
     closes (2026-12-02, an empty "Bought" form trapped back).
   - An open dialog or form keeps what was typed when the phone is rotated (2026-12-03), also a "New …" form opened
-    from a project's picker.
+    from a project's picker. "New setting" also keeps it when Android closes Thimbly in the background, on a machine's
+    page as on a project (2026-12-23).
   - Status, timer, photos, linking or unlinking patterns, person, settings and tags, and a machine's or pattern's
     type (on its page) apply immediately. **A fixed list looks the same everywhere (2026-12-02; before, a "New …" form
     showed chips and the page a list of text buttons):** chips (colours: swatches) in the form, and the
@@ -167,7 +170,7 @@ screens, fields and tabs).
     keep their size when focused. A pre-filled field opens with the cursor at the end (2026-12-01); a number is filled in exactly, with plain digits and a dot or comma, also where the phone writes other digits (2026-12-22). Search fields have only a placeholder.
 - Pickers (pattern, person, machine setting, machine, tag) have a search field and a "Create “…”" row that creates the
   item from the typed name, or opens its "New …" dialog (§2) with the name filled in when it has more fields (pattern,
-  person since 2026-12-03, machine, machine setting). A tap picks and closes; the tag picker picks several (checkboxes, Done).
+  person since 2026-12-03, machine, machine setting). The keyboard starts the search with a capital, as in the name fields (2026-12-23). A tap picks and closes; the tag picker picks several (checkboxes, Done).
   Typing finds a pattern, fabric or notion by the same words as its list in the Sewing room, e.g. its type (2026-12-12; before, only by what its row shows), a machine setting by its name and machine; a fabric's "1.5 m left" isn't searched (2026-12-22).
 - Back: the system back gesture or the arrow in the top bar.
   Links between pages keep the way back short (2026-12-02; costs → fabric → project needed five backs to get home):
@@ -449,6 +452,8 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   deletes (Undo, §6).
 - The list shows the total on top, then the purchases by year, newest first, each year with its sum. Category chips
   above the list filter the list and all sums (a tap picks one category, a second tap shows all again).
+  A category without expenses shows below the total "No expenses in this category yet." / "Noch keine Ausgaben in
+  dieser Kategorie.", centred under the expenses icon like other empty states (§2, 2026-12-23).
 - One currency for all purchases, chosen in Settings (§9); the default is the currency of the phone's region, stored
   when a purchase is first saved or edited, so a later region change doesn't relabel the amounts. Changing it
   changes only how amounts are shown, not the amounts. Prices are stored in hundredths, shown in the locale's format with up to two decimals
@@ -705,7 +710,8 @@ stays open). Deleting a machine deletes its settings and their project links (wi
 - Delete = soft delete with cascade; a record's page asks first (§2); the snackbar offers Undo, which restores
   exactly the rows of that deletion.
   The Undo snackbar shows for 6 s (longer with an accessibility timeout, at most 50 s, before the purge); a new one
-  replaces the one on screen instead of queueing behind it.
+  replaces the one on screen instead of queueing behind it. It stands above Android's navigation buttons and above "+" on
+  the project list and the Sewing room's lists (2026-12-23; before, it covered both).
   The Undo after adding several fabrics or notions at once (§4.4) deletes all of them the same way.
   A deletion never contains a running timer (§3.3), so Undo needs no further checks.
 - **Purge (2026-11-25):** 60 s after a deletion (and on every start) rows deleted longer ago are removed for good,
