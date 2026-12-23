@@ -7,8 +7,4 @@ Most important first within each group. Size: S = a few lines, M = several place
 its own. **Decision** marks behaviour that follows [SPEC.md](SPEC.md) today: not a bug, but worth deciding again;
 changing it starts with the SPEC text.
 
-## Wrong results or data
-
-- **Saving a backup over an existing file on Google Drive is unchecked.** The file is now opened in a mode that also
-  empties it (`"wt"`), which a storage app could refuse; the export would then fail with a message. `BackupSection.kt`,
-  `exportLauncher`. To do: replace a backup on Google Drive once. S, not checked.
+No open entries.
