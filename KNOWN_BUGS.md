@@ -9,9 +9,6 @@ changing it starts with the SPEC text.
 
 ## Wrong results or data
 
-- **"Measured on" covers values not measured then.** Change only the waist with "Measure again", and last year's height
-  also reads "Measured on" today. `LibraryDetails.kt`, `PersonScreen`. Fix: a date for each value. M, reproduced.
-  **Decision** (SPEC 4.2). See "A date for each value" in ROADMAP.md.
 - **Saving a backup over an existing file on Google Drive is unchecked.** The file is now opened in a mode that also
   empties it (`"wt"`), which a storage app could refuse; the export would then fail with a message. `BackupSection.kt`,
   `exportLauncher`. To do: replace a backup on Google Drive once. S, not checked.

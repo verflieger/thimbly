@@ -122,7 +122,7 @@ Size where noted: S = a small change, M = a feature of its own, L = several feat
   for every person without retyping, so fields used for one person are offered first for the next. M. Alternatives: an
   "expert mode" that reveals more fields, or the user's own measurements. New keys need no schema change
   (`measurement_value.key`); ask the tester first which ones they use.
-- A date for each value (2026-12-22). Problem: one date covers seven values not all measured then (see KNOWN_BUGS.md).
+- A date for each value (2026-12-22). Problem: one date covers seven values not all measured then.
   Each value has its own date, and old ones turn grey ("height, 14 months ago"), sooner for children. M. Changes SPEC
   4.2 (one dated set). Open: how does a finished project pick its values?
 - Measurement hints: each measurement shows a short hint and a simple drawing of where and how to measure (ⓘ next
