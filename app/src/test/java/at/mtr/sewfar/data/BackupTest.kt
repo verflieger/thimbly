@@ -36,7 +36,6 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -1280,7 +1279,6 @@ class BackupTest {
 
             val kept = good.drop(1) + "thimbly-auto-2026-01-15-120000.zip"
             assertEquals(if (deletable) kept else (kept + cutOff).sorted(), files.files.sorted())
-            assertEquals(if (deletable) emptySet() else setOf(cutOff), settings.unfinishedAutoBackups.first())
         }
     }
 
@@ -1289,9 +1287,7 @@ class BackupTest {
         private val store: DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = settingsScope) { File(base, "auto.preferences_pb") },
         private val onWrite: (Int) -> Unit,
     ) : DataStore<Preferences> by store {
-        var readable = true
         private var writes = 0
-        override val data get() = if (readable) store.data else flow { throw IOException("unreadable") }
         override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
             onWrite(++writes)
             return store.updateData(transform)
@@ -1344,15 +1340,6 @@ class BackupTest {
         assertEquals(listOf(newAuto), files.files)
     }
 
-    /** It can't be told then which files are cut off, so none is deleted. */
-    @Test
-    fun anAutoBackupIsMadeEvenIfTheNotesCannotBeRead() = runTest {
-        val old = (1..5).map { "thimbly-auto-2026-01-0$it-120000.zip" }
-        val files = FakeFolder(names = old)
-        runCatching { AutoBackup(backup, SettingsRepository(FlakyStore { }.apply { readable = false })).run(files, newAutoTime) }
-        assertEquals(old + newAuto, files.files)
-    }
-
     @Test
     fun aJobStoppedWhileTheNoteIsWrittenStartsNoFile() = runTest {
         var created = false
@@ -1365,16 +1352,6 @@ class BackupTest {
         job.join()
         assertTrue(job.isCancelled)
         assertFalse(created)
-    }
-
-    @Test
-    fun theNameOfAGoneAutoBackupIsForgottenOnlyIfTheListIsComplete() = runTest {
-        settings.setAutoBackupUnfinished(oldAuto, true)
-        val unlisted = object : BackupFolder by FakeFolder() { override fun list() = emptyList<String>() }
-        AutoBackup(backup, settings).run(unlisted, newAutoTime)
-        assertEquals(setOf(oldAuto), settings.unfinishedAutoBackups.first())
-        AutoBackup(backup, settings).run(FakeFolder(), newAutoTime)
-        assertEquals(emptySet<String>(), settings.unfinishedAutoBackups.first())
     }
 
     /** SPEC 8.2: the new backup is complete, so an old one that can't be deleted is no error. */

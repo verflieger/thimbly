@@ -121,7 +121,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         }
     }
 
-    /** Names of automatic backups that were started but not completed, e.g. because Android killed the app. */
+    /**
+     * Names of automatic backups that were started but not completed, e.g. because Android killed the app. A name whose
+     * file is gone may stay: it does no harm, and the file may be in a folder that is chosen again later.
+     */
     val unfinishedAutoBackups: Flow<Set<String>> = store.data.map { it[UnfinishedAutoBackups].orEmpty() }
 
     suspend fun setAutoBackupUnfinished(name: String, unfinished: Boolean) {

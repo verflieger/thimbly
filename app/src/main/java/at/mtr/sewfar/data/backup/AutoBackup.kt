@@ -38,8 +38,7 @@ class AutoBackup(private val backups: BackupRepository, private val settings: Se
     suspend fun run(folder: BackupFolder, now: LocalDateTime) {
         if (!folder.isAccessible()) throw IOException(ERROR_FOLDER)
         val name = BackupRepository.fileName(Prefix, now)
-        // Null = unreadable. Neither that nor a note that can't be written may stop the backup.
-        val unfinished = try { settings.unfinishedAutoBackups.first() - name } catch (_: IOException) { null }
+        val unfinished = settings.unfinishedAutoBackups.first() - name
         // Noted before the file exists: if Android kills the app, nothing below runs any more.
         noteUnfinished(name, true)
         var complete = false
@@ -51,7 +50,7 @@ class AutoBackup(private val backups: BackupRepository, private val settings: Se
             if (!complete) runCatching { folder.delete(name) }
         }
         withContext(NonCancellable) { noteUnfinished(name, false) } // a job stopped now has still made a good backup
-        if (unfinished != null) prune(folder, unfinished, name)
+        prune(folder, unfinished)
     }
 
     /** Only an [IOException] (e.g. storage full) is ignored: a stopped job must still stop. */
@@ -60,15 +59,12 @@ class AutoBackup(private val backups: BackupRepository, private val settings: Se
     }
 
     /**
-     * Once the backup [newest] is complete: deletes the [unfinished] auto-backups and those beyond the newest [Keep]; other
+     * Once the new backup is complete: deletes the [unfinished] auto-backups and those beyond the newest [Keep]; other
      * files are never touched. What can't be deleted is tried again by the next run.
      */
-    private suspend fun prune(folder: BackupFolder, unfinished: Set<String>, newest: String) {
+    private fun prune(folder: BackupFolder, unfinished: Set<String>) {
         val (cutOff, good) = runCatching { folder.list() }.getOrDefault(emptyList()).filter(AutoName::matches).partition { it in unfinished }
         (good.sortedDescending().drop(Keep) + cutOff).forEach { runCatching { folder.delete(it) } }
-        // Forget the names whose files are gone, unless the storage app's list is incomplete.
-        val left = runCatching { folder.list() }.getOrDefault(emptyList())
-        if (newest in left) (unfinished - left.toSet()).forEach { noteUnfinished(it, false) }
     }
 
     companion object {
