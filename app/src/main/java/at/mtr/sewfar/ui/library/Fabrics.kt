@@ -86,7 +86,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridItemSpan
-import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
@@ -95,7 +94,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.remember
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -131,6 +129,8 @@ import at.mtr.sewfar.ui.common.ChoiceDialog
 import at.mtr.sewfar.ui.common.EditableText
 import at.mtr.sewfar.ui.common.EditableValue
 import at.mtr.sewfar.ui.common.EmptyState
+import at.mtr.sewfar.ui.common.NothingFound
+import at.mtr.sewfar.ui.common.rememberSearchGridState
 import at.mtr.sewfar.ui.common.Field
 import at.mtr.sewfar.ui.common.Form
 import at.mtr.sewfar.ui.common.FormChoice
@@ -654,8 +654,7 @@ fun FabricGrid(stash: Stash, fabrics: List<FabricItem>, padding: PaddingValues, 
     }
     val shown = SearchText.search(query, filtered) { fabricWords(res, it.fabric.fabric) }
     val (usedUp, onShelf) = shown.partition { it.fabric.usedUp }
-    // A new search starts at the top; the tile keys would keep the old first row there and hide better hits above it.
-    val gridState = rememberSaveable(query, saver = LazyGridState.Saver) { LazyGridState() }
+    val gridState = rememberSearchGridState(query)
     // Open while something is looked for, like the sections on home: a hit among them must not look like none (SPEC 4.4).
     val showUsedUp = usedUpOpen || query.isNotBlank() || type != null || colour != null || pattern != null
     Column(Modifier.padding(padding)) {
@@ -682,7 +681,7 @@ fun FabricGrid(stash: Stash, fabrics: List<FabricItem>, padding: PaddingValues, 
             }
         }
         if (shown.isEmpty()) {
-            EmptyState(stringResource(R.string.search_nothing_found), PaddingValues(), Icons.Outlined.SearchOff)
+            NothingFound()
             return@Column
         }
         LazyVerticalGrid(

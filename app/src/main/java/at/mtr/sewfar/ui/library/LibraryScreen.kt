@@ -2,13 +2,7 @@ package at.mtr.sewfar.ui.library
 
 import at.mtr.sewfar.data.NewFabric
 import at.mtr.sewfar.data.NewPattern
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.outlined.Search
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.ui.graphics.Color
 import at.mtr.sewfar.domain.SearchText
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
@@ -18,7 +12,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.ContentCut
 import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.Tune
 import at.mtr.sewfar.data.photos.PhotoResult
 import at.mtr.sewfar.data.photos.PickedPhoto
@@ -27,28 +20,20 @@ import at.mtr.sewfar.ui.photos.problem
 import at.mtr.sewfar.data.fabricCovers
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -74,6 +59,10 @@ import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.data.patternCovers
 import at.mtr.sewfar.ui.photos.CoverThumbnail
 import at.mtr.sewfar.ui.common.EmptyState
+import at.mtr.sewfar.ui.common.NothingFound
+import at.mtr.sewfar.ui.common.SearchTopBar
+import at.mtr.sewfar.ui.common.rememberListSearch
+import at.mtr.sewfar.ui.common.rememberSearchListState
 import at.mtr.sewfar.ui.common.TextDialog
 import at.mtr.sewfar.ui.common.currencyOf
 import at.mtr.sewfar.domain.PurchaseCategory
@@ -154,11 +143,8 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Unit, onOpen: (LibraryTab, String) -> Unit) {
-    val query by viewModel.query.collectAsState()
-    var searching by rememberSaveable { mutableStateOf(false) }
-    val focus = remember { FocusRequester() }
-    fun closeSearch() { searching = false; viewModel.query.value = "" }
-    BackHandler(enabled = searching) { closeSearch() }
+    val search = rememberListSearch(viewModel.query)
+    val query = search.query
     val typeLabels = GarmentType.entries.associateWith { stringResource(it.label) }
     val items by viewModel.items.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -177,37 +163,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
     var creatingPurchase by rememberSaveable { mutableStateOf(false) }
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    if (searching) {
-                        TextField(
-                            query, { viewModel.query.value = it },
-                            placeholder = { Text(stringResource(R.string.action_search)) },
-                            singleLine = true,
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
-                            ),
-                            modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("search"),
-                        )
-                        // Typing starts at once; not again when coming back to a search already typed.
-                        LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
-                    } else {
-                        Text(stringResource(tab.title))
-                    }
-                },
-                navigationIcon = {
-                    IconButton(onClick = { if (searching) closeSearch() else onBack() }) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
-                    }
-                },
-                actions = {
-                    if (!searching) {
-                        IconButton(onClick = { searching = true }, modifier = Modifier.testTag("librarySearch")) {
-                            Icon(Icons.Outlined.Search, stringResource(R.string.action_search))
-                        }
-                    }
-                },
-            )
+            SearchTopBar(search, stringResource(tab.title), onBack)
         },
         floatingActionButton = {
             FloatingActionButton(
@@ -242,22 +198,23 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
             EmptyState(stringResource(tab.empty), padding, tab.icon)
             return@Scaffold
         }
-        val list = all.filter { item ->
-            SearchText.matches(query, when (tab) {
+        val list = SearchText.search(query, all) { item ->
+            when (tab) {
                 LibraryTab.PATTERNS -> listOfNotNull(item.title, item.subtitle, item.garmentType?.let(typeLabels::getValue))
                 else -> listOf(item.title)
-            })
+            }
         }
         if (list.isEmpty()) {
-            EmptyState(stringResource(R.string.search_nothing_found), padding, Icons.Outlined.SearchOff)
+            NothingFound(padding)
             return@Scaffold
         }
         // Patterns are grouped by type like the home list by status, once any has a type (SPEC 4.1); untyped ones last.
+        // While searching, the best match comes first in each group (SPEC 2).
         val groups = if (tab == LibraryTab.PATTERNS && list.any { it.garmentType != null }) {
             list.groupBy { it.garmentType }.entries.sortedBy { it.key?.ordinal ?: Int.MAX_VALUE }
                 .map { (type, rows) -> (type?.label ?: R.string.no_type) to rows }
         } else listOf(null to list)
-        LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 88.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding), rememberSearchListState(query), contentPadding = PaddingValues(bottom = 88.dp)) {
             groups.forEach { (label, rows) ->
                 if (label != null) item(key = "header-$label") { Box(Modifier.contentWidth().padding(horizontal = 16.dp)) { GroupHeader(stringResource(label), rows.size) } }
                 items(rows, key = { it.id }) { item ->
@@ -333,7 +290,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
                     scope.launch {
                         // Only once the list has them: a grid already at the top would stay at its old first tile.
                         snapshotFlow { fabrics }.first { list -> list.orEmpty().any { it.fabric.fabric.id == added.ready.first() } }
-                        closeSearch()
+                        search.close()
                         batchesAdded++
                     }
                 }

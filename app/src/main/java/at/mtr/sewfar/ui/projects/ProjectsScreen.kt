@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -22,14 +21,11 @@ import at.mtr.sewfar.ui.common.PhotoTile
 import at.mtr.sewfar.ui.common.currentLocale
 import java.time.format.DateTimeFormatter
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Checkroom
-import androidx.compose.material.icons.outlined.SearchOff
 import androidx.compose.material.icons.outlined.Handyman
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.material.icons.outlined.PlayArrow
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Stop
 import androidx.compose.material3.Card
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -39,9 +35,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -58,7 +51,6 @@ import androidx.compose.material.icons.outlined.FolderCopy
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.TextButton
 import at.mtr.sewfar.ui.common.LocalMessages
-import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.material3.PlainTooltip
 import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.TooltipBox
@@ -66,9 +58,6 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -78,6 +67,10 @@ import at.mtr.sewfar.R
 import androidx.compose.material3.SuggestionChip
 import at.mtr.sewfar.ui.common.SectionLabel
 import at.mtr.sewfar.ui.common.EmptyState
+import at.mtr.sewfar.ui.common.NothingFound
+import at.mtr.sewfar.ui.common.SearchTopBar
+import at.mtr.sewfar.ui.common.rememberListSearch
+import at.mtr.sewfar.ui.common.rememberSearchGridState
 import at.mtr.sewfar.ui.common.GroupHeader
 import at.mtr.sewfar.ui.common.TextDialog
 import at.mtr.sewfar.ui.common.formatDuration
@@ -102,21 +95,19 @@ fun ProjectsScreen(
     onOpenSettings: () -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
-    val query by viewModel.query.collectAsStateWithLifecycle()
-    var searching by rememberSaveable { mutableStateOf(false) }
-    val focus = remember { FocusRequester() }
+    val search = rememberListSearch(viewModel.query)
     var naming by rememberSaveable { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
     val askForNotification = rememberAskForTimerNotification()
     val anyRunning = state.sections.values.any { list -> list.any { it.runningSince != null } }
     val now = rememberNow(anyRunning)
-    val gridState = rememberLazyGridState()
+    // Not the typed text: the hits arrive a moment later (SPEC 2).
+    val gridState = rememberSearchGridState(state.query)
     // "New project" shrinks to "+" once the list is scrolled, so it covers less (SPEC 2).
-    val fabExpanded by remember { derivedStateOf { gridState.firstVisibleItemIndex == 0 } }
-    BackHandler(enabled = searching) { searching = false; viewModel.query.value = "" }
+    val fabExpanded by remember(gridState) { derivedStateOf { gridState.firstVisibleItemIndex == 0 } }
     // The card is inserted above the first card and a lazy list keeps its first visible item, which left the card
     // behind the top bar. When it appears near the top, show it, once: coming back to home keeps the position.
-    val reminderVisible = state.backupReminder && !searching
+    val reminderVisible = state.backupReminder && !search.isOpen
     var reminderShown by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(reminderVisible) {
         if (!reminderVisible) reminderShown = false
@@ -134,36 +125,11 @@ fun ProjectsScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    if (searching) {
-                        TextField(
-                            query, { viewModel.query.value = it },
-                            placeholder = { Text(stringResource(R.string.action_search)) },
-                            singleLine = true,
-                            colors = TextFieldDefaults.colors(
-                                focusedContainerColor = Color.Transparent, unfocusedContainerColor = Color.Transparent,
-                            ),
-                            modifier = Modifier.fillMaxWidth().focusRequester(focus).testTag("search"),
-                        )
-                        // Typing starts at once; not again when coming back to a search already typed.
-                        LaunchedEffect(Unit) { if (query.isEmpty()) focus.requestFocus() }
-                    } else {
-                        Text(stringResource(R.string.app_name))
-                    }
-                },
-                navigationIcon = {
-                    if (searching) {
-                        IconButton(onClick = { searching = false; viewModel.query.value = "" }) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.action_back))
-                        }
-                    }
-                },
+            SearchTopBar(
+                search, stringResource(R.string.app_name), onBack = null,
+                // The suggestions row appears above the first card; without the jump it stays hidden there.
+                onOpenSearch = { gridState.requestScrollToItem(0) },
                 actions = {
-                    if (!searching) {
-                        // The suggestions row appears above the first card; without the jump it stays hidden there.
-                        IconButton(onClick = { searching = true; gridState.requestScrollToItem(0) }) { Icon(Icons.Outlined.Search, stringResource(R.string.action_search)) }
-                    }
                     // A new name behind an unlabeled icon: a long press shows it (SPEC 2).
                     val sewingRoom = stringResource(R.string.library_title)
                     TooltipBox(
@@ -203,8 +169,8 @@ fun ProjectsScreen(
             EmptyState(stringResource(R.string.projects_empty), padding, Icons.Outlined.Checkroom)
             return@Scaffold
         }
-        if (query.isNotBlank() && state.sections.values.all { it.isEmpty() }) {
-            EmptyState(stringResource(R.string.search_nothing_found), padding, Icons.Outlined.SearchOff)
+        if (search.query.isNotBlank() && state.sections.values.all { it.isEmpty() }) {
+            NothingFound(padding)
             return@Scaffold
         }
         // Done is a photo grid (SPEC 3.1); everything else spans the full width.
@@ -226,11 +192,11 @@ fun ProjectsScreen(
                     )
                 }
             }
-            if (searching && query.isBlank()) {
+            if (search.isOpen && search.query.isBlank()) {
                 item(key = "suggestions", span = full) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        SearchSuggestions(stringResource(R.string.project_tags), state.suggestedTags) { viewModel.query.value = it }
-                        SearchSuggestions(stringResource(R.string.library_people), state.suggestedPeople) { viewModel.query.value = it }
+                        SearchSuggestions(stringResource(R.string.project_tags), state.suggestedTags, search::searchFor)
+                        SearchSuggestions(stringResource(R.string.library_people), state.suggestedPeople, search::searchFor)
                     }
                 }
             }

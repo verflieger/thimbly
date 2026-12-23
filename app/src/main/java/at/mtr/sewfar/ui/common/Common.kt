@@ -81,7 +81,6 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.material.icons.outlined.Add
@@ -101,7 +100,6 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import at.mtr.sewfar.R
 import java.time.LocalDate
 
-/** Centered hint shown while a list is empty, under the list's [icon] (SPEC 2). */
 private val MaxContentWidth = 640.dp
 
 /** The width of a page's or form's content: all of a phone's, at most 640 dp and centred on a tablet (SPEC 1). */
@@ -112,20 +110,6 @@ fun Modifier.contentWidth(): Modifier = fillMaxWidth().wrapContentWidth().widthI
 fun contentSidePadding(): Dp {
     val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     return ((window - MaxContentWidth) / 2).coerceAtLeast(0.dp)
-}
-
-@Composable
-fun EmptyState(text: String, padding: PaddingValues, icon: ImageVector) {
-    Column(
-        Modifier.fillMaxSize().padding(padding).contentWidth().padding(24.dp),
-        verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Icon(icon, null, Modifier.size(48.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(
-            text, style = MaterialTheme.typography.bodyLarge, color = MaterialTheme.colorScheme.onSurfaceVariant,
-            textAlign = TextAlign.Center, modifier = Modifier.padding(top = 16.dp),
-        )
-    }
 }
 
 @Composable

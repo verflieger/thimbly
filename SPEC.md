@@ -55,9 +55,14 @@ screens, fields and tabs).
 - **Sewing room lists:** each list screen is titled with its type (Patterns, Fabrics, Notions, People, Machines, Expenses), has a "+"
   button and a search icon in the top bar (2026-11-28) that turns the title into a field, as on home, and filters the
   list: patterns by name, designer and type, people, machines and expenses by name (the totals follow the search, like
-  the category chips), fabrics and notions as in §4.4 and §4.5; back closes the search, then returns to the overview; no match shows "Nothing found.", as on
-  home. Patterns, machines, settings and people can also be created right from a project, so for them the Sewing room
+  the category chips), fabrics and notions as in §4.4 and §4.5; back closes the search, then returns to the overview. Patterns, machines, settings and people can also be created right from a project, so for them the Sewing room
   is only needed to edit or delete them; expenses live only in the Sewing room.
+- **Searching (one rule for every list since 2026-12-23):** hits where every typed word begins a word come first, then
+  the others, each in the list's usual order ("Wolle" shows wool before "Baumwolle", and "jersey" still finds
+  "Baumwolljersey"). Groups keep their place, with the best hits first inside each: patterns by type (§4.1), used-up
+  fabrics and notions last in their own lists (§4.4; in pickers see §3.2). Projects stay sorted by activity (§3.1) and expenses by date (§4.3). Each change of
+  the search text, also clearing it, starts the list at the top; coming back from a record or turning the phone keeps
+  the position. No match shows "Nothing found."; a picker offers "Create “…”" instead, where it can create.
 - **Creating (one rule since 2026-11-28):** "+" (and "Create “…”" in a picker) opens one "New …" dialog with the
   record's most important fields (several fields: full screen, §2 Editing); only some of them are required, and Save asks for those (§2 Editing). Today: projects: the
   name (required); people: the name (required), then measurements and notes under "Add details" (2026-12-03; before
@@ -247,7 +252,7 @@ Above the sections, the cover photo (§3.5) fills the content width at 4:3 (crop
    "Open notion" is left out. No way of closing the dialog removes the link; without an amount the row shows "Add
    amount". A re-added one that comes back with its old amount (§6) shows it in the field, and Skip keeps it. Thread
    (§4.5) and one just created with "Create “…”" don't ask. The picker lists used-up ones last; while
-   searching, the better hits come first (§4.4), and used-up ones last among them and among the other hits. Without a
+   searching, the better hits come first (§2), and used-up ones last among them and among the other hits. Without a
    photo, its thumbnail shows the colours, as in the grid (2026-12-23).
    **Notions** / "Kurzwaren" (2026-12-22), below Fabric: the notions linked from the stash (§4.5), with the same rows
    ("Name · Kind" or the label, below it "4 pcs used · 8 pcs left" or "Add amount", × with Undo), the same dialog
@@ -474,7 +479,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
 - The list shows the total on top, then the purchases by year, newest first, each year with its sum. Category chips
   above the list filter the list and all sums (a tap picks one category, a second tap shows all again).
   A category without expenses shows below the total "No expenses in this category yet." / "Noch keine Ausgaben in
-  dieser Kategorie.", centred under the expenses icon like other empty states (§2, 2026-12-23).
+  dieser Kategorie.", centred under the expenses icon like other empty states (§2, 2026-12-23); a search without a hit shows "Nothing found." there.
 - One currency for all purchases, chosen in Settings (§9); the default is the currency of the phone's region, stored
   when a purchase is first saved or edited, so a later region change doesn't relabel the amounts. Changing it
   changes only how amounts are shown, not the amounts. Prices are stored in hundredths, shown in the locale's format with up to two decimals
@@ -597,9 +602,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   menu of the values in use (colours with their swatch; one finds everything that has it, 2026-12-23); a chosen one shows on the selected chip, and "All" at the top
   of its menu removes it. The
   search icon filters by name, type, material, colours, pattern, composition and storage location, like the other lists (§2).
-  While searching, fabrics where every typed word begins a word come first, then the other hits, each newest first
-  (2026-12-23; "Wolle" shows wool before "Baumwolle", and "jersey" still finds "Baumwolljersey"). The same goes for
-  notions (§4.5) and the pickers (§2), which otherwise keep their order.
+  While searching, the best hits come first (§2).
   There is no filter chip for the material (2026-12-23): the search finds it, also together with a type ("cotton jersey"). No fabric yet: "No fabrics yet. Add
   the fabrics on your shelf with a photo; each project shows what it used and the stash what is left." / "Noch keine
   Stoffe. Lege die Stoffe aus deinem Regal mit einem Foto an; jedes Projekt zeigt, was es verbraucht hat, und der

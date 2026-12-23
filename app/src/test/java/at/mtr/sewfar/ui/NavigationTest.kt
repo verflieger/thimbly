@@ -160,7 +160,7 @@ class NavigationTest {
         compose.waitFor("None yet")
         assertEquals(6, compose.onAllNodes(hasText("None yet")).fetchSemanticsNodes().size)
         compose.onNodeWithTag("add").assertDoesNotExist() // no "+" and no search on the overview
-        compose.onNodeWithTag("librarySearch").assertDoesNotExist()
+        compose.onNodeWithTag("openSearch").assertDoesNotExist()
         val c = (compose.activity.application as SewFarApp).container
         val year = c.time.today().year
         runBlocking {

@@ -49,7 +49,7 @@ class FindingWorkTest {
         compose.onNodeWithTag("library").performClick()
         compose.openRoomList("PATTERNS")
         waitFor("Raglan")
-        compose.onNodeWithTag("librarySearch").performClick()
+        compose.onNodeWithTag("openSearch").performClick()
         // By type label and by designer.
         compose.onNodeWithTag("search").performTextInput("dress")
         compose.onNodeWithText("Wrap").assertExists()
@@ -66,7 +66,7 @@ class FindingWorkTest {
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.openRoomList("PURCHASES")
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("total")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithTag("librarySearch").performClick()
+        compose.onNodeWithTag("openSearch").performClick()
         compose.onNodeWithTag("search").performTextInput("jersey")
         // The totals follow the search.
         compose.onNodeWithTag("total").assertTextEquals("€18.50")

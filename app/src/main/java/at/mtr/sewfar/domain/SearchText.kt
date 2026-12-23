@@ -13,7 +13,7 @@ object SearchText {
     /** True if every word of [query] occurs in one of [fields]. A blank query matches everything. */
     fun matches(query: String, fields: List<String>): Boolean = everyWord(query, fields) { word, text -> word in text }
 
-    /** The [items] that match, those where every typed word begins a word first (SPEC 4.4), else in the given order. */
+    /** The [items] that match, those where every typed word begins a word first (SPEC 2), else in the given order. */
     fun <T> search(query: String, items: List<T>, fieldsOf: (T) -> List<String>): List<T> {
         val (first, rest) = items.filter { matches(query, fieldsOf(it)) }.partition { item ->
             everyWord(query, fieldsOf(item)) { word, text -> Regex("(?<![\\p{L}\\p{N}])" + Regex.escape(word)).containsMatchIn(text) }

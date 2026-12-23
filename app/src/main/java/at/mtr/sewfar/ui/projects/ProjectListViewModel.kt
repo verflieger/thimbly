@@ -41,6 +41,8 @@ data class ProjectSummary(
 
 data class ProjectListState(
     val loaded: Boolean = false,
+    /** The search that [sections] answer; what is typed can be ahead of it. */
+    val query: String = "",
     val sections: Map<ProjectStatus, List<ProjectSummary>> = emptyMap(),
     val collapsed: Set<ProjectStatus> = emptySet(),
     val isEmpty: Boolean = true,
@@ -110,6 +112,7 @@ class ProjectListViewModel(private val container: AppContainer) : ViewModel() {
         val matching = all.filter { SearchText.matches(q, it.searchFields) }
         ProjectListState(
             loaded = true,
+            query = q,
             // A running timer puts its project first.
             sections = matching.sortedByDescending { it.runningSince != null }.groupBy { it.status },
             collapsed = if (q.isBlank()) collapsed else emptySet(),

@@ -65,6 +65,8 @@ import at.mtr.sewfar.ui.common.FormField
 import at.mtr.sewfar.ui.common.rememberField
 import at.mtr.sewfar.ui.common.wrongNumber
 import at.mtr.sewfar.ui.common.EmptyState
+import at.mtr.sewfar.ui.common.NothingFound
+import at.mtr.sewfar.ui.common.rememberSearchListState
 import at.mtr.sewfar.ui.common.SectionLabel
 import at.mtr.sewfar.ui.common.currentLocale
 import at.mtr.sewfar.ui.common.inputSeparator
@@ -89,7 +91,7 @@ fun PurchaseList(purchases: List<PurchaseEntity>, currency: Currency, padding: P
     fun money(cents: Long) = formatMoney(cents, currency, locale)
     // The totals follow the category chips and the Library search (SPEC 2, 4.3).
     val shown = purchases.filter { (filter == null || it.category == filter) && SearchText.matches(query, listOf(it.name)) }
-    LazyColumn(Modifier.fillMaxSize().padding(padding), contentPadding = PaddingValues(bottom = 88.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(padding), rememberSearchListState(query), contentPadding = PaddingValues(bottom = 88.dp)) {
         item(key = "filter") {
             Row(
                 Modifier.contentWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -111,18 +113,11 @@ fun PurchaseList(purchases: List<PurchaseEntity>, currency: Currency, padding: P
                 Text(money(shown.sumOf { it.priceCents }), style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag("total"))
             }
         }
-        if (shown.isEmpty() && query.isNotBlank()) {
-            item(key = "nothing") {
-                Text(
-                    stringResource(R.string.search_nothing_found), style = MaterialTheme.typography.bodyLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.contentWidth().padding(16.dp),
-                )
-            }
-        }
-        // A category without expenses (SPEC 4.3).
-        if (shown.isEmpty() && query.isBlank()) {
-            item(key = "emptyCategory") {
-                EmptyState(stringResource(R.string.purchases_empty_category), PaddingValues(), LibraryTab.PURCHASES.icon)
+        // Nothing found, or a category without expenses (SPEC 4.3).
+        if (shown.isEmpty()) {
+            item(key = "empty") {
+                if (query.isNotBlank()) NothingFound()
+                else EmptyState(stringResource(R.string.purchases_empty_category), PaddingValues(), LibraryTab.PURCHASES.icon)
             }
         }
         shown.groupBy { it.boughtOn.year }.forEach { (year, rows) ->

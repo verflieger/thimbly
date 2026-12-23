@@ -94,7 +94,7 @@ class BatchAddTest {
         waitForTag("filter-colour")
         compose.onNodeWithTag("filter-colour").performClick()
         compose.onNodeWithTag("filterItem-RED").performClick()
-        compose.onNodeWithTag("librarySearch").performClick()
+        compose.onNodeWithTag("openSearch").performClick()
         compose.onNodeWithTag("search").performTextInput("linen")
         compose.onNodeWithTag("add").performClick()
         compose.onNodeWithTag("fabricTypeField").performClick()
