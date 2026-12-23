@@ -75,6 +75,15 @@ class ProjectPdfTest {
         }
     }
 
+    /** SPEC 3.6: below a named notion its size and colours; without a name its label has them. */
+    @Test
+    fun aNamedNotionShowsItsColours() = runTest {
+        val id = t.projects.create("Bag")
+        for (name in listOf("Coat zip", "")) t.projects.addFabric(id, t.fabrics.create(NewFabric(name, notionKind = NotionKind.ZIPPER, size = "20 cm", colour = "BLUE,WHITE")))
+        val res = ApplicationProvider.getApplicationContext<android.content.Context>().resources
+        assertEquals(listOf("20 cm · Blue/White", ""), t.projects.observeFabrics(id).first().map { ProjectPdf.detailsText(res, it) })
+    }
+
     @Test
     fun missingPhotoFilesAreLeftOut() = runTest {
         val id = t.projects.create("Shirt")

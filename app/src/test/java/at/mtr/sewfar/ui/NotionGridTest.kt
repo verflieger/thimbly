@@ -38,12 +38,12 @@ class NotionGridTest {
     fun labelsFiltersSearchAndUsedUp() {
         var query by mutableStateOf("")
         val notions = listOf(
-            notion("1", NotionKind.BUTTONS, "Shell", amount = 12, used = 4), notion("2", NotionKind.ZIPPER, size = "20 cm", colour = "BLUE"),
+            notion("1", NotionKind.BUTTONS, "Shell", amount = 12, used = 4), notion("2", NotionKind.ZIPPER, size = "20 cm", colour = "BLUE,WHITE"),
             notion("3", NotionKind.OTHER), notion("5", NotionKind.OTHER, "Snaps", amount = 6), notion("4", NotionKind.TAPE, "Webbing", amount = 100, used = 100),
         )
         compose.setContent { FabricGrid(Stash.NOTIONS, notions, PaddingValues(), query) {} }
         compose.onNodeWithText("8 pcs left · Buttons").assertExists()
-        compose.onNodeWithText("Zipper · 20 cm · Blue").assertExists()
+        compose.onNodeWithText("Zipper · 20 cm · Blue/White").assertExists()
         compose.onNodeWithText("Notion").assertExists() // kind Other without anything else
         scrollTo("Snaps")
         compose.onNodeWithText("6 pcs left").assertExists() // beside a name Other says nothing
@@ -54,12 +54,18 @@ class NotionGridTest {
         compose.onNodeWithTag("filter-pattern").assertDoesNotExist()
         compose.onNodeWithTag("filter-type").performClick()
         compose.onNodeWithTag("filterItem-BUTTONS").performClick()
-        compose.onNodeWithText("Zipper · 20 cm · Blue").assertDoesNotExist()
+        compose.onNodeWithText("Zipper · 20 cm · Blue/White").assertDoesNotExist()
         compose.onNodeWithTag("filter-type").performClick()
+        compose.onNodeWithTag("filterItem-all").performClick()
+        compose.onNodeWithTag("filter-colour").performClick()
+        compose.onNodeWithTag("filterItem-WHITE").performClick()
+        compose.onNodeWithText("Shell").assertDoesNotExist()
+        compose.onNodeWithText("Zipper · 20 cm · Blue/White").assertExists()
+        compose.onNodeWithTag("filter-colour").performClick()
         compose.onNodeWithTag("filterItem-all").performClick()
         query = "20 cm"
         compose.onNodeWithText("Shell").assertDoesNotExist()
-        compose.onNodeWithText("Zipper · 20 cm · Blue").assertExists()
+        compose.onNodeWithText("Zipper · 20 cm · Blue/White").assertExists()
     }
 
     @Test

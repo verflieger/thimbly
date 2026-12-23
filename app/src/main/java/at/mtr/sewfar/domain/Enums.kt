@@ -35,8 +35,15 @@ enum class NotionKind(val inPieces: Boolean) {
     ELASTIC(false), ENDLESS_ZIPPER(false), HOOK_AND_LOOP(false), TAPE(false),
 }
 
-/** SPEC 4.4: a fabric's main colour, stored by name in `fabric.colour` ("" = none). Declaration order = swatch order. */
+/** SPEC 4.4: a colour of a fabric or notion; `fabric.colour` holds the names ([coloursOf]). Declaration order = swatch order. */
 enum class FabricColour { WHITE, BEIGE, BROWN, GREY, BLACK, BLUE, GREEN, YELLOW, ORANGE, RED, PINK, PURPLE, MULTICOLOUR }
+
+/** The colours in a stored `fabric.colour` ("BLUE,WHITE", "" = none), in the order tapped; unknown and repeated names are skipped (SPEC 4.4). */
+fun coloursOf(stored: String): List<FabricColour> = stored.split(',').mapNotNull { enumOrNull<FabricColour>(it) }.distinct()
+
+/** [stored] after a tap on [tapped] (SPEC 4.4): a new colour comes last, a chosen one goes, the others stay. */
+fun toggleColour(stored: String, tapped: FabricColour): String =
+    coloursOf(stored).let { if (tapped in it) it - tapped else it + tapped }.joinToString(",") { it.name }
 
 /** SPEC 4.4: a fabric's pattern, stored by name in `fabric.print` ("" = none). Declaration order = list order. */
 enum class FabricPattern { PLAIN, MELANGE, STRIPES, DOTS, STARS, FLORAL, MOTIF, PANEL, GEOMETRIC, OTHER }

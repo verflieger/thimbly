@@ -36,9 +36,9 @@ class FabricGridTest {
     private fun fabric(id: String, name: String = "", type: FabricType? = null, material: FabricMaterial? = null, amount: Int? = null, colour: String = "") =
         FabricItem(FabricWithUse(FabricEntity(id, name, type, material = material, amountCm = amount, colour = colour, createdAt = 1, updatedAt = 1), 0, 0), null)
 
-    private fun title(name: String, type: FabricType? = null, material: FabricMaterial? = null, kind: NotionKind? = null) = linkedFabricTitle(
+    private fun title(name: String, type: FabricType? = null, material: FabricMaterial? = null, kind: NotionKind? = null, colour: String = "BLUE") = linkedFabricTitle(
         ApplicationProvider.getApplicationContext<Context>().resources,
-        LinkedFabric("l", "f", name, type, material, "BLUE", "", null, false, null, 0, 0, notionKind = kind),
+        LinkedFabric("l", "f", name, type, material, colour, "", null, false, null, 0, 0, notionKind = kind),
     )
 
     /** SPEC 3.2, 3.6: a project's row and its PDF. */
@@ -54,6 +54,41 @@ class FabricGridTest {
         assertEquals("Blue", title(""))
         assertEquals("Dino · Buttons", title("Dino", kind = NotionKind.BUTTONS))
         assertEquals("Snaps", title("Snaps", kind = NotionKind.OTHER))
+        // Several colours in the order tapped, also beside multicolour; a name the app doesn't know is skipped (SPEC 4.4).
+        assertEquals("Jersey · Blue/White/Red", title("", both.first, colour = "BLUE,WHITE,RED"))
+        assertEquals("Grey/Multicolour", title("", colour = "GREY,MULTICOLOUR"))
+        assertEquals("Buttons · Red/Blue", title("", kind = NotionKind.BUTTONS, colour = "RED,TEAL,BLUE"))
+        assertEquals("Fabric", title("", colour = "TEAL"))
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun severalColoursInGerman() = assertEquals("Jersey · Blau/Weiß/Rot", title("", FabricType.JERSEY, colour = "BLUE,WHITE,RED"))
+
+    /** SPEC 4.4, 4.5: the filter and the search find a fabric or notion by each of its colours. */
+    @Test
+    fun everyColourIsFound() {
+        var query by mutableStateOf("")
+        var fabrics by mutableStateOf(listOf(fabric("1", "Dino", colour = "BLUE"), fabric("2", "Meadow", colour = "BLUE,WHITE"), fabric("3", "Stars", colour = "RED,WHITE"), fabric("4", "Old", colour = "TEAL")))
+        compose.setContent { FabricGrid(Stash.FABRICS, fabrics, PaddingValues(), query) {} }
+        fun shown(vararg names: String) = listOf("Dino", "Meadow", "Stars", "Old").forEach {
+            compose.onNodeWithText(it).run { if (it in names) assertExists() else assertDoesNotExist() }
+        }
+        query = "white"
+        shown("Meadow", "Stars")
+        query = "blue white"
+        shown("Meadow")
+        query = ""
+        compose.onNodeWithTag("filter-colour").performClick()
+        for (c in listOf("BLUE", "WHITE", "RED")) compose.onNodeWithTag("filterItem-$c").assertExists()
+        compose.onNodeWithTag("filterItem-GREEN").assertDoesNotExist()
+        compose.onNodeWithTag("filterItem-WHITE").performClick()
+        shown("Meadow", "Stars")
+        // Once nobody has the chosen colour any more, it stops filtering.
+        fabrics = listOf(fabric("1", "Dino", colour = "BLUE"), fabric("2", "Meadow", colour = "BLUE"))
+        shown("Dino", "Meadow")
+        compose.onNodeWithTag("filter-colour").performClick()
+        compose.onNodeWithTag("filterItem-WHITE").assertDoesNotExist()
     }
 
     @Test

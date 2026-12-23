@@ -9,8 +9,8 @@ import at.mtr.sewfar.domain.Durations
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.ProjectStatus
 import at.mtr.sewfar.domain.SearchText
-import at.mtr.sewfar.domain.FabricColour
 import at.mtr.sewfar.domain.FabricPattern
+import at.mtr.sewfar.domain.coloursOf
 import at.mtr.sewfar.domain.enumOrNull
 import at.mtr.sewfar.ui.common.label
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -93,9 +93,8 @@ class ProjectListViewModel(private val container: AppContainer) : ViewModel() {
                     fabricNames[p.id].orEmpty().flatMap { f ->
                         listOfNotNull(
                             f.name, f.type?.let { container.string(it.label) }, f.material?.let { container.string(it.label) }, f.notionKind?.let { container.string(it.label) }, f.size,
-                            enumOrNull<FabricColour>(f.colour)?.let { container.string(it.label) },
                             enumOrNull<FabricPattern>(f.print)?.let { container.string(it.label) },
-                        )
+                        ) + coloursOf(f.colour).map { container.string(it.label) }
                     },
             )
         }

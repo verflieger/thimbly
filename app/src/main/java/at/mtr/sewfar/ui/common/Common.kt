@@ -695,7 +695,7 @@ object PhotoGridCells : GridCells {
 @Composable
 fun PhotoTile(
     coverPhotoId: String?, placeholder: ImageVector, title: String, line: String, modifier: Modifier = Modifier,
-    /** Background without a photo (a fabric's colour, SPEC 4.4), shown plain; null = the surface with [placeholder]. */
+    /** Background without a photo (a fabric's colours, SPEC 4.4), shown plain; null = the surface with [placeholder]. */
     placeholderBrush: Brush? = null,
     /** Lines the title may take; a fabric's label wraps so its pattern stays readable (SPEC 4.4). */
     titleLines: Int = 1,

@@ -11,6 +11,8 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsOff
+import androidx.compose.ui.test.assertIsOn
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertContentDescriptionEquals
@@ -34,6 +36,8 @@ import at.mtr.sewfar.domain.FabricColour
 import at.mtr.sewfar.domain.FabricMaterial
 import at.mtr.sewfar.domain.FabricPattern
 import at.mtr.sewfar.domain.FabricType
+import at.mtr.sewfar.domain.NotionKind
+import at.mtr.sewfar.ui.library.FabricViewModel
 import at.mtr.sewfar.domain.ProjectStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
@@ -370,7 +374,7 @@ class FabricFlowTest {
         compose.onNodeWithTag("dialogSave").assertIsNotEnabled() // nothing to recognise it by yet
         compose.onNodeWithTag("fabricTypeField").performClick()
         compose.onNodeWithTag("fabricTypeItem-FLEECE").performScrollTo().performClick()
-        // Colour and pattern by tap in the form; a second tap clears (SPEC 4.4).
+        // Colours and pattern by tap in the form; a second colour is added, a second tap on a pattern clears (SPEC 4.4).
         compose.onNodeWithTag("colour-RED").performScrollTo().performClick()
         compose.onNodeWithTag("colour-BLUE").performScrollTo().performClick()
         compose.onNodeWithTag("pattern-DOTS").performScrollTo().performClick()
@@ -378,7 +382,7 @@ class FabricFlowTest {
         compose.onNodeWithTag("pattern-STRIPES").performScrollTo().performClick()
         compose.onNodeWithTag("dialogSave").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("add-amount")).fetchSemanticsNodes().isNotEmpty() }
-        waitFor("Fleece · Blue · Stripes") // the page title (its label)
+        waitFor("Fleece · Red/Blue · Stripes") // the page title (its label)
         assertEquals(3, runBlocking { c.fabrics.observeAll().first().size })
     }
 
@@ -401,6 +405,81 @@ class FabricFlowTest {
         waitFor("Jersey · Blue · Stripes")
     }
 
+    /** SPEC 2, 4.4: any number of colours in "New fabric", in the order tapped, also after rotating; the expense gets the label. */
+    @Test
+    fun aNewFabricTakesSeveralColours() {
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("FABRICS")
+        compose.onNodeWithTag("add").performClick()
+        compose.onNodeWithTag("fabricTypeField").performClick()
+        compose.onNodeWithTag("fabricTypeItem-JERSEY").performScrollTo().performClick()
+        for (c in listOf("RED", "BLUE", "GREEN", "WHITE", "GREEN")) compose.onNodeWithTag("colour-$c").performScrollTo().performClick()
+        compose.activityRule.scenario.recreate()
+        waitFor("Jersey · Red/Blue/White") // the label, as the name's placeholder
+        // TalkBack says of each swatch whether it is ticked.
+        for (c in FabricColour.entries) compose.onNodeWithTag("colour-$c").run {
+            if (c in setOf(FabricColour.RED, FabricColour.BLUE, FabricColour.WHITE)) assertIsOn() else assertIsOff()
+        }
+        compose.onNodeWithTag("colour-RED").performScrollTo().performClick()
+        compose.onNodeWithTag("colour-RED").performClick() // now it comes last
+        compose.onNodeWithTag("add-price").performScrollTo().performClick()
+        compose.onNodeWithTag("purchasePrice").performTextInput("10")
+        compose.onTopDialog("dialogSave").performClick()
+        compose.onNodeWithTag("dialogSave").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("add-amount").fetchSemanticsNodes().isNotEmpty() }
+        assertEquals("BLUE,WHITE,RED", runBlocking { c.fabrics.observeAll().first().single().fabric.colour })
+        assertEquals("Jersey · Blue/White/Red", runBlocking { c.purchases.observeAll().first().single().name })
+    }
+
+    /** SPEC 2, 4.4: on the page each tap is saved and the dialog stays open until Done; the last colour can go too. */
+    @Test
+    fun coloursOnThePageAreSavedTapByTap() {
+        val id = runBlocking { c.fabrics.create(NewFabric("Dino", colour = "BLUE")) }
+        fun stored() = runBlocking { c.fabrics.observe(id).first()!!.fabric.colour }
+        fun tap(colour: String, expected: String) {
+            compose.onNodeWithTag("colour-$colour").performClick()
+            compose.waitUntil(5_000) { stored() == expected }
+        }
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("FABRICS")
+        waitFor("Dino")
+        compose.onNodeWithText("Dino").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("edit-colour").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("edit-colour").performScrollTo().performClick()
+        compose.onNodeWithText("Which colours?").assertExists()
+        tap("WHITE", "BLUE,WHITE")
+        tap("RED", "BLUE,WHITE,RED")
+        waitFor("Blue/White/Red")
+        compose.onNodeWithTag("colour-WHITE").assertIsOn()
+        tap("BLUE", "WHITE,RED")
+        tap("WHITE", "RED")
+        tap("RED", "")
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("add-colour").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("colour-RED").assertIsOff()
+        tap("GREEN", "GREEN")
+        compose.onNodeWithText("Done").performClick()
+        compose.onNodeWithTag("colour-GREEN").assertDoesNotExist()
+        // Undo of a deletion brings the colours back as they were.
+        runBlocking {
+            c.fabrics.edit(id) { it.copy(colour = "GREEN,WHITE") }
+            c.undo(c.fabrics.delete(id)!!)
+        }
+        assertEquals("GREEN,WHITE", stored())
+    }
+
+    /** SPEC 2: quick taps are stored one after the other, in the order tapped. */
+    @Test
+    fun quickTapsKeepTheirOrder() {
+        val taps = FabricColour.entries.shuffled(java.util.Random(1))
+        val ids = runBlocking { List(20) { c.fabrics.create(NewFabric("$it")) } }
+        val pages = ids.map { FabricViewModel(c, it) }
+        compose.runOnUiThread { pages.forEach { page -> taps.forEach(page::tapColour) } }
+        val wanted = taps.joinToString(",") { it.name }
+        fun stored() = runBlocking { c.fabrics.observeAll().first().map { it.fabric.colour } }
+        runCatching { compose.waitUntil(5_000) { stored().all { it.length == wanted.length } } }
+        assertEquals(List(20) { wanted }, stored())
+    }
+
     /** SPEC 4.4: on the page, type from its menu, colour from the swatches and pattern build the label; colour can be removed. */
     @Test
     fun typeColourAndPatternOnThePageMakeTheLabel() {
@@ -416,12 +495,14 @@ class FabricFlowTest {
         compose.onNodeWithTag("add-colour").performScrollTo().performClick()
         compose.onNodeWithTag("colour-GREEN").performClick()
         waitFor("Sweat · Green")
+        compose.onNodeWithText("Done").performClick()
         compose.onNodeWithTag("add-pattern").performScrollTo().performClick()
         compose.onNodeWithTag("type-DOTS").performClick()
         waitFor("Sweat · Green · Dots") // the page title
         compose.onNodeWithTag("edit-colour").performScrollTo().performClick()
         compose.onNodeWithTag("colour-GREEN").performClick() // a tap on the chosen colour clears it (SPEC 2)
         waitFor("Sweat · Dots")
+        compose.onNodeWithText("Done").performClick()
         // A typed value opens with the cursor in its field (SPEC 2).
         compose.onNodeWithTag("add-weight").performScrollTo().performClick()
         compose.onNodeWithTag("field-weight").assertIsFocused()
@@ -514,5 +595,31 @@ class FabricFlowTest {
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Dress")).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithText("Shirt").performClick()
         waitFor("Dino · Jersey · Cotton")
+    }
+
+    /** SPEC 2, 3.1, 3.2, 4.5: a project, its row and both pickers know every colour. */
+    @Test
+    fun projectsAndPickersFindEveryColour() {
+        runBlocking {
+            val shirt = c.projects.create("Shirt")
+            c.projects.addFabric(shirt, c.fabrics.create(NewFabric(type = FabricType.JERSEY, colour = "BLUE,WHITE")))
+            c.fabrics.create(NewFabric("Dino", colour = "RED,WHITE"))
+            c.fabrics.create(NewFabric("Shell", notionKind = NotionKind.BUTTONS, colour = "RED,WHITE"))
+            c.projects.create("Dress")
+        }
+        waitFor("Dress")
+        compose.onNodeWithContentDescription("Search").performClick()
+        compose.onNodeWithTag("search").performTextInput("white")
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Dress")).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Shirt").performClick()
+        waitFor("Jersey · Blue/White")
+        for ((add, name) in listOf("addFabric" to "Dino", "addNotion" to "Shell")) {
+            compose.onNodeWithTag(add).performScrollTo().performClick()
+            compose.onNodeWithTag("pickerSearch").performTextInput("white")
+            compose.onNodeWithText(name).assertExists()
+            compose.onNodeWithTag("pickerSearch").performTextReplacement("green")
+            compose.onNodeWithText(name).assertDoesNotExist()
+            compose.onNodeWithText("Cancel").performClick()
+        }
     }
 }

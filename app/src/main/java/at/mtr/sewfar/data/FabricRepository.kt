@@ -18,7 +18,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
 
 /**
- * What "New fabric" asks (SPEC 4.4); colour and print hold enum names, "" = none. A [priceCents] creates the fabric's
+ * What "New fabric" asks (SPEC 4.4); colour (any number, joined by commas) and print hold enum names, "" = none. A [priceCents] creates the fabric's
  * expense with [shop] and [boughtOn], named [expenseName] (the fabric's name or label). With a [notionKind] it is a
  * notion (SPEC 4.5), its [amountCm] in that kind's unit.
  */
@@ -49,7 +49,7 @@ class FabricRepository(
     /** Whether a project, deleted or not, says how much of it was used: then its unit must stay (SPEC 4.5). */
     fun observeHasUsed(id: String): Flow<Boolean> = dao.observeHasUsed(id)
 
-    /** The name is optional (SPEC 4.4): without one, the fabric is shown by type · material · colour · print. */
+    /** The name is optional (SPEC 4.4): without one, the fabric is shown by type · material · colours · print. */
     suspend fun create(f: NewFabric): String = db.withTransaction {
         val id = Ids.random()
         val now = time.nowMillis()

@@ -150,6 +150,7 @@ data class FabricEntity(
     val weightGsm: Int? = null,
     val widthCm: Int? = null,
     val amountCm: Int? = null,
+    // Names in the order tapped, "BLUE,WHITE" (SPEC 4.4); read with coloursOf.
     val colour: String = "",
     val print: String = "",
     val location: String = "",

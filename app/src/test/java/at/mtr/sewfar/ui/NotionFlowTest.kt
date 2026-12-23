@@ -65,6 +65,7 @@ class NotionFlowTest {
         compose.onNodeWithTag("notionKindItem-BUTTONS").performScrollTo().performClick()
         compose.onNodeWithTag("field-amount").performTextInput("12") // the metres are gone, else "1.512"
         compose.onNodeWithTag("field-size").performTextInput("11.5 mm")
+        for (colour in listOf("WHITE", "RED")) compose.onNodeWithTag("colour-$colour").performScrollTo().performClick() // as for a fabric (SPEC 4.5)
         compose.onNodeWithTag("add-price").performScrollTo().performClick()
         compose.onNodeWithTag("purchasePrice").performTextInput("3.90")
         compose.onTopDialog("dialogSave").performClick()
@@ -88,6 +89,10 @@ class NotionFlowTest {
         compose.onNodeWithText("8 pcs left").assertExists()
         compose.onNodeWithTag("add-width").assertDoesNotExist() // only a fabric has one
         compose.onNodeWithText("11.5 mm").performScrollTo().assertExists()
+        compose.onNodeWithText("White/Red").performScrollTo().performClick()
+        compose.onNodeWithTag("colour-BLUE").performClick()
+        waitFor("White/Red/Blue")
+        compose.onNodeWithText("Done").performClick()
         compose.onNodeWithText("Done · 4 pcs").performScrollTo().assertExists() // Used in
         compose.onNodeWithTag("add-weight").assertDoesNotExist() // only a fabric has one
         assertEquals(PurchaseCategory.NOTIONS, runBlocking { c.purchases.observeAll().first().single() }.category)

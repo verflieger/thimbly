@@ -57,7 +57,7 @@ data class LinkedFabric(
     fun remainingWith(used: Int?): Int? = remainingCm?.let { it - (if (planned) plannedTotalCm else 0) + (usedCm ?: 0) - (used ?: 0) }
 }
 
-/** What the list's search finds of a linked fabric (SPEC 3.1): its name, type, material, colour and print, or a notion's kind and size. */
+/** What the list's search finds of a linked fabric (SPEC 3.1): its name, type, material, colours and print, or a notion's kind and size. */
 data class ProjectFabricName(
     val projectId: String, val name: String, val type: at.mtr.sewfar.domain.FabricType?, val material: at.mtr.sewfar.domain.FabricMaterial?, val colour: String, val print: String,
     val notionKind: at.mtr.sewfar.domain.NotionKind?, val size: String,

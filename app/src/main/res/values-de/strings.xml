@@ -384,7 +384,7 @@
     <string name="fabric_type">Stoffart</string>
     <string name="fabric_material">Material</string>
     <string name="fabric_choose">Auswählen</string>
-    <string name="fabric_colour_question">Welche Farbe?</string>
+    <string name="fabric_colour_question">Welche Farben?</string>
     <string name="fabric_pattern_question">Welches Muster?</string>
     <string name="fabric_filter_all">Alle</string>
     <string name="action_share_pdf">Als PDF teilen</string>

@@ -22,8 +22,7 @@ import at.mtr.sewfar.data.NewFabric
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.semantics.role
@@ -58,6 +57,8 @@ import androidx.compose.ui.unit.Dp
 import at.mtr.sewfar.domain.FabricColour
 import at.mtr.sewfar.domain.FabricMaterial
 import at.mtr.sewfar.domain.FabricPattern
+import at.mtr.sewfar.domain.coloursOf
+import at.mtr.sewfar.domain.toggleColour
 import at.mtr.sewfar.domain.enumOrNull
 import at.mtr.sewfar.ui.common.EditButton
 import at.mtr.sewfar.ui.common.EditableRow
@@ -141,6 +142,7 @@ import java.util.Locale
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.stateIn
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.launch
 
 // ---- Stash of fabrics and notions (SPEC 4.4, 4.5) ----
@@ -175,9 +177,12 @@ data class FabricItem(val fabric: FabricWithUse, val coverPhotoId: String?)
 private fun kindWords(res: Resources, type: FabricType?, material: FabricMaterial?, kind: NotionKind?): String =
     listOfNotNull(type?.label, material?.label, kind?.takeIf { it != NotionKind.OTHER }?.label).joinToString(" · ", transform = res::getString)
 
+/** "Blue/White/Red" from a stored `fabric.colour`, in the order tapped; empty with none (SPEC 4.4). */
+fun colourWords(res: Resources, stored: String): String = coloursOf(stored).joinToString("/") { res.getString(it.label) }
+
 /**
- * How a fabric is shown wherever a name would be (SPEC 4.4): its name, else "type · material · colour · pattern" from what
- * is set (plain and other leave the pattern out), else "Fabric". A notion ([kind], SPEC 4.5): "kind · size · colour" (other
+ * How a fabric is shown wherever a name would be (SPEC 4.4): its name, else "type · material · colours · pattern" from what
+ * is set (plain and other leave the pattern out), else "Fabric". A notion ([kind], SPEC 4.5): "kind · size · colours" (other
  * left out), else "Notion". [colour] and [print] hold the stored names.
  */
 fun fabricLabel(
@@ -186,7 +191,7 @@ fun fabricLabel(
     listOfNotNull(
         kindWords(res, type, material, kind).ifEmpty { null },
         size.ifBlank { null },
-        enumOrNull<FabricColour>(colour)?.let { res.getString(it.label) },
+        colourWords(res, colour).ifEmpty { null },
         // "Plain" and "Other" say nothing a reader would miss.
         enumOrNull<FabricPattern>(print)?.takeIf { it != FabricPattern.PLAIN && it != FabricPattern.OTHER }?.let { res.getString(it.label) },
     ).joinToString(" · ").ifBlank { res.getString(Stash.of(kind).one) }
@@ -197,40 +202,50 @@ fun fabricLabel(res: Resources, link: LinkedFabric): String =
 
 /** What the search of the stash and of a project's picker finds a fabric or notion by (SPEC 2, 4.4, 4.5). */
 fun fabricWords(res: Resources, f: FabricEntity): List<String> = listOfNotNull(
-    f.type?.label, f.material?.label, f.notionKind?.label, enumOrNull<FabricColour>(f.colour)?.label, enumOrNull<FabricPattern>(f.print)?.label,
-).map(res::getString) + listOf(f.name, f.size, f.composition, f.location)
+    f.type?.label, f.material?.label, f.notionKind?.label, enumOrNull<FabricPattern>(f.print)?.label,
+).plus(coloursOf(f.colour).map { it.label }).map(res::getString) + listOf(f.name, f.size, f.composition, f.location)
 
 /** A linked fabric or notion on a project (SPEC 3.2, 3.6): named "Name · Type · Material" or "Name · Kind", else its label, which says it already. */
 fun linkedFabricTitle(res: Resources, link: LinkedFabric): String =
     if (link.name.isBlank()) fabricLabel(res, link)
     else typedLabel(link.name, kindWords(res, link.type, link.material, link.notionKind))
 
-/** The swatch of a colour (SPEC 4.4); multicolour is a rainbow. */
-private fun FabricColour.brush(): Brush = when (this) {
-    FabricColour.WHITE -> SolidColor(Color(0xFFFFFFFF))
-    FabricColour.BEIGE -> SolidColor(Color(0xFFE8D9B5))
-    FabricColour.BROWN -> SolidColor(Color(0xFF7B5236))
-    FabricColour.GREY -> SolidColor(Color(0xFF9E9E9E))
-    FabricColour.BLACK -> SolidColor(Color(0xFF212121))
-    FabricColour.BLUE -> SolidColor(Color(0xFF2F6FD6))
-    FabricColour.GREEN -> SolidColor(Color(0xFF3E9B4F))
-    FabricColour.YELLOW -> SolidColor(Color(0xFFF5CF2E))
-    FabricColour.ORANGE -> SolidColor(Color(0xFFF08A24))
-    FabricColour.RED -> SolidColor(Color(0xFFD63A3A))
-    FabricColour.PINK -> SolidColor(Color(0xFFF2A1C2))
-    FabricColour.PURPLE -> SolidColor(Color(0xFF8A4FBF))
-    FabricColour.MULTICOLOUR -> Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red))
+/** What a swatch or tile shows for a fabric's colours (SPEC 4.4): equal vertical stripes, or the rainbow with multicolour among them; null = none. */
+internal fun coloursBrush(colours: List<FabricColour>): Brush? = when {
+    colours.isEmpty() -> null
+    FabricColour.MULTICOLOUR in colours -> Brush.sweepGradient(listOf(Color.Red, Color.Yellow, Color.Green, Color.Cyan, Color.Blue, Color.Magenta, Color.Red))
+    colours.size == 1 -> SolidColor(colours.single().shade)
+    // Two stops at the same place make a hard edge.
+    else -> Brush.horizontalGradient(
+        *colours.flatMapIndexed { i, c -> listOf(i, i + 1).map { it.toFloat() / colours.size to c.shade } }.toTypedArray(),
+    )
 }
 
-/** A round colour swatch with an outline, so white shows on a light background. */
+private val FabricColour.shade: Color get() = when (this) {
+    FabricColour.WHITE -> Color(0xFFFFFFFF)
+    FabricColour.BEIGE -> Color(0xFFE8D9B5)
+    FabricColour.BROWN -> Color(0xFF7B5236)
+    FabricColour.GREY -> Color(0xFF9E9E9E)
+    FabricColour.BLACK -> Color(0xFF212121)
+    FabricColour.BLUE -> Color(0xFF2F6FD6)
+    FabricColour.GREEN -> Color(0xFF3E9B4F)
+    FabricColour.YELLOW -> Color(0xFFF5CF2E)
+    FabricColour.ORANGE -> Color(0xFFF08A24)
+    FabricColour.RED -> Color(0xFFD63A3A)
+    FabricColour.PINK -> Color(0xFFF2A1C2)
+    FabricColour.PURPLE -> Color(0xFF8A4FBF)
+    FabricColour.MULTICOLOUR -> Color.Unspecified // drawn as the rainbow
+}
+
+/** A round swatch of one or more [colours] with an outline, so white shows on a light background; [selected] is for a single one. */
 @Composable
-fun Swatch(colour: FabricColour, size: Dp, selected: Boolean = false) {
+private fun Swatch(colours: List<FabricColour>, size: Dp, selected: Boolean = false) {
     Box(
-        Modifier.size(size).clip(CircleShape).background(colour.brush())
+        Modifier.size(size).clip(CircleShape).background(coloursBrush(colours) ?: SolidColor(Color.Unspecified))
             .border(if (selected) 3.dp else 1.dp, if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        if (selected) Icon(Icons.Outlined.Check, null, Modifier.size(size / 2), tint = if (colour in DarkSwatches) Color.White else Color.Black)
+        if (selected) Icon(Icons.Outlined.Check, null, Modifier.size(size / 2), tint = if (colours.first() in DarkSwatches) Color.White else Color.Black)
     }
 }
 
@@ -315,34 +330,33 @@ private fun MenuField(@StringRes label: Int, @StringRes value: Int?, tag: String
     }
 }
 
-/** The colours as swatches with their names (SPEC 4.4); a tap picks one. */
+/** The colours as swatches with their names (SPEC 4.4); [onTap] adds or removes one, any number may be ticked. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ColourSwatches(selected: FabricColour?, onPick: (FabricColour) -> Unit) {
-    FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+private fun ColourSwatches(selected: List<FabricColour>, onTap: (FabricColour) -> Unit) {
+    FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         FabricColour.entries.forEach { c ->
             Column(
                 Modifier.width(64.dp).clip(RoundedCornerShape(8.dp))
-                    .selectable(selected = c == selected, role = Role.RadioButton) { onPick(c) }
+                    .toggleable(c in selected, role = Role.Checkbox) { onTap(c) }
                     .padding(vertical = 4.dp).testTag("colour-${c.name}"),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Swatch(c, 36.dp, c == selected)
+                Swatch(listOf(c), 36.dp, c in selected)
                 Text(stringResource(c.label), style = MaterialTheme.typography.labelSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
     }
 }
 
-/** [ColourSwatches] in a dialog; a tap saves, a tap on the chosen colour clears it, as in "New fabric" (SPEC 2). */
+/** [ColourSwatches] in a dialog (SPEC 2): every tap is saved at once, so it stays open until Done and has no Cancel. */
 @Composable
-private fun ColourDialog(selected: FabricColour?, onPick: (FabricColour) -> Unit, onClear: () -> Unit, onDismiss: () -> Unit) {
+private fun ColourDialog(selected: List<FabricColour>, onTap: (FabricColour) -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.fabric_colour_question)) },
-        text = { ColourSwatches(selected) { if (it == selected) onClear() else onPick(it) } },
-        confirmButton = {},
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) } },
+        text = { Column(Modifier.verticalScroll(rememberScrollState())) { ColourSwatches(selected, onTap) } },
+        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("coloursDone")) { Text(stringResource(R.string.action_done)) } },
     )
 }
 
@@ -403,7 +417,7 @@ private fun WholeField(
 private fun validOrBlank(text: String, parse: (String) -> Any?) = text.isBlank() || parse(text) != null
 
 /**
- * "New fabric" (SPEC 4.4), full screen: photo, type, material, colour and pattern by tap, then amount and width, the name last,
+ * "New fabric" (SPEC 4.4), full screen: photo, type, material, colours and pattern by tap, then amount and width, the name last,
  * then price, composition, weight, location and notes under "Add details" as on the page; all optional, Save waits for a photo, a type, a material or a name. Nothing is focused, so the keyboard waits for a tap. [stage] processes a chosen photo into the cache and returns its path, which [onSave]
  * gets (null without photo). For [Stash.NOTIONS] it is "New notion" (SPEC 4.5): kind (all Save waits for), size and
  * amount instead of the fields only a fabric has.
@@ -423,7 +437,7 @@ fun NewFabricDialog(
     var material by rememberSaveable { mutableStateOf<FabricMaterial?>(null) }
     var kind by rememberSaveable { mutableStateOf<NotionKind?>(null) }
     var size by rememberSaveable { mutableStateOf("") }
-    var colour by rememberSaveable { mutableStateOf<FabricColour?>(null) }
+    var colour by rememberSaveable { mutableStateOf("") } // as stored, see coloursOf
     var pattern by rememberSaveable { mutableStateOf<FabricPattern?>(null) }
     var amount by rememberSaveable { mutableStateOf("") }
     var width by rememberSaveable { mutableStateOf("") }
@@ -444,13 +458,13 @@ fun NewFabricDialog(
     val res = LocalResources.current
     fun labelWith(name: String) =
         // Before a kind is chosen a notion would be taken for a fabric; Other adds nothing to the label.
-        fabricLabel(res, name, type, material, colour?.name.orEmpty(), pattern?.name.orEmpty(), kind ?: NotionKind.OTHER.takeIf { notion }, size.trim())
+        fabricLabel(res, name, type, material, colour, pattern?.name.orEmpty(), kind ?: NotionKind.OTHER.takeIf { notion }, size.trim())
     FormDialog(
         stringResource(stash.new), canSave = canSave && !staging,
         onSave = {
             onSave(
                 NewFabric(
-                    name.trim(), type, material, colour?.name.orEmpty(), pattern?.name.orEmpty(), Lengths.parseAmount(amount, kind), Lengths.parseWhole(width),
+                    name.trim(), type, material, colour, pattern?.name.orEmpty(), Lengths.parseAmount(amount, kind), Lengths.parseWhole(width),
                     priceCents = priceCents, shop = shop, boughtOn = boughtOn, expenseName = labelWith(name.trim()),
                     composition = texts["composition"].orEmpty(), weightGsm = weight, location = texts["location"].orEmpty(), notes = texts["notes"].orEmpty(),
                     notionKind = kind, size = size.trim(),
@@ -483,8 +497,7 @@ fun NewFabricDialog(
         }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SectionLabel(stringResource(R.string.fabric_colour))
-            // A second tap on the chosen colour clears it, like the pattern chips.
-            ColourSwatches(colour) { colour = if (colour == it) null else it }
+            ColourSwatches(coloursOf(colour)) { colour = toggleColour(colour, it) }
         }
         if (!notion) {
             ChipChoice(stringResource(R.string.fabric_print), FabricPattern.entries, pattern, { it.label }, "pattern") { pattern = if (pattern == it) null else it }
@@ -500,7 +513,7 @@ fun NewFabricDialog(
         // The auto label as placeholder shows that a name isn't needed (SPEC 4.4).
         LabeledTextField(
             name, { name = it }, stringResource(R.string.fabric_name_optional), fieldModifier = Modifier.testTag("dialogText"),
-            placeholder = labelWith("").takeIf { type != null || material != null || kind != null || size.isNotBlank() || colour != null || pattern != null },
+            placeholder = labelWith("").takeIf { type != null || material != null || kind != null || size.isNotBlank() || colour.isNotEmpty() || pattern != null },
         )
         if (!notion) {
             val composition = FabricTexts.first()
@@ -548,16 +561,15 @@ fun FabricGrid(stash: Stash, fabrics: List<FabricItem>, padding: PaddingValues, 
     val all = fabrics.map { it.fabric.fabric }
     // Each menu offers only the values in use, so a filter whose last fabric is gone no longer applies.
     val types = typeLabels.keys.filter { t -> all.any { typeOf(it) == t } }
-    val colours = FabricColour.entries.filter { c -> all.any { enumOrNull<FabricColour>(it.colour) == c } }
+    val colours = FabricColour.entries.filter { c -> all.any { c in coloursOf(it.colour) } }
     val patterns = FabricPattern.entries.filter { p -> all.any { enumOrNull<FabricPattern>(it.print) == p } }
     val type = typeFilter?.takeIf { it in types }
     val colour = colourFilter?.takeIf { it in colours }
     val pattern = patternFilter?.takeIf { it in patterns }
     val shown = fabrics.filter { item ->
         val f = item.fabric.fabric
-        val c = enumOrNull<FabricColour>(f.colour)
         val p = enumOrNull<FabricPattern>(f.print)
-        (type == null || typeOf(f) == type) && (colour == null || c == colour) && (pattern == null || p == pattern) &&
+        (type == null || typeOf(f) == type) && (colour == null || colour in coloursOf(f.colour)) && (pattern == null || p == pattern) &&
             SearchText.matches(query, fabricWords(res, f))
     }
     val (usedUp, onShelf) = shown.partition { it.fabric.usedUp }
@@ -574,7 +586,7 @@ fun FabricGrid(stash: Stash, fabrics: List<FabricItem>, padding: PaddingValues, 
                 if (colours.isNotEmpty()) MenuFilterChip(stringResource(R.string.fabric_colour), colour?.let(colourLabels::getValue), "filter-colour", { colourFilter = null }) { close ->
                     colours.forEach { c ->
                         DropdownMenuItem(
-                            text = { Text(colourLabels.getValue(c)) }, leadingIcon = { Swatch(c, 20.dp) },
+                            text = { Text(colourLabels.getValue(c)) }, leadingIcon = { Swatch(listOf(c), 20.dp) },
                             onClick = { colourFilter = c; close() }, modifier = Modifier.testTag("filterItem-${c.name}"),
                         )
                     }
@@ -636,8 +648,8 @@ private fun FabricTile(item: FabricItem, onOpen: (String) -> Unit) {
     PhotoTile(
         item.coverPhotoId, Stash.of(f.notionKind).icon, fabricLabel(f), tileLine(item.fabric),
         Modifier.testTag("fabric-${f.id}"),
-        // Without a photo the tile takes the fabric's colour, so the grid stays easy to tell apart (SPEC 4.4).
-        placeholderBrush = enumOrNull<FabricColour>(f.colour)?.brush(),
+        // Without a photo the tile takes the fabric's colours, so the grid stays easy to tell apart (SPEC 4.4).
+        placeholderBrush = coloursBrush(coloursOf(f.colour)),
         titleLines = 3,
     ) { onOpen(f.id) }
 }
@@ -651,6 +663,11 @@ class FabricViewModel(container: AppContainer, private val id: String) : RecordV
     override suspend fun delete() = container.runInApp { repo.delete(id) }
 
     fun edit(change: (FabricEntity) -> FabricEntity) = write { repo.edit(id, change) }
+
+    /** A tap on a colour (SPEC 4.4). Starts at once instead of being queued, so quick taps are stored in the order tapped. */
+    fun tapColour(colour: FabricColour) {
+        app.launch(start = CoroutineStart.UNDISPATCHED) { repo.edit(id) { it.copy(colour = toggleColour(it.colour, colour)) } }
+    }
 
     fun setLeft(leftCm: Int?) = write { repo.setLeft(id, leftCm) }
 
@@ -723,12 +740,12 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
             EditableValue(stringResource(R.string.notion_kind), "kind", stringResource(kind.label)) { editing = "kind" }
             EditableText(stringResource(R.string.project_size), f.size, "size", adds, singleLine = true) { s -> viewModel.edit { it.copy(size = s.trim()) } }
         } else FabricOnlyDetails(f, viewModel, adds) { editing = "weight" }
-        val colour = enumOrNull<FabricColour>(f.colour)
-        if (colour != null) {
+        val colours = coloursOf(f.colour)
+        if (colours.isNotEmpty()) {
             EditableRow(stringResource(R.string.fabric_colour), "colour", { editing = "colour" }) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Swatch(colour, 20.dp)
-                    Text(stringResource(colour.label), style = MaterialTheme.typography.bodyLarge)
+                    Swatch(colours, 20.dp)
+                    Text(colourWords(LocalResources.current, f.colour), style = MaterialTheme.typography.bodyLarge)
                 }
             }
         } else adds += { AddChip(stringResource(R.string.fabric_colour), "add-colour") { editing = "colour" } }
@@ -746,10 +763,7 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
                 kind, sameUnitOnly = f.amountCm != null || hasUsed,
                 onPick = { k -> viewModel.edit { it.copy(notionKind = k) }; editing = null }, onDismiss = { editing = null },
             )
-            "colour" -> ColourDialog(
-                enumOrNull(f.colour), onPick = { c -> viewModel.edit { it.copy(colour = c.name) }; editing = null },
-                onClear = { viewModel.edit { it.copy(colour = "") }; editing = null }, onDismiss = { editing = null },
-            )
+            "colour" -> ColourDialog(colours, viewModel::tapColour, onDismiss = { editing = null })
             "pattern" -> ChoiceDialog(
                 stringResource(R.string.fabric_pattern_question), FabricPattern.entries, { it.label }, enumOrNull<FabricPattern>(f.print),
                 onPick = { p -> viewModel.edit { it.copy(print = p.name) }; editing = null }, onDismiss = { editing = null },

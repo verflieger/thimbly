@@ -16,11 +16,7 @@ guiding rule).
 Decided on 2026-12-22, all before 1.0. Testers get them in one update together with the notions, so their data is
 migrated once. Every step starts with its SPEC text.
 
-1. **Two colours per fabric,** and the patterns Melange and Other are no longer offered; fabrics that have them keep
-   them (SPEC 7). The weight in g/m² stays. Changes SPEC 4.4. S.
-2. **The release,** after a real v0.12.0 database and backup went through the update. S.
-
-Step 1 adds its fields to schema 10 and backup format 12, which are not released yet.
+1. **The release,** after a real v0.12.0 database and backup went through the update. S.
 
 ## Ideas, unordered
 

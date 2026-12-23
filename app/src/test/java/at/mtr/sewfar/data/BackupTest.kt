@@ -364,6 +364,8 @@ class BackupTest {
         backup.import(backup.prepareImport(javaClass.classLoader!!.getResourceAsStream("backup/format12.zip")!!))
         val (notions, fabrics) = t.fabrics.observeAll().first().partition { it.fabric.notionKind != null }
         assertEquals(FabricType.INTERFACING to FabricMaterial.COTTON, fabrics.single().fabric.let { it.type to it.material })
+        assertEquals("BLUE,WHITE,RED", fabrics.single().fabric.colour) // several colours (SPEC 4.4)
+        assertEquals("RED", notions.single().fabric.colour)
         val buttons = notions.single()
         assertEquals(listOf("Fixture buttons", NotionKind.BUTTONS, "11.5 mm", 12, 8), with(buttons) { listOf(fabric.name, fabric.notionKind, fabric.size, fabric.amountCm, remainingCm) })
     }
