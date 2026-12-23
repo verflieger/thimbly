@@ -65,7 +65,7 @@ screens, fields and tabs).
   required, the type never changes), notes under "Add details" (not in a machine created inside "New setting", which
   gets its notes on its page); setting: name and machine (required) and the values of the machine's type
   (optional; 2026-11-29, §5.2), notes under "Add details"; purchase: name, price, category and date (all required,
-  category and date pre-filled), where bought and notes under "Add details"; fabric: photo, type, colour, pattern,
+  category and date pre-filled), where bought and notes under "Add details"; fabric: photo, type, material, colour, pattern,
   amount, width and name (all optional, §4.4), price, composition, weight, location and notes under "Add details"; notion: photo, kind
   (required), size, amount, colour and name, then price, location and notes under "Add details" (§4.5)
   (2026-12-02: "Add details" in every "New …" form with more than a name). From "+", the new record's page opens; from a project's
@@ -156,7 +156,7 @@ screens, fields and tabs).
     type (on its page) apply immediately. **A fixed list looks the same everywhere (2026-12-02; before, a "New …" form
     showed chips and the page a list of text buttons):** chips (a fabric's colour: swatches) in the form, and the
     same chips in a small dialog when the value is tapped on the page, the chosen one ticked; a tap picks and saves.
-    Where the value may be empty (a pattern's type, a fabric's colour and pattern), a tap on the ticked one clears it,
+    Where the value may be empty (a pattern's type, a fabric's type, material, colour and pattern), a tap on the ticked one clears it,
     in the form and on the page; there is no "Remove" button.
   - Every text field has its label fixed above it (as on the read-only page), never floating inside, so fields
     keep their size when focused. A pre-filled field opens with the cursor at the end (2026-12-01); a number is filled in exactly, with plain digits and a dot or comma, also where the phone writes other digits (2026-12-22). Search fields have only a placeholder.
@@ -181,7 +181,7 @@ screens, fields and tabs).
 - **Done as a gallery (2026-11-28):** Done projects show as a grid of tiles (two columns on a phone, §1) instead of cards: the cover
   photo (square, cropped; a garment icon without one), below it the name and "person · finish month" (e.g.
   "Anna · Mar 2026"). A tap opens the project; tiles have no timer. Also while searching.
-- Search matches name, person, pattern names, tags, size (also each pattern's), adjustments, linked fabrics (name, type, colour, print), linked notions (name, kind, size, colour) and notes. While the search field is empty it shows
+- Search matches name, person, pattern names, tags, size (also each pattern's), adjustments, linked fabrics (name, type, material, colour, print), linked notions (name, kind, size, colour) and notes. While the search field is empty it shows
   the tags and people of the projects as chips ("Labels", "People"); a tap searches for one, so filtering is the search
   (no separate filter row, 2026-11-27). No match shows "Nothing found."; back closes the search.
 - "New project" asks for the name, creates a Planned project and opens it.
@@ -205,7 +205,7 @@ Above the sections, the cover photo (§3.5) fills the content width at 4:3 (crop
    yet pre-fills that pattern's size with it. The project's Size line is shown like notes: "Add size" or ✎ opens a
    text dialog.
    **Fabric** (2026-12-02), below the patterns: the fabrics linked from the stash (§4.4), one row each: "Name ·
-   Type", or the fabric's label without a name (§4.4), with × (removes, with Undo) and below it "1.2 m used · 1.8 m
+   Type · Material", of the last two what is set (2026-12-23), or the fabric's label without a name (§4.4), with × (removes, with Undo) and below it "1.2 m used · 1.8 m
    left" (without "left" while the fabric has no amount; "Add amount" while empty; 2026-12-05, before "Used 1.2 m" /
    "Add amount used", and what was left wasn't shown). **In a Planned project (2026-12-22) it reads "1 m planned" /
    "1 m geplant"**, without "left". A tap on the row opens a dialog titled with the fabric's label: "Used (m)", in a
@@ -360,9 +360,9 @@ to share projects). Nothing is stored; there is no import.
   - Then the filled sections, each with an 11 pt bold heading above a thin grey line, body 10 pt, secondary text 8.5 pt
     grey: **Patterns** ("**Twirl dress Frieda** by Keine Naht · Dress" / "… von Keine Naht · Kleid", only the name bold;
     below it "Size 122 · <adjustments>", then the link (grey, without "https://" and "www.", never cut off, so it can be
-    typed from paper); a project without patterns shows its "Size" line instead), **Fabric** ("**Name** · Type",
-    right-aligned "1.2 m used"; below it what is set of "95% cotton, 5% elastane · 220 g/m² · 150 cm wide" / "… · 150 cm
-    breit"; not the price, where bought, location or the fabric's notes), **Notions** ("**Name** · Kind" or the label,
+    typed from paper); a project without patterns shows its "Size" line instead), **Fabric** ("**Name** · Type · Material",
+    of the last two what is set (2026-12-23), or the label without a name (§4.4), right-aligned "1.2 m used"; below it what is set of "95% cotton, 5% elastane · 220 g/m² · 150 cm wide" / "… · 150 cm
+    breit"; not the price, where bought, location or the fabric's notes), **Notions** ("**Name** · Kind", without the kind Other (2026-12-23), or the label,
     right-aligned "4 pcs used"; a Planned project's fabrics and notions say "1 m planned" instead (2026-12-22); below a name the size and colour, "20 cm · Blue"; not the price, where bought, location or notes), **Machine
     settings** ("Setting · Machine" bold, below it the values "Stitch length: 2.5 · Needle tension: 4 · …", then the
     setting's notes), **Notes** and, last, **Photos**: the other photos in their page order, 3 per row, about 55 × 41 mm
@@ -458,12 +458,12 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
 - **New fabric** ("+" in the list, or "Create “…”" in a project's fabric picker, which fills in the name): a
   full-screen form (§2; 2026-12-02, taps first and typing last, so it stays quick) with an "Add photo" tile on top (a
   tap offers "Take photo" or "From gallery", the chosen photo then shows in the tile with ×), the type field ("Fabric
-  type" / "Stoffart", empty until chosen), the colour swatches and the pattern chips (none chosen; a second tap
+  type" / "Stoffart") and the material field ("Material") side by side, both empty until chosen (2026-12-23), the colour swatches and the pattern chips (none chosen; a second tap
   clears), amount (m, numbers with comma or dot, at most two decimals) and width (cm, whole numbers) side by side,
   a "+ Price" chip (step 2, in "Add details") that opens the same "Bought" form as the page (below) on top of this one, and once
   filled shows "€24.90 · Stoffkiste · 3 Mar 2026" (a tap edits it, "Remove price" clears it), then the name ("Name (optional)"), showing the label of what is chosen as its placeholder, and last
   "Add details" with composition, weight, location and notes (2026-12-02; before, they were added on the page). All are optional, but Save waits
-  for a photo, a type or a name, so no empty tile lands in the stash; then the fabric's page opens (from a project:
+  for a photo, a type, a material or a name, so no empty tile lands in the stash; then the fabric's page opens (from a project:
   the fabric is linked, the project stays open). The photo becomes the fabric's first photo; a price creates the
   fabric's expense (below).
 - **Price and where bought (2026-12-02, step 2):** kept on an expense of category Fabric linked from the fabric
@@ -476,20 +476,30 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   page. Deleting the fabric keeps its expense (the money was spent). There is one expense per fabric: the price of a
   later purchase is a normal expense (§4.3; 2026-12-22).
 - **Name optional (2026-12-02):** a stash is mostly "the blue striped jersey", recognised by its photo. Wherever a
-  name would show (tile, project row, picker, page title), a fabric without one shows its **label**: type · colour ·
-  pattern from what is set ("Jersey · Blue · Stripes", "Jersey"; "Plain" and "Other" are left out), or "Fabric" /
-  "Stoff" with none of them. ✎ on its page sets or clears the name.
-- **Type**, one of: jersey, sweat, ribbing, French terry, velour, fleece, woven cotton, linen, denim, corduroy, canvas,
-  jacquard, viscose, silk, muslin / double gauze, wool, boiled wool / loden, interfacing, softshell, other ("Jersey", "Sweat", "Bündchen", "French Terry",
-  "Nicki", "Fleece", "Baumwollwebware", "Leinen", "Denim", "Cord", "Canvas", "Jacquard", "Viskose", "Seide",
-  "Musselin", "Wolle", "Walk / Loden", "Vlieseline", "Softshell", "Sonstiges"; velour, corduroy, canvas and jacquard added
-  2026-12-02 before release; silk and boiled wool / loden added 2026-12-05; interfacing added 2026-12-22, a fabric and not a notion because it is
-  sold by the metre with a width). Picked
-  from one menu (2026-12-02; 17 chips were overwhelming): an exposed dropdown field in the "New fabric" dialog, and
-  the same menu anchored to the type on the page. The menu groups the types: **Knits** / "Maschenware" (jersey, sweat,
-  ribbing, French terry, velour, fleece), **Wovens** / "Webware" (woven cotton, linen, denim, corduroy, canvas,
-  jacquard, viscose, silk, muslin, wool, boiled wool / loden), then interfacing, softshell and other, split by dividers; the chosen one has a check. It can be
-  changed but not cleared.
+  name would show (tile, project row, picker, page title), a fabric without one shows its **label**: type · material ·
+  colour · pattern from what is set ("Jersey · Cotton · Blue · Stripes", "Linen"; the patterns "Plain" and "Other" are
+  left out), or "Fabric" / "Stoff" with none of them. ✎ on its page sets or clears the name.
+- **Type and material (2026-12-23; before, one list mixed the two):** two fixed lists, both optional.
+  **Type** says how the fabric is made: jersey, sweat, ribbing, French terry, velour, fleece | woven, denim, corduroy,
+  canvas, jacquard, muslin / double gauze, boiled wool / loden | interfacing, softshell ("Jersey", "Sweat", "Bündchen",
+  "French Terry", "Nicki", "Fleece" | "Webware", "Denim", "Cord", "Canvas", "Jacquard", "Musselin", "Walk / Loden" |
+  "Vlieseline", "Softshell"). Interfacing is a fabric and not a notion because it is sold by the metre with a width.
+  **Material** is the one main material: cotton, linen, viscose, wool, silk, polyester ("Baumwolle", "Leinen", "Viskose",
+  "Wolle", "Seide", "Polyester"). The exact mix, and any other material, goes into the composition.
+  Each is picked from a menu: an exposed dropdown field in "New fabric" (a long value wraps onto a second line), the same
+  menu anchored to the value on the page. The type menu splits its three groups (| above) with dividers, without headings.
+  The chosen one has a check; a tap on it clears it (§2). Neither list has "Other": it stays empty.
+- **Fabrics from before 2026-12-23** are converted by the schema 10 migration and after every restore (§7, §8.1). Nothing
+  is derived from the name or the composition:
+
+  | Stored type before | Type | Material |
+  |---|---|---|
+  | `WOVEN_COTTON` | `WOVEN` | `COTTON` |
+  | `LINEN` | `WOVEN` | `LINEN` |
+  | `VISCOSE`, `SILK`, `WOOL` | none | the same name |
+  | `OTHER` | none | none |
+  | every other | unchanged | none |
+
 - **Colour and pattern (2026-12-02)** are fixed choices, not text, so they label and filter the stash (the exact shade
   is in the photo; anything else goes into the notes). Colour, one, picked from round swatches with their names
   ("Which colour?"): white, beige, brown, grey, black, blue, green, yellow, orange, red, pink, purple, multicolour
@@ -504,7 +514,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   "How much is left now?" / "Wie viel ist jetzt noch da?" (2026-12-22; before, the dialog asked for the total ever bought, and the width):** one number, filled in with what is
   left. The same question serves counting and buying more. Empty = not known. Without an amount "+ Amount" leads the
   "Add details" chips and asks the same. Then the filled details read-only, a tap or ✎ edits one: width (cm, whole
-  numbers; a detail of its own since 2026-12-22), bought (above), type, composition ("95 % cotton, 5 % elastane"), weight (g/m², whole numbers), colour (with its
+  numbers; a detail of its own since 2026-12-22), bought (above), type, material, composition ("95 % cotton, 5 % elastane"), weight (g/m², whole numbers), colour (with its
   swatch), pattern, storage location, notes; empty ones fold into an "Add details" chip row, like the project page (§3.2). Then
   "Used in": the projects linking it, newest activity first, each with its cover thumbnail, status and amount used
   ("Done · 1.2 m").
@@ -519,14 +529,15 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   A fabric is **used up** once 0 or less is left; planned fabric is not used up. Without an amount it never is.
 - **List** (Sewing room → Fabrics): a grid of tiles like the Done gallery (§3.1; two columns on a phone, more on a tablet, §1): the cover (square,
   cropped; without a photo just the fabric's colour, or a fabric icon on a plain background without one), below it the
-  label (wrapping onto up to three lines, so the pattern stays readable) and "1.5 m left · Jersey" (only
-  the type while no amount is known; without the type when the label already starts with it; the line stays, also
+  label (wrapping onto up to three lines, so the pattern stays readable) and "1.5 m left · Jersey · Cotton" (only
+  type and material while no amount is known; both only beside a name, as an unnamed fabric's label already says them; the line stays, also
   empty, so tiles keep one height). Newest first. Used-up
   fabrics come last under a heading "Used up (n)", collapsed on every visit; a tap opens them. Above the grid, one row
   of filter chips "Fabric type ▾", "Colour ▾", "Pattern ▾" (2026-12-02, like Gmail's search filters): each opens a
   menu of the values in use (colours with their swatch); a chosen one shows on the selected chip, and "All" at the top
   of its menu removes it. The
-  search icon filters by name, type, colour, pattern, composition and storage location, like the other lists (§2). No fabric yet: "No fabrics yet. Add
+  search icon filters by name, type, material, colour, pattern, composition and storage location, like the other lists (§2).
+  There is no filter chip for the material (2026-12-23): the search finds it, also together with a type ("cotton jersey"). No fabric yet: "No fabrics yet. Add
   the fabrics on your shelf with a photo; each project shows what it used and the stash what is left." / "Noch keine
   Stoffe. Lege die Stoffe aus deinem Regal mit einem Foto an; jedes Projekt zeigt, was es verbraucht hat, und der
   Vorrat, was noch da ist."
@@ -562,7 +573,7 @@ is said here.
   kind can't be cleared.
 - **Size** / "Größe": one optional line of free text for every kind ("20 cm", "11.5 mm", "No. 80").
 - **List** (Sewing room → Notions, its own list below Fabrics; "+" opens "New notion"): the same grid as fabrics (§4.4): newest first, "Used up (n)" collapsed at the end, tiles with cover (or
-  colour, or icon), label and "8 pcs left · Buttons" (the kind only beside a name, like a fabric's type). Filter chips
+  colour, or icon), label and "8 pcs left · Buttons" (the kind only beside a name, like a fabric's type, and not the kind Other, 2026-12-23). Filter chips
   "Kind ▾" and "Colour ▾". The search finds name, kind, size, colour and storage location. No notion yet: "No notions yet.
   Add buttons, zippers or elastic with a photo; each project shows what it used and the stash what is left." / "Noch keine
   Kurzwaren. Lege Knöpfe, Reißverschlüsse oder Gummiband mit einem Foto an; jedes Projekt zeigt, was es verbraucht hat,
@@ -570,7 +581,7 @@ is said here.
 - **New notion** / "Neue Kurzware" (full-screen form, §2): photo tile, kind (required, the only thing Save waits for; a
   field that opens the grouped menu, like "Fabric type"), size and amount side by side (the amount once a kind is
   chosen, with its unit; a kind of the other unit empties it), colour swatches, "Name (optional)" with the label as
-  placeholder, then "Add details" with price, storage location and notes. No width, composition, weight or pattern; brand,
+  placeholder, then "Add details" with price, storage location and notes. No width, material, composition, weight or pattern; brand,
   colour number or "invisible" go into the name.
 - **Label** without a name: kind · size · colour ("Zipper · 20 cm · Blue" / "Reißverschluss · 20 cm · Blau"); the kind
   Other is left out, and with nothing else set it reads "Notion" / "Kurzware".
@@ -681,7 +692,7 @@ Exception: `deletion_log` (rowId, tableName, deletedAt), see §6.
 - `setup_value` (setupId, key, value; unique pair)
 - `project_setup` (projectId, setupId, sortOrder; unique pair)
 - `purchase` (name, category, priceCents, boughtOn — schema 4; notes — schema 5; shop — schema 8)
-- `fabric` (name, type?, composition, weightGsm?, widthCm?, amountCm?, colour, print, location, notes, coverPhotoId?,
+- `fabric` (name, type?, material? — schema 10, composition, weightGsm?, widthCm?, amountCm?, colour, print, location, notes, coverPhotoId?,
   purchaseId? — the fabric's expense, §4.4; schema 7; notionKind? — null = a fabric, else a notion of that kind, §4.5,
   and size, empty for fabrics — schema 10). `amountCm` is what there was before the live projects took theirs (left + used, §4.4), no
   longer the total bought. Amounts are stored in whole centimetres and shown in metres; for a notion
@@ -689,13 +700,14 @@ Exception: `deletion_log` (rowId, tableName, deletedAt), see §6.
 - `project_fabric` (projectId, fabricId, sortOrder, usedCm?; unique pair — schema 7)
 
 The database file is `sewfar2.db`; the incompatible `sewfar.db` of the 1.0 prototype is deleted on start.
-Enums are stored by name; never rename or remove an entry. A new entry raises the backup format (§8.1), so an
+Enums are stored by name; never rename an entry. An entry may be removed only if the migration and every restore replace
+its stored name in the same transaction (2026-12-23: the six fabric types in §4.4). A new entry raises the backup format (§8.1), so an
 older app rejects a backup that holds it instead of crashing on the unknown name (2026-12-02). Schema version 1 is frozen since v0.1
 (`SchemaFreezeTest`); every change needs a new version, a migration and a migration test (`MigrationTest`).
 Version 2 adds `pattern.coverPhotoId`, version 3 `pattern.garmentType` and `project_tag`, version 4 `purchase`, version 5 `purchase.notes`, version 6 `photo.caption`,
 `project_pattern.size` and `.adjustments` (the migration copies each project's size onto its pattern links; `project.size`
-stays as it was), version 7 `fabric` and `project_fabric`, version 8 `purchase.shop`, version 9 `pattern.url`, version 10 `fabric.notionKind` and
-`fabric.size` (their defaults keep every existing row a fabric).
+stays as it was), version 7 `fabric` and `project_fabric`, version 8 `purchase.shop`, version 9 `pattern.url`, version 10 `fabric.notionKind`, `fabric.size`
+(their defaults keep every existing row a fabric) and `fabric.material`, and converts the fabric types (§4.4).
 
 ## 8. Backup
 
@@ -719,9 +731,10 @@ backups restore without types and tags), format 4 `purchase` (older backups rest
 backups restore purchases without notes), format 6 `settings` (older backups keep the current settings), format 7 `photo.caption`, `project_pattern.size` and
 `.adjustments` (older backups restore with empty captions and adjustments and each project's size on its pattern links, like the migration), format 8 `fabric`, `project_fabric` and fabric photos (older backups restore without fabrics), format 9 `purchase.shop`
 (older backups restore expenses without where bought), format 10 `pattern.url` (older backups restore patterns without a link), format 11 the fabric types silk and
-boiled wool / loden (only so an older app rejects the backup instead of crashing on them), format 12 `fabric.notionKind`, `fabric.size` and
-the fabric type interfacing (older backups restore their fabrics as fabrics; an older app rejects the backup, as it would show notions as
-fabrics and pieces as centimetres);
+boiled wool / loden (only so an older app rejects the backup instead of crashing on them), format 12 `fabric.notionKind`, `fabric.size`,
+`fabric.material` and the fabric types interfacing and woven (older backups restore their fabrics as fabrics; an older app rejects the backup, as it would show notions as
+fabrics and pieces as centimetres). After every restore, whatever its format, the old fabric types are converted (§4.4) in
+the same transaction; it changes nothing in a backup that has none;
 every app version reads every older format; each format has a fixture in
 `src/test/resources/backup/format<n>.zip`. Backups of the discarded 1.0 prototype (also "format 1", but other tables)
 are rejected with their own message.
@@ -768,7 +781,8 @@ automatic backup's folder, §8.1), About
   cascade and undo, purge, photo pipeline and cleanup, backup round trip / every format's fixture / rejections /
   interrupted swaps, schema migrations, auto-backup pruning, amounts (planned and used by status, typing what is
   left, deleting a project before and after the purge, with Undo, and in a backup made in between), measurements (correcting, redating and deleting with Undo, and
-  what a finished project then shows; two on one day), duration and price parsing, search, purchases.
+  what a finished project then shows; two on one day), fabric types and materials (every old type through the migration and through a restore,
+  also from a format 12 backup), duration and price parsing, search, purchases.
 - Compose UI tests: navigation, creating a project with a pattern (New pattern dialog with type) and a machine
   setting (New machine dialog) inline, a tag from the suggestions filtering the search, a pattern type grouping the
   Sewing room (picked, changed, deselected), adding a purchase, filtering the totals by category and editing and deleting
