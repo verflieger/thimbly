@@ -67,6 +67,7 @@ class NavigationTest {
         compose.onNodeWithText("None yet").assertExists() // no people
         compose.onNodeWithText("2 machines · 1 setting").assertExists()
         compose.waitFor("$year: €18.50") // the currency is loaded on its own
+        compose.onNodeWithText("$year: €18.50").performScrollTo().assertExists()
         for ((tab, text) in listOf("PATTERNS" to "Raglan", "FABRICS" to "Jersey blue", "NOTIONS" to "Soft elastic", "PEOPLE" to "No people yet.", "MACHINES" to "Juki", "PURCHASES" to "Jersey")) {
             compose.openRoomList(tab)
             compose.waitFor(text)
@@ -171,6 +172,7 @@ class NavigationTest {
         compose.waitFor("2 machines")
         compose.onNodeWithText("2 machines").assertExists() // no "· 0 settings"
         compose.waitFor("$year: €0.00")
+        compose.onNodeWithText("$year: €0.00").performScrollTo().assertExists()
     }
 
     @Test
