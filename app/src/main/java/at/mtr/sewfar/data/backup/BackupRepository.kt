@@ -185,7 +185,10 @@ class BackupRepository(
      * "Undo last restore" (SPEC 8.2): imports a copy of the safety export, so the normal import makes a new safety
      * export of the current data first and nothing is lost (Undo works like a toggle).
      */
-    suspend fun prepareSafetyRestore(): ImportPlan = prepareImport(safetyExport.inputStream())
+    suspend fun prepareSafetyRestore(): ImportPlan {
+        finishSafetyExport()
+        return prepareImport(safetyExport.inputStream())
+    }
 
     private fun validate(file: File): ImportPlan {
         var root: JsonObject? = null
@@ -221,8 +224,9 @@ class BackupRepository(
 
     /**
      * Replaces all data with [plan] (steps 4–7): safety export, photos to `photos.new`, tables in one transaction,
-     * then the photo folder swap. A swap that a crash or an error interrupts is finished by
-     * [recoverPhotoSwap], on the next start or before the next export. The copy of the zip is deleted either way.
+     * then the new safety export in place of the old one ([finishSafetyExport]) and the photo folder swap. A swap that
+     * a crash or an error interrupts is finished by [recoverPhotoSwap], on the next start or before the next export.
+     * The copy of the zip is deleted either way.
      */
     suspend fun import(plan: ImportPlan) {
         restoringNow.value = true
@@ -237,6 +241,7 @@ class BackupRepository(
     private suspend fun importData(plan: ImportPlan) = withContext(Dispatchers.IO) {
         validate(plan.file) // the file could have changed since the confirm dialog
         val backup = readJson(plan.file)
+        finishSafetyExport() // an earlier import's, before its file is written again
 
         try {
             // 4. Safety export of the current data, kept until the next import. It first finishes an earlier import's
@@ -261,9 +266,6 @@ class BackupRepository(
                 swapMarker.writeText("")
                 swapMarker.syncToStorage()
                 photosNew.syncToStorage()
-                // Only now, so a restore that failed above keeps the old one for "Undo last restore". Replaces it in
-                // one step: a kill or a failure never leaves none.
-                Files.move(safetyTemp.toPath(), safetyExport.toPath(), StandardCopyOption.ATOMIC_MOVE)
                 filesDir.syncToStorage()
             } catch (e: Throwable) {
                 swapMarker.delete() // this import's own, so photos.new is deleted below
@@ -282,11 +284,15 @@ class BackupRepository(
         try {
             replaceTables(tables, plan.format)
         } catch (e: Exception) {
-            // Rolled back (e.g. a foreign key violation at commit): the old data and photos stay.
+            // Rolled back (e.g. a foreign key violation at commit): the old data, photos and safety export stay.
+            safetyTemp.delete()
             photosNew.deleteRecursively()
             swapMarker.delete()
             throw BackupException(BackupException.Reason.NOT_A_BACKUP, "Backup data is inconsistent", e)
         }
+
+        // The data is already replaced, so a failure here is no failed restore: it is tried again before the next use.
+        runCatching { finishSafetyExport() }
 
         // 7. Swap the photo folders.
         finishSwap()
@@ -297,12 +303,26 @@ class BackupRepository(
     }
 
     /**
+     * Puts the new safety export in place of the old one if an import has replaced the tables, also after a crash in
+     * between. The import's transaction sets SQLite's `application_id` (0 otherwise, part of no schema or backup), so
+     * exactly then the new one holds the data from before the last restore. The move is one step: a kill never leaves none.
+     */
+    private suspend fun finishSafetyExport() = withContext(Dispatchers.IO) {
+        val replaced = db.openHelper.readableDatabase.query("PRAGMA application_id").use { it.moveToFirst() && it.getInt(0) != 0 }
+        if (!replaced) return@withContext
+        if (safetyTemp.exists()) Files.move(safetyTemp.toPath(), safetyExport.toPath(), StandardCopyOption.ATOMIC_MOVE)
+        filesDir.syncToStorage() // before the database forgets that the move was due
+        db.withTransaction { db.openHelper.writableDatabase.execSQL("PRAGMA application_id = 0") }
+    }
+
+    /**
      * On start: deletes what a killed restore left (SPEC 8.2), as a backup job of its own, after one that is running.
      * With a marker, `photos.new` may hold the only copy of a photo and is left to [recoverPhotoSwap].
      */
     suspend fun removeLeftovers() {
         val remove: suspend () -> Unit = {
             withContext(Dispatchers.IO) {
+                finishSafetyExport()
                 if (!ownsImportCopy) importCopy.delete()
                 safetyTemp.delete()
                 if (!swapMarker.exists()) photosNew.deleteRecursively()
@@ -374,6 +394,7 @@ class BackupRepository(
             val sql = db.openHelper.writableDatabase
             // Rows arrive in any order; foreign keys are checked at commit (SPEC 8).
             sql.execSQL("PRAGMA defer_foreign_keys = ON")
+            sql.execSQL("PRAGMA application_id = 1") // for finishSafetyExport
             BackupTables.forEach { sql.execSQL("DELETE FROM $it") }
             for (table in BackupTables) {
                 val columns = sql.query("PRAGMA table_info($table)").use { c ->

@@ -552,17 +552,119 @@ class BackupTest {
         assertFalse(backup.restoring.value)
     }
 
+    /** The current data as a backup that is only rejected while the tables are replaced: it holds a project twice. */
+    private suspend fun damagedZip(photo: String): File {
+        val root = ZipInputStream(exportBytes().inputStream()).use { z -> z.nextEntry; Json.parseToJsonElement(z.readBytes().decodeToString()).jsonObject }
+        val tables = root.getValue("tables").jsonObject
+        val projects = tables.getValue("project").jsonArray
+        val damaged = JsonObject(root + ("tables" to JsonObject(tables + ("project" to JsonArray(projects + projects)))))
+        return zipOf("backup.json" to damaged.toString().toByteArray(), "photos/$photo.jpg" to image)
+    }
+
+    private fun emptyZip() = zipOf("backup.json" to """{"format":1,"tables":{}}""".toByteArray())
+
+    /** As on the next start: a new process, so a new repository. */
+    private suspend fun restart() {
+        t.onQuery = {}
+        backup = BackupRepository(t.db, t.photoFiles, base, File(base, "cache"), t.time, "test", settings)
+        backup.recoverPhotoSwap()
+        backup.removeLeftovers()
+        assertFalse(File(base, "import-safety.zip.tmp").exists())
+    }
+
+    /** SPEC 8.2: "Undo last restore" still goes back to before the first restore when a second one is rejected last. */
+    @Test
+    fun aRestoreRejectedWhileReplacingTheTablesKeepsTheOldSafetyExport() = runTest {
+        val (project, photo) = sampleData()
+        val damaged = damagedZip(photo)
+        backup.import(backup.prepareImport(emptyZip().inputStream())) // the wrong backup
+        val error = runCatching { backup.import(backup.prepareImport(damaged.inputStream())) }.exceptionOrNull()
+        assertEquals("Backup data is inconsistent", error?.message)
+        assertFalse(File(base, "import-safety.zip.tmp").exists())
+
+        backup.import(backup.prepareSafetyRestore())
+
+        assertNotNull(t.projects.get(project))
+        assertTrue(t.photoFiles.file(photo).exists())
+    }
+
+    @Test
+    fun aRestoreKilledBeforeTheTablesAreReplacedKeepsTheOldSafetyExport() = runTest {
+        val (project, photo) = sampleData()
+        val damaged = damagedZip(photo)
+        backup.import(backup.prepareImport(emptyZip().inputStream()))
+        t.patterns.create("Raglan") // the data now; it must not end up in the safety export
+        val temp = File(base, "import-safety.zip.tmp")
+        val atKill = File(base, "at-kill.zip")
+        t.onQuery = { sql -> if (sql == "DELETE FROM project") temp.copyTo(atKill) }
+        assertTrue(runCatching { backup.import(backup.prepareImport(damaged.inputStream())) }.isFailure)
+        // The tables are rolled back; a kill would also have left these files.
+        assertTrue(atKill.renameTo(temp))
+        File(base, "photo-swap.marker").writeText("")
+
+        restart()
+
+        assertEquals(1, t.count("pattern"))
+        assertEquals(0, t.count("project"))
+        backup.import(backup.prepareSafetyRestore())
+        assertNotNull(t.projects.get(project))
+    }
+
+    /** Restores an empty backup, stopped between replacing the tables and replacing the old safety export. */
+    private suspend fun stopBeforeTheNewSafetyExport() {
+        val old = File(base, "old-safety.zip")
+        // A folder in the place of the old one stops the move.
+        t.onQuery = { sql ->
+            if (sql == "DELETE FROM project") {
+                backup.safetyExport.renameTo(old)
+                File(backup.safetyExport, "x").mkdirs()
+            }
+        }
+        backup.import(backup.prepareImport(emptyZip().inputStream()))
+        t.onQuery = {}
+        backup.safetyExport.deleteRecursively()
+        old.renameTo(backup.safetyExport)
+        assertEquals(0, t.count("project"))
+        assertTrue("left as by a kill", File(base, "import-safety.zip.tmp").exists())
+    }
+
+    @Test
+    fun aRestoreKilledAfterTheTablesAreReplacedGetsTheNewSafetyExport() = runTest {
+        backup.import(backup.prepareImport(emptyZip().inputStream())) // for an old safety export, without the project
+        val (project, photo) = sampleData()
+        stopBeforeTheNewSafetyExport()
+
+        restart()
+        t.patterns.create("Another")
+        restart() // done only once
+
+        backup.import(backup.prepareSafetyRestore())
+        assertNotNull(t.projects.get(project))
+        assertTrue(t.photoFiles.file(photo).exists())
+    }
+
+    /** The same without a restart: "Undo last restore" and the next restore first finish what is left. */
+    @Test
+    fun theNextRestoreFirstPutsTheSafetyExportInPlace() = runTest {
+        val (project, photo) = sampleData()
+        val damaged = damagedZip(photo)
+        stopBeforeTheNewSafetyExport()
+        assertTrue(runCatching { backup.import(backup.prepareImport(damaged.inputStream())) }.isFailure)
+        backup.import(backup.prepareSafetyRestore())
+        assertNotNull(t.projects.get(project))
+
+        stopBeforeTheNewSafetyExport()
+        backup.import(backup.prepareSafetyRestore())
+        assertNotNull(t.projects.get(project))
+    }
+
     @Test
     fun failedCommitKeepsOldDataAndPhotos() = runTest {
         val (project, photo) = sampleData()
-        val zip = exportBytes()
-        // Break a foreign key: a pattern link pointing at a pattern that isn't in the backup.
-        val json = ZipInputStream(zip.inputStream()).use { z -> generateSequence { z.nextEntry }.first { it.name == "backup.json" }; z.readBytes() }
-            .decodeToString().replace("\"pattern\":[{", "\"pattern\":[], \"unused\":[{")
-        val broken = zipOf("backup.json" to json.toByteArray(), "photos/$photo.jpg" to image)
+        val broken = damagedZip(photo)
         val error = runCatching { backup.import(backup.prepareImport(broken.inputStream())) }.exceptionOrNull()
 
-        assertTrue("expected rollback, got $error", error is BackupException)
+        assertTrue("expected rollback, got $error", (error as? BackupException)?.message == "Backup data is inconsistent")
         assertNotNull(t.projects.get(project))
         assertTrue(t.photoFiles.file(photo).exists())
         assertFalse(File(base, "photos.new").exists())
@@ -571,20 +673,14 @@ class BackupTest {
 
     /** SPEC 8.2: a restore that fails before the tables are replaced (e.g. storage full) leaves no files behind. */
     @Test
-    fun failedExtractionOrSafetyExportLeavesNoFiles() = runTest {
+    fun failedExtractionLeavesNoFiles() = runTest {
         val (project, photo) = sampleData()
         val json = ZipInputStream(exportBytes().inputStream()).use { z -> generateSequence { z.nextEntry }.first { it.name == "backup.json" }; z.readBytes() }
         // The second photo can't be stored: its name is longer than a file system allows.
         val zip = zipOf("backup.json" to json, "photos/$photo.jpg" to image, "photos/${"a".repeat(300)}.jpg" to image)
         assertTrue(runCatching { backup.import(backup.prepareImport(zip.inputStream())) }.exceptionOrNull() is IOException)
         assertFalse(File(base, "photos.new").exists())
-
-        // The safety export can't be put in place: a folder with a file in it has its name.
-        backup.safetyExport.delete()
-        File(backup.safetyExport, "x").mkdirs()
-        assertTrue(runCatching { backup.import(backup.prepareImport(exportBytes().inputStream())) }.exceptionOrNull() is IOException)
         assertFalse(File(base, "import-safety.zip.tmp").exists())
-
         assertNotNull(t.projects.get(project))
         assertTrue(t.photoFiles.file(photo).exists())
     }
@@ -598,12 +694,11 @@ class BackupTest {
         // A folder can't replace a file, so the rename fails (unless the old file is deleted first).
         t.onQuery = { sql -> if (sql == "SELECT * FROM photo" && temp.delete()) temp.mkdir() }
 
-        val failure = runCatching { backup.import(plan) }.exceptionOrNull()
+        backup.import(plan) // the data is replaced, so this is no failed restore
 
-        assertTrue("$failure", failure is IOException)
         assertTrue(backup.safetyExport.isFile)
         assertTrue(old.contentEquals(backup.safetyExport.readBytes()))
-        assertFalse(temp.exists())
+        assertTrue("kept for the next try", temp.exists())
     }
 
     /** SPEC 8.2: "Undo last restore" still goes back to before the first restore when a second one fails while unpacking. */
@@ -822,9 +917,8 @@ class BackupTest {
         assertFalse("after a restore", importCopy.exists())
 
         t.photoFiles.delete(photo)
-        backup.safetyExport.delete()
-        File(backup.safetyExport, "x").mkdirs() // the safety export can't be put in place
-        assertTrue(runCatching { backup.import(backup.prepareImport(zip.inputStream())) }.exceptionOrNull() is IOException)
+        val tooLong = zipOf("backup.json" to """{"format":1,"tables":{}}""".toByteArray(), "photos/${"a".repeat(300)}.jpg" to image)
+        assertTrue(runCatching { backup.import(backup.prepareImport(tooLong.inputStream())) }.exceptionOrNull() is IOException)
         assertFalse("after a failed restore", importCopy.exists())
     }
 

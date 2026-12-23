@@ -9,10 +9,6 @@ changing it starts with the SPEC text.
 
 ## Wrong results or data
 
-- **A backup rejected at the last step spoils "Undo last restore".** Restore the wrong backup, then a damaged one that
-  is only rejected while the tables are replaced: the copy with the data from before the first restore is already
-  replaced. `BackupRepository.kt`, `importData`. Fix: keep the old safety export until the tables are replaced, and
-  bring it back if that fails. M, found by reading.
 - **"Measured on" covers values not measured then.** Change only the waist with "Measure again", and last year's height
   also reads "Measured on" today. `LibraryDetails.kt`, `PersonScreen`. Fix: a date for each value. M, reproduced.
   **Decision** (SPEC 4.2). See "A date for each value" in ROADMAP.md.
