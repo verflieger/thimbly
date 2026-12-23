@@ -227,8 +227,9 @@ Above the sections, the cover photo (§3.5) fills the content width at 4:3 (crop
    stock amount. Here "Skip" / "Überspringen" stands in place of Cancel: it drops what was typed; "Open fabric" /
    "Open notion" is left out. No way of closing the dialog removes the link; without an amount the row shows "Add
    amount". A re-added one that comes back with its old amount (§6) shows it in the field, and Skip keeps it. Thread
-   (§4.5) and one just created with "Create “…”" don't ask. The picker lists used-up ones (§4.4) last; without a photo, its
-   thumbnail shows the colours, as in the grid (2026-12-23).
+   (§4.5) and one just created with "Create “…”" don't ask. The picker lists used-up ones last; while
+   searching, the better hits come first (§4.4), and used-up ones last among them and among the other hits. Without a
+   photo, its thumbnail shows the colours, as in the grid (2026-12-23).
    **Notions** / "Kurzwaren" (2026-12-22), below Fabric: the notions linked from the stash (§4.5), with the same rows
    ("Name · Kind" or the label, below it "4 pcs used · 8 pcs left" or "Add amount", × with Undo), the same dialog
    ("Used (pcs)" / "Verbraucht (Stk.)" or "Used (m)", "Leaves 8 pcs" / "Danach übrig: 8 Stk." or "2 pcs too little" /

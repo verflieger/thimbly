@@ -237,7 +237,6 @@ object ProjectPdf {
         }
     }
 
-    /** "4 pcs used", "1.5 m used"; null without an amount. */
     /**
      * "95% cotton, 5% elastane · 220 g/m² · 150 cm wide" below a fabric, only what is set. Below a named notion its size and
      * colours; without a name they are in its label (SPEC 4.5).
@@ -250,6 +249,7 @@ object ProjectPdf {
         f.widthCm?.let { res.getString(R.string.fabric_wide, "$it ${res.getString(R.string.unit_cm)}") },
     ).joinToString(" · ")
 
+    /** "4 pcs used", "1.5 m used"; null without an amount. */
     internal fun usedText(res: Resources, link: LinkedFabric): String? =
         link.usedCm?.let { res.getString(if (link.planned) R.string.fabric_link_planned else R.string.fabric_link_used, formatAmount(res, it, link.notionKind)) }
 
