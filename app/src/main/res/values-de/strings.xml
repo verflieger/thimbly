@@ -417,7 +417,7 @@
     <string name="notion_hook_and_loop">Klettband</string>
     <string name="notion_tape">Schrägband &amp; Bänder</string>
     <string name="notion_tape_hint">Auch Gurtband, Kordel, Spitze</string>
-    <string name="fabric_interfacing">Vlieseline</string>
+    <string name="fabric_interfacing">Einlage (Vlieseline)</string>
     <string name="unit_pcs">Stk.</string>
     <plurals name="amount_pieces">
         <item quantity="one">%1$d Stk.</item>

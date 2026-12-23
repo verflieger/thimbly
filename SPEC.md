@@ -514,7 +514,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   **Type** says how the fabric is made: jersey, sweat, ribbing, French terry, velour, fleece | woven, denim, corduroy,
   canvas, jacquard, muslin / double gauze, boiled wool / loden | interfacing, softshell ("Jersey", "Sweat", "Bündchen",
   "French Terry", "Nicki", "Fleece" | "Webware", "Denim", "Cord", "Canvas", "Jacquard", "Musselin", "Walk / Loden" |
-  "Vlieseline", "Softshell"). Interfacing is a fabric and not a notion because it is sold by the metre with a width.
+  "Einlage (Vlieseline)", "Softshell"). Interfacing is a fabric and not a notion because it is sold by the metre with a width.
   **Material** is the one main material: cotton, linen, viscose, wool, silk, polyester ("Baumwolle", "Leinen", "Viskose",
   "Wolle", "Seide", "Polyester"). The exact mix, and any other material, goes into the composition.
   Each is picked from a menu: an exposed dropdown field in "New fabric" (a long value wraps onto a second line), the same
