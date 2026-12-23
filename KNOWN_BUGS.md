@@ -47,7 +47,6 @@ changing it starts with the SPEC text.
 - **The project page still holds most sections' dialogs.** Only fabrics and notions own theirs; pattern, person,
   setting and label dialogs share one long `when`. `ProjectDetailScreen.kt`, `Picking`. Fix: move the pattern dialogs
   into their own section first, when that code is next changed. M, found by reading.
-- **Small repeats.** A machine's number of settings travels as text and is turned back into a number; pattern and
-  fabric covers have two thin wrappers; "New pattern" and "New fabric" repeat the rules for a chosen photo.
-  `LibraryScreen.kt`, `PhotoRepository.kt`, `LibraryDetails.kt`, `Fabrics.kt`. Fix: one of each, when that code is
+- **Small repeats.** Pattern and fabric covers have two thin wrappers; "New pattern" and "New fabric" repeat the rules
+  for a chosen photo. `PhotoRepository.kt`, `LibraryDetails.kt`, `Fabrics.kt`. Fix: one of each, when that code is
   next changed. S, found by reading.

@@ -3,6 +3,9 @@ package at.mtr.sewfar.ui
 import at.mtr.sewfar.data.NewFabric
 import at.mtr.sewfar.domain.NotionKind
 import androidx.compose.ui.test.getBoundsInRoot
+import at.mtr.sewfar.ui.library.LibraryTab
+import at.mtr.sewfar.ui.library.LibraryViewModel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import androidx.compose.ui.test.hasTestTag
 import at.mtr.sewfar.domain.MachineType
@@ -71,6 +74,30 @@ class NavigationTest {
         }
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.waitFor("No projects yet.")
+    }
+
+    /** A machine's number of settings is a number of its own, not its second line as text. */
+    @Test
+    fun aMachineShowsItsNumberOfSettings() {
+        compose.waitFor("No projects yet.")
+        val c = (compose.activity.application as SewFarApp).container
+        runBlocking {
+            val juki = c.machines.create("Juki")
+            c.machines.createSetup(juki, "Hem")
+            c.machines.createSetup(juki, "Seam")
+        }
+        val viewModel = LibraryViewModel(c)
+        val collecting = c.appScope.launch { viewModel.items.collect {} }
+        // The items are put together on the main thread: runBlocking would block it, waitForIdle lets it run.
+        compose.waitUntil(5_000) { compose.waitForIdle(); viewModel.items.value?.get(LibraryTab.MACHINES).orEmpty().isNotEmpty() }
+        collecting.cancel()
+        val row = viewModel.items.value!!.getValue(LibraryTab.MACHINES).single()
+        assertEquals("" to 2, row.subtitle to row.settingCount)
+        compose.onNodeWithTag("library").performClick()
+        compose.waitFor("1 machine · 2 settings")
+        compose.openRoomList("MACHINES")
+        compose.waitFor("Juki")
+        compose.onNodeWithText("2 settings").assertExists()
     }
 
     /** SPEC 2: a project opens with only home below it; a record already on the way back is returned to. */

@@ -66,8 +66,7 @@ fun SewingRoomScreen(viewModel: LibraryViewModel, onBack: () -> Unit, onOpenList
         val expenses = purchases ?: return@Scaffold
         val (stash, notions) = (fabrics ?: return@Scaffold).partition { it.fabric.fabric.notionKind == null }
         val machines = lists.getValue(LibraryTab.MACHINES)
-        // A machine's subtitle is its setting count (LibraryViewModel).
-        val settings = machines.sumOf { it.subtitle.toInt() }
+        val settings = machines.sumOf { it.settingCount }
         val yearSum = expenses.filter { it.boughtOn.year == year }.sumOf { it.priceCents }
         Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).contentWidth().padding(bottom = 16.dp)) {
             SectionHeader(stringResource(R.string.room_material))

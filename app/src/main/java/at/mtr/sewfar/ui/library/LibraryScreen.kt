@@ -82,9 +82,10 @@ import kotlinx.coroutines.withContext
 /** The Sewing room's lists (SPEC 2), each its own screen opened from the overview. */
 enum class LibraryTab { PATTERNS, FABRICS, NOTIONS, PEOPLE, MACHINES, PURCHASES }
 
-/** A row of a Sewing room list: title, an optional second line and, for patterns, the cover photo (SPEC 3.5) and type (SPEC 4.1). */
+/** A row of a Sewing room list: title, an optional second line, for patterns the cover photo (SPEC 3.5) and type (SPEC 4.1), for machines the number of settings. */
 data class LibraryItem(
     val id: String, val title: String, val subtitle: String, val coverPhotoId: String? = null, val garmentType: GarmentType? = null,
+    val settingCount: Int = 0,
 )
 
 /** The Sewing room overview and its lists (SPEC 2); each screen has its own instance. */
@@ -100,7 +101,7 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
         val covers = patternCovers(patterns, photos)
         mapOf(
             LibraryTab.PATTERNS to patterns.map { LibraryItem(it.id, it.name, it.designer, covers[it.id], it.garmentType) },
-            LibraryTab.MACHINES to machines.map { LibraryItem(it.id, it.name, (setupCount[it.id] ?: 0).toString()) },
+            LibraryTab.MACHINES to machines.map { LibraryItem(it.id, it.name, "", settingCount = setupCount[it.id] ?: 0) },
             LibraryTab.PEOPLE to persons.map { LibraryItem(it.id, it.name, "") },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
@@ -221,7 +222,6 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
             EmptyState(stringResource(tab.empty), padding, tab.icon)
             return@Scaffold
         }
-        // Machines' subtitle is the setting count, not searchable text.
         val list = all.filter { item ->
             SearchText.matches(query, when (tab) {
                 LibraryTab.PATTERNS -> listOfNotNull(item.title, item.subtitle, item.garmentType?.let(typeLabels::getValue))
@@ -244,7 +244,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
                     ListItem(
                         headlineContent = { Text(item.title.ifBlank { stringResource(R.string.untitled) }) },
                         supportingContent = when {
-                            tab == LibraryTab.MACHINES -> ({ val n = item.subtitle.toInt(); Text(pluralStringResource(R.plurals.machine_setup_count, n, n)) })
+                            tab == LibraryTab.MACHINES -> ({ Text(pluralStringResource(R.plurals.machine_setup_count, item.settingCount, item.settingCount)) })
                             item.subtitle.isNotBlank() -> ({ Text(item.subtitle) })
                             else -> null
                         },
