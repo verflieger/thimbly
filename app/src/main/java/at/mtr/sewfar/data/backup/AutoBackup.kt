@@ -10,6 +10,7 @@ import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
+import androidx.work.await
 import at.mtr.sewfar.SewFarApp
 import at.mtr.sewfar.data.SettingsRepository
 import java.io.IOException
@@ -165,9 +166,10 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
             }
         }
 
-        fun runNow(context: Context) {
+        /** Returns once the job is stored; throws if it can't be, e.g. on a full storage. */
+        suspend fun runNow(context: Context) {
             // KEEP: a second tap must not cancel a backup that is being written.
-            WorkManager.getInstance(context).enqueueUniqueWork(Now, androidx.work.ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<AutoBackupWorker>().build())
+            WorkManager.getInstance(context).enqueueUniqueWork(Now, androidx.work.ExistingWorkPolicy.KEEP, OneTimeWorkRequestBuilder<AutoBackupWorker>().build()).await()
         }
     }
 }

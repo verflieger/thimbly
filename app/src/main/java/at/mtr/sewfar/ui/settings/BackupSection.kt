@@ -95,6 +95,9 @@ fun BackupSection(container: AppContainer) {
     )
     val formatter = DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT).withLocale(currentLocale)
 
+    fun showFailure(e: Exception) =
+        messages.show(if (e.isStorageFull()) storageFullText else errorTexts[(e as? BackupException)?.reason] ?: failedText)
+
     /**
      * Runs [block] as the backup job in the app scope (after one that is already running, e.g. the automatic backup)
      * and reports its real outcome as a snackbar, also after leaving Settings.
@@ -105,7 +108,7 @@ fun BackupSection(container: AppContainer) {
                 while (!backup.exclusive(block)) backup.busy.first { !it }
                 successText?.let(messages::show)
             } catch (e: Exception) {
-                messages.show(if (e.isStorageFull()) storageFullText else errorTexts[(e as? BackupException)?.reason] ?: failedText)
+                showFailure(e)
             }
         }
     }
@@ -209,7 +212,9 @@ fun BackupSection(container: AppContainer) {
         )
         if (folder != null) {
             Column(Modifier.padding(horizontal = 8.dp)) {
-                TextButton(enabled = !busy, onClick = { AutoBackupWorker.runNow(context) }) { Text(stringResource(R.string.auto_backup_now)) }
+                TextButton(enabled = !busy, onClick = {
+                    container.appScope.launch { try { AutoBackupWorker.runNow(appContext) } catch (e: Exception) { showFailure(e) } }
+                }) { Text(stringResource(R.string.auto_backup_now)) }
                 if (lastError != null) {
                     TextButton(enabled = !busy, onClick = { folderLauncher.launch(null) }) { Text(stringResource(R.string.auto_backup_choose_folder)) }
                 }

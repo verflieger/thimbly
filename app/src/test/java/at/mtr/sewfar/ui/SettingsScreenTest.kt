@@ -1,19 +1,25 @@
 package at.mtr.sewfar.ui
 
+import android.annotation.SuppressLint
+import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.edit
 import androidx.test.core.app.ApplicationProvider
+import androidx.work.Configuration
+import androidx.work.impl.WorkManagerImpl
 import at.mtr.sewfar.SewFarApp
 import at.mtr.sewfar.data.SettingsRepository
 import at.mtr.sewfar.data.backup.AutoBackup
@@ -82,6 +88,42 @@ class SettingsScreenTest {
             compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
         } finally {
             runBlocking { container.settings.recordAutoBackup(success = true, error = null, at = 0) }
+        }
+    }
+
+    /** SPEC 8.2: on a full storage WorkManager can't even store the job. */
+    @SuppressLint("RestrictedApi")
+    @Test
+    @Config(qualifiers = "en")
+    fun backUpNowSaysSoWhenItsJobCannotBeStored() {
+        val work = WorkManagerImpl(ApplicationProvider.getApplicationContext(), Configuration.Builder().build())
+        // A new row needs more pages than the database may get.
+        work.workDatabase.openHelper.writableDatabase.apply {
+            execSQL("CREATE TABLE filler (x)")
+            execSQL("CREATE TRIGGER full BEFORE INSERT ON workspec BEGIN INSERT INTO filler VALUES (zeroblob(1000000)); END")
+            // In a transaction, so the limit is set on the connection that writes.
+            beginTransaction()
+            query("PRAGMA max_page_count = 1").use { it.moveToFirst() }
+            endTransaction()
+        }
+        WorkManagerImpl.setDelegate(work)
+        runBlocking { container.settings.setAutoBackupFolder("content://folder") }
+        try {
+            compose.setContent {
+                val snackbars = remember { SnackbarHostState() }
+                CompositionLocalProvider(LocalMessages provides Messages(snackbars, container.appScope, "Undo", {})) {
+                    SettingsScreen(container, onBack = {})
+                    SnackbarHost(snackbars)
+                }
+            }
+            compose.waitUntil(5_000) { compose.onAllNodesWithText("Back up now").fetchSemanticsNodes().isNotEmpty() }
+            compose.onNodeWithText("Back up now").performScrollTo().performClick()
+            val text = "Not enough storage space. Free some up and try again."
+            compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
+        } finally {
+            WorkManagerImpl.setDelegate(null)
+            work.closeDatabase()
+            runBlocking { container.settings.setAutoBackupFolder(null) }
         }
     }
 }

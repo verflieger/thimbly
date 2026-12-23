@@ -12,5 +12,3 @@ changing it starts with the SPEC text.
 - **Saving a backup over an existing file on Google Drive is unchecked.** The file is now opened in a mode that also
   empties it (`"wt"`), which a storage app could refuse; the export would then fail with a message. `BackupSection.kt`,
   `exportLauncher`. To do: replace a backup on Google Drive once. S, not checked.
-- **"Back up now" can do nothing visible.** With 0 bytes free the job can't be stored, and nothing says so.
-  `AutoBackup.kt`, `runNow` ignores the result. S, found by reading.
