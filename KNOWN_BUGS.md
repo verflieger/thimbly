@@ -36,10 +36,9 @@ changing it starts with the SPEC text.
 - **Interfacing is hard to find.** Someone looking for it under Notions finds nothing and no pointer; it is a fabric
   type. `Fabrics.kt`, `NotionKindItems`. Fix: a line in the kind menu that points to Fabrics. S, found by reading.
   **Decision** (SPEC 4.4). See "Next, in order" in ROADMAP.md.
-- **A full storage may show only the general error.** Forcing a file to storage reports a full storage in another way
-  than writing does, so a backup or restore that fails there may not say why. `BackupRepository.kt`, `isStorageFull`;
-  `FileSync.kt`, `syncToStorage`. Fix: check it on a full phone first, then recognise that error too. S, found by
-  reading.
+- **The message for a full storage is unchecked on a full phone.** Forcing a file to storage now keeps the error code,
+  but no phone with a really full storage has shown the message yet. `FileSync.kt`, `syncToStorage`. To do: save and
+  restore a backup on a full phone once. S, not checked.
 
 ## Code upkeep
 

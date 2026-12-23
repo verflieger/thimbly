@@ -1,5 +1,6 @@
 package at.mtr.sewfar.data
 
+import at.mtr.sewfar.ShadowStorage
 import at.mtr.sewfar.data.backup.AutoBackup
 import at.mtr.sewfar.data.backup.BackupException
 import at.mtr.sewfar.data.backup.BackupFolder
@@ -994,6 +995,23 @@ class BackupTest {
         assertTrue("$failure, cause ${failure?.cause}", failure!!.isStorageFull())
         assertNotNull(t.projects.get(project))
         assertEquals(1, t.count("project"))
+    }
+
+    /** Android may notice a full storage only when a written file is forced to it. */
+    @Test
+    fun aFullStorageIsNamedWhenForcingAFileToStorageFails() = runTest {
+        val (project, _) = sampleData()
+        val plan = backup.prepareImport(exportBytes().inputStream())
+        ShadowStorage.fsyncError = OsConstants.ENOSPC
+
+        val failure = try {
+            runCatching { backup.import(plan) }.exceptionOrNull()
+        } finally {
+            ShadowStorage.fsyncError = 0
+        }
+
+        assertTrue("$failure", failure is IOException && failure.isStorageFull())
+        assertNotNull(t.projects.get(project))
     }
 
     /** SPEC 8.2: a full storage is told apart by its cause, also inside the error of a failed commit. */
