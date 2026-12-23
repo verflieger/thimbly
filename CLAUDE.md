@@ -77,7 +77,9 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
   F-Droid (metadata `at.mtr.sewfar.yml` in fdroiddata) rebuilds each new `v*` tag and publishes it with our
   signature only if it matches the GitHub APK byte for byte: attach `thimbly-<versionName>.apk`, built by
   `assembleRelease` from the clean tagged commit, unchanged; keep the build reproducible (no timestamps, no
-  build-machine paths in the APK). A behaviour change that
+  build-machine paths in the APK). Build the release APK and AAB together in a fresh clone of the tagged commit, never
+  in a git worktree: the build tool can't read the commit there, so `META-INF/version-control-info.textproto` differs
+  from a clean build and the match with F-Droid breaks. A behaviour change that
   touches data handling (network, permissions, what leaves the device) must update `PRIVACY.md` (it is the Play
   privacy policy) and the Play Console's Data safety form.
 - **Old Android** (minSdk 26 = Android 8.0): old phones are supported while it is cheap, but Android versions
