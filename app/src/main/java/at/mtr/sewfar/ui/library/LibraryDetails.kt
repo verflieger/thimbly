@@ -332,11 +332,14 @@ private fun MeasurementsDialog(
 ) {
     var texts by rememberSaveable { mutableStateOf(initial) }
     var date by rememberSaveable { mutableStateOf(initialDate) }
+    // What the form opened with: today's date moves on if it stays open past midnight.
+    val openedWith = rememberSaveable { initial }
+    val openedOn = rememberSaveable { initialDate }
     val canSave = texts.values.all { parseCm(it) != null } && (mayBeEmpty || texts.isNotEmpty())
     val save = { onSave(texts, date) }
     FormDialog(
         stringResource(if (onDelete == null) R.string.measurements else R.string.measurements_correct), canSave = canSave,
-        onSave = save, onDismiss = onDismiss, backSaves = true, changed = texts != initial || date != initialDate, fullScreen = true,
+        onSave = save, onDismiss = onDismiss, backSaves = true, changed = texts != openedWith || date != openedOn, fullScreen = true,
         actions = { if (onDelete != null) DeleteButton(initialDate.format(), onDelete = onDelete) },
     ) {
         DateField(stringResource(R.string.measured_on_label), date, "measuredOn", max = LocalDate.now()) { date = it }
@@ -411,7 +414,8 @@ fun PersonScreen(viewModel: PersonViewModel, onBack: () -> Unit, onOpenProject: 
         if (measuring) {
             MeasurementsDialog(
                 textsOf(newest), LocalDate.now(),
-                onSave = { texts, on -> viewModel.addMeasurements(texts, on); measuring = false }, onDismiss = { measuring = false },
+                // A second tap on Save before the form closes adds nothing.
+                onSave = { texts, on -> if (measuring) viewModel.addMeasurements(texts, on); measuring = false }, onDismiss = { measuring = false },
             )
         }
         detail.measurements.firstOrNull { it.id == correcting }?.let { m ->

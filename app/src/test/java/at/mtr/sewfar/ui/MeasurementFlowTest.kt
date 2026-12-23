@@ -23,6 +23,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
 import java.util.Locale
+import java.util.TimeZone
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
@@ -149,6 +150,38 @@ class MeasurementFlowTest {
         compose.onNodeWithTag("measure-waist").assertTextContains("58")
         compose.onNodeWithTag("dialogSave").performClick()
         waitForSets(id, listOf(today to 58.0, yesterday to 57.0))
+    }
+
+    @Test
+    fun measureAgainLeftOpenPastMidnightIsStillUnchanged() {
+        val zone = TimeZone.getDefault()
+        try {
+            TimeZone.setDefault(TimeZone.getTimeZone("GMT-12:00"))
+            val id = lena(may to 57.0)
+            compose.onNodeWithTag("measureAgain").performScrollTo().performClick()
+            waitForTag("measuredOn") // open before the day changes
+            TimeZone.setDefault(TimeZone.getTimeZone("GMT+14:00")) // 26 hours apart: always another day
+            compose.activityRule.scenario.recreate()
+            waitForTag("measuredOn")
+            compose.waitForIdle()
+            Espresso.pressBack()
+            waitForTag("measuredOn", 0)
+            Thread.sleep(300) // a wrong new set would be written in the app scope
+            waitForSets(id, listOf(may to 57.0))
+        } finally {
+            TimeZone.setDefault(zone)
+        }
+    }
+
+    @Test
+    fun aDoubleTapOnSaveAddsOneSet() {
+        val id = lena(may to 57.0)
+        compose.onNodeWithTag("measureAgain").performScrollTo().performClick()
+        val save = compose.onNodeWithTag("dialogSave").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        compose.runOnUiThread { save(); save() } // both before the next frame
+        waitForTag("measuredOn", 0)
+        Thread.sleep(300)
+        waitForSets(id, listOf(today to 57.0, may to 57.0))
     }
 
     @Test
