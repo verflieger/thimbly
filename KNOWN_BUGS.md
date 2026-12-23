@@ -36,9 +36,9 @@ changing it starts with the SPEC text.
 - **Thread asks for an amount it then wants left empty.** The row says "Add amount", its dialog "Leave empty until a
   spool is used up". `ProjectSections.kt`, `FabricSection`. Fix: another text on the row for thread. S, reproduced.
   **Decision** (SPEC 3.2, 4.5). See "How full is the spool?" in ROADMAP.md.
-- **Interfacing is hard to find.** Someone looking for it under Notions finds nothing and no pointer; it is a fabric
-  type. `Fabrics.kt`, `NotionKindItems`. Fix: a line in the kind menu that points to Fabrics. S, found by reading.
-  **Decision** (SPEC 4.4). See "Next, in order" in ROADMAP.md.
+- **In German, "Wolle" also finds cotton.** The search matches parts of words, and "Baumwolle" contains "Wolle", so every
+  cotton fabric shows up too. `SearchText.kt`, `matches`. Whole-word matching was tried and dropped: it breaks finding
+  things while typing. S, reproduced. **Decision**.
 
 ## Code upkeep
 

@@ -18,9 +18,7 @@ migrated once. Every step starts with its SPEC text.
 
 1. **Two colours per fabric,** and the patterns Melange and Other are no longer offered; fabrics that have them keep
    them (SPEC 7). The weight in g/m² stays. Changes SPEC 4.4. S.
-2. **Where is interfacing?** One line in the notions' kind menu points to Fabrics; the two lists stay. Changes SPEC
-   4.5. S.
-3. **The release,** after a real v0.12.0 database and backup went through the update. S.
+2. **The release,** after a real v0.12.0 database and backup went through the update. S.
 
 Step 1 adds its fields to schema 10 and backup format 12, which are not released yet.
 
@@ -192,6 +190,8 @@ Size where noted: S = a small change, M = a feature of its own, L = several feat
 - A copy of the measurements on a finished project (2026-12-22): correcting the older set itself is enough, and each
   value stays in one place.
 - One stash instead of the lists Fabrics and Notions (2026-12-22): people usually know which of the two they look for.
+- A pointer from Notions to interfacing (2026-12-23): it is a fabric type, one step back in the other list, and a wrong
+  turn happens about once.
 
 ## Distribution
 
