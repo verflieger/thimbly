@@ -19,7 +19,9 @@ import java.time.LocalDateTime
 import java.time.ZoneId
 import java.time.Instant
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 
 /** The folder auto-backups go to; abstracted so the pruning rules can be tested without SAF. */
 interface BackupFolder {
@@ -35,27 +37,38 @@ class AutoBackup(private val backups: BackupRepository, private val settings: Se
     /** Runs one backup into [folder]; throws [IOException] with a user-facing reason on failure. */
     suspend fun run(folder: BackupFolder, now: LocalDateTime) {
         if (!folder.isAccessible()) throw IOException(ERROR_FOLDER)
-        // First of all, as a cut-off file may be what fills the storage. One that can't be deleted is left out by [prune].
-        val unfinished = settings.unfinishedAutoBackups.first()
-        runCatching { folder.list().filter { it in unfinished }.forEach(folder::delete) }
         val name = BackupRepository.fileName(Prefix, now)
+        // Null = unreadable. Neither that nor a note that can't be written may stop the backup.
+        val unfinished = try { settings.unfinishedAutoBackups.first() - name } catch (_: IOException) { null }
         // Noted before the file exists: if Android kills the app, nothing below runs any more.
-        settings.setAutoBackupUnfinished(name, true)
+        noteUnfinished(name, true)
         var complete = false
         try {
             folder.create(name).use { backups.export(it) }
-            settings.setAutoBackupUnfinished(name, false)
             complete = true
         } finally {
             // A failed or cancelled write must not stay behind and count as one of the kept backups.
             if (!complete) runCatching { folder.delete(name) }
         }
-        runCatching { prune(folder, unfinished) } // the new backup is complete; the next run tries again
+        withContext(NonCancellable) { noteUnfinished(name, false) } // a job stopped now has still made a good backup
+        if (unfinished != null) prune(folder, unfinished, name)
     }
 
-    /** Deletes older auto-backups beyond the newest [Keep], not counting [unfinished] ones; other files are never touched. */
-    private fun prune(folder: BackupFolder, unfinished: Set<String>) {
-        folder.list().filter { AutoName.matches(it) && it !in unfinished }.sortedDescending().drop(Keep).forEach(folder::delete)
+    /** Only an [IOException] (e.g. storage full) is ignored: a stopped job must still stop. */
+    private suspend fun noteUnfinished(name: String, unfinished: Boolean) {
+        try { settings.setAutoBackupUnfinished(name, unfinished) } catch (_: IOException) { }
+    }
+
+    /**
+     * Once the backup [newest] is complete: deletes the [unfinished] auto-backups and those beyond the newest [Keep]; other
+     * files are never touched. What can't be deleted is tried again by the next run.
+     */
+    private suspend fun prune(folder: BackupFolder, unfinished: Set<String>, newest: String) {
+        val (cutOff, good) = runCatching { folder.list() }.getOrDefault(emptyList()).filter(AutoName::matches).partition { it in unfinished }
+        (good.sortedDescending().drop(Keep) + cutOff).forEach { runCatching { folder.delete(it) } }
+        // Forget the names whose files are gone, unless the storage app's list is incomplete.
+        val left = runCatching { folder.list() }.getOrDefault(emptyList())
+        if (newest in left) (unfinished - left.toSet()).forEach { noteUnfinished(it, false) }
     }
 
     companion object {

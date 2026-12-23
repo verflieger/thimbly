@@ -16,10 +16,14 @@ import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteFullException
 import android.system.ErrnoException
 import android.system.OsConstants
+import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import androidx.datastore.preferences.core.Preferences
 import androidx.test.core.app.ApplicationProvider
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import java.io.ByteArrayOutputStream
@@ -32,6 +36,7 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flow
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
@@ -1275,7 +1280,101 @@ class BackupTest {
 
             val kept = good.drop(1) + "thimbly-auto-2026-01-15-120000.zip"
             assertEquals(if (deletable) kept else (kept + cutOff).sorted(), files.files.sorted())
+            assertEquals(if (deletable) emptySet() else setOf(cutOff), settings.unfinishedAutoBackups.first())
         }
+    }
+
+    /** Settings for the automatic backup alone; [onWrite] gets the number of each write and may fail it. */
+    private inner class FlakyStore(
+        private val store: DataStore<Preferences> = PreferenceDataStoreFactory.create(scope = settingsScope) { File(base, "auto.preferences_pb") },
+        private val onWrite: (Int) -> Unit,
+    ) : DataStore<Preferences> by store {
+        var readable = true
+        private var writes = 0
+        override val data get() = if (readable) store.data else flow { throw IOException("unreadable") }
+        override suspend fun updateData(transform: suspend (t: Preferences) -> Preferences): Preferences {
+            onWrite(++writes)
+            return store.updateData(transform)
+        }
+    }
+
+    private val oldAuto = "thimbly-auto-2026-01-08-120000.zip"
+    private val newAuto = "thimbly-auto-2026-01-15-120000.zip"
+    private val newAutoTime = LocalDateTime.of(2026, 1, 15, 12, 0, 0)
+
+    /** SPEC 8.2: killed between completing the zip and clearing its note, so the only backup looks cut off. */
+    @Test
+    fun aNotedAutoBackupStaysUntilANewOneIsComplete() = runTest {
+        settings.setAutoBackupUnfinished(oldAuto, true)
+        val files = FakeFolder(names = listOf(oldAuto))
+        val full = object : BackupFolder by files {
+            override fun create(name: String): OutputStream = throw IOException("full")
+        }
+        assertTrue(runCatching { AutoBackup(backup, settings).run(full, newAutoTime) }.isFailure)
+        assertEquals(listOf(oldAuto), files.files)
+
+        AutoBackup(backup, settings).run(files, newAutoTime)
+        assertEquals(listOf(newAuto), files.files)
+    }
+
+    @Test
+    fun aCompleteAutoBackupStaysIfItsNoteCannotBeCleared() = runTest {
+        val files = FakeFolder()
+        val flaky = SettingsRepository(FlakyStore { if (it == 2) throw IOException("full") })
+        runCatching { AutoBackup(backup, flaky).run(files, newAutoTime) }
+        assertEquals(listOf(newAuto), files.files)
+    }
+
+    @Test
+    fun aCompleteAutoBackupStaysIfItsJobIsStoppedWhileTheNoteIsCleared() = runTest {
+        val files = FakeFolder()
+        lateinit var job: Job
+        val flaky = SettingsRepository(FlakyStore { if (it == 2) job.cancel() })
+        job = launch(start = CoroutineStart.LAZY) { AutoBackup(backup, flaky).run(files, newAutoTime) }
+        job.join()
+        assertTrue(job.isCancelled)
+        assertEquals(listOf(newAuto), files.files)
+        assertEquals(emptySet<String>(), flaky.unfinishedAutoBackups.first())
+    }
+
+    @Test
+    fun anAutoBackupIsMadeEvenIfItsNoteCannotBeWritten() = runTest {
+        val files = FakeFolder()
+        runCatching { AutoBackup(backup, SettingsRepository(FlakyStore { throw IOException("full") })).run(files, newAutoTime) }
+        assertEquals(listOf(newAuto), files.files)
+    }
+
+    /** It can't be told then which files are cut off, so none is deleted. */
+    @Test
+    fun anAutoBackupIsMadeEvenIfTheNotesCannotBeRead() = runTest {
+        val old = (1..5).map { "thimbly-auto-2026-01-0$it-120000.zip" }
+        val files = FakeFolder(names = old)
+        runCatching { AutoBackup(backup, SettingsRepository(FlakyStore { }.apply { readable = false })).run(files, newAutoTime) }
+        assertEquals(old + newAuto, files.files)
+    }
+
+    @Test
+    fun aJobStoppedWhileTheNoteIsWrittenStartsNoFile() = runTest {
+        var created = false
+        val folder = object : BackupFolder by FakeFolder() {
+            override fun create(name: String): OutputStream { created = true; return ByteArrayOutputStream() }
+        }
+        lateinit var job: Job
+        val flaky = SettingsRepository(FlakyStore { job.cancel() })
+        job = launch(start = CoroutineStart.LAZY) { AutoBackup(backup, flaky).run(folder, newAutoTime) }
+        job.join()
+        assertTrue(job.isCancelled)
+        assertFalse(created)
+    }
+
+    @Test
+    fun theNameOfAGoneAutoBackupIsForgottenOnlyIfTheListIsComplete() = runTest {
+        settings.setAutoBackupUnfinished(oldAuto, true)
+        val unlisted = object : BackupFolder by FakeFolder() { override fun list() = emptyList<String>() }
+        AutoBackup(backup, settings).run(unlisted, newAutoTime)
+        assertEquals(setOf(oldAuto), settings.unfinishedAutoBackups.first())
+        AutoBackup(backup, settings).run(FakeFolder(), newAutoTime)
+        assertEquals(emptySet<String>(), settings.unfinishedAutoBackups.first())
     }
 
     /** SPEC 8.2: the new backup is complete, so an old one that can't be deleted is no error. */

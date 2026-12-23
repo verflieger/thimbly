@@ -776,8 +776,8 @@ are rejected with their own message.
   the safety export (2026-12-02).
 - **Automatic backup:** optional, weekly, into a folder the user picks once (`thimbly-auto-*.zip`, newest 5 kept,
   nothing else touched; an old one that can't be deleted is no error, the next run tries again, 2026-12-22). One that Android
-  cut off by killing the app never counts as one of the 5, and the next run deletes it first: the phone notes a backup's name before writing it and clears it
-  once the backup is complete (2026-12-23). While it is off, Settings suggests a Google Drive folder or one that a sync app copies to the cloud or a
+  cut off by killing the app never counts as one of the 5, and the next run deletes it once the new backup is complete: the phone notes a backup's name before writing
+  it and clears it once the backup is complete; a note that can't be read or written doesn't stop the backup (2026-12-23). While it is off, Settings suggests a Google Drive folder or one that a sync app copies to the cloud or a
   computer, so the backups survive losing the phone (2026-12-15). Errors (e.g. folder gone) are shown in Settings with "Choose folder again". If "Back up now" can't even store its job
   (storage full), a message says so, with the words of the other backup jobs (2026-12-23).
 - **One backup job at a time (2026-11-29):** export, share, restore and the automatic backup never run at once (they
