@@ -90,8 +90,8 @@ Size where noted: S = a small change, M = a feature of its own, L = several feat
 - Prewashed and one-way print (2026-12-22). Problem: two facts that spoil a cut when forgotten. Two on/off chips under
   "Add details"; a Planned project shows a small reminder. S. Open: are two enough, or does stretch belong here too?
 - How full is the spool? (2026-12-22) Problem: counting whole spools says almost nothing about thread. Thread gets
-  Full, Half, Nearly empty or Empty instead of an amount used. S. Changes SPEC 4.5 (thread counted in spools); it
-  would also settle the thread entry in KNOWN_BUGS.md. Open: packs of overlock cones.
+  Full, Half, Nearly empty or Empty instead of an amount used. S. Changes SPEC 4.5 (thread counted in spools).
+  Open: packs of overlock cones.
 - Find the matching zipper by colour (2026-12-22). Problem: 13 colour names don't match thread or zipper to a fabric.
   Tap a spot in the fabric's photo, and the notions are sorted by how close their photos' colour is. M/L. Open: light
   changes the colours in photos.

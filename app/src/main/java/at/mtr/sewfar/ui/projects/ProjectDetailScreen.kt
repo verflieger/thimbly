@@ -516,9 +516,9 @@ private fun TagSection(
     }
 }
 
-/** One linked record (SPEC 3.2): [title], [detail] below; a tap edits the link's details, × unlinks. */
+/** One linked record (SPEC 3.2): [title], [detail] below unless null; a tap edits the link's details, × unlinks. */
 @Composable
-internal fun LinkRow(title: String, detail: String, tag: String, removeTag: String, onEdit: () -> Unit, onRemove: () -> Unit) {
+internal fun LinkRow(title: String, detail: String?, tag: String, removeTag: String, onEdit: () -> Unit, onRemove: () -> Unit) {
     val editLabel = stringResource(R.string.action_edit)
     Row(
         Modifier.fillMaxWidth().heightIn(min = 56.dp).clickable(onClickLabel = editLabel, role = Role.Button, onClick = onEdit).testTag(tag),
@@ -526,7 +526,7 @@ internal fun LinkRow(title: String, detail: String, tag: String, removeTag: Stri
     ) {
         Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(
+            if (detail != null) Text(
                 detail, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 2, overflow = TextOverflow.Ellipsis,
             )

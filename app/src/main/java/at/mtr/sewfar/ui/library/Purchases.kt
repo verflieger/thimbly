@@ -188,10 +188,10 @@ fun NewPurchaseDialog(
 @Composable
 internal fun PriceField(
     price: String, onChange: (String) -> Unit, currency: Currency, focus: FocusRequester? = null, onDone: (() -> Unit)? = null,
-    label: String = stringResource(R.string.purchase_price), autoFocus: Boolean = false,
+    label: String = stringResource(R.string.purchase_price), autoFocus: Boolean = false, supportingText: String? = null,
 ) {
     LabeledTextField(
-        price, onChange, label, onDone = onDone, autoFocus = autoFocus,
+        price, onChange, label, onDone = onDone, autoFocus = autoFocus, supportingText = supportingText,
         fieldModifier = (focus?.let { Modifier.focusRequester(it) } ?: Modifier).testTag("purchasePrice"),
         suffix = currency.getSymbol(currentLocale),
         isError = price.isNotBlank() && Money.parseCents(price) == null,

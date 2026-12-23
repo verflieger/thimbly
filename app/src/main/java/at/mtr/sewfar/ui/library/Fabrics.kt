@@ -539,7 +539,7 @@ fun NewFabricDialog(
 
 /**
  * The list of fabrics or, for [Stash.NOTIONS], notions (SPEC 4.4, 4.5): filter chips, a photo grid newest first, used-up
- * ones last under a heading collapsed on every visit. [fabrics] holds only those of [stash]; [query] is the list's search.
+ * ones last under a heading collapsed on every visit, but open while searching or filtering. [fabrics] holds only those of [stash]; [query] is the list's search.
  */
 @Composable
 fun FabricGrid(stash: Stash, fabrics: List<FabricItem>, padding: PaddingValues, query: String, onOpen: (String) -> Unit) {
@@ -573,6 +573,8 @@ fun FabricGrid(stash: Stash, fabrics: List<FabricItem>, padding: PaddingValues, 
             SearchText.matches(query, fabricWords(res, f))
     }
     val (usedUp, onShelf) = shown.partition { it.fabric.usedUp }
+    // Open while something is looked for, like the sections on home: a hit among them must not look like none (SPEC 4.4).
+    val showUsedUp = usedUpOpen || query.isNotBlank() || type != null || colour != null || pattern != null
     Column(Modifier.padding(padding)) {
         // "Stoffart ▾ Farbe ▾ Muster ▾", like Gmail's search filters (SPEC 4.4).
         if (types.isNotEmpty() || colours.isNotEmpty() || patterns.isNotEmpty()) {
@@ -609,10 +611,10 @@ fun FabricGrid(stash: Stash, fabrics: List<FabricItem>, padding: PaddingValues, 
             if (usedUp.isNotEmpty()) {
                 item(key = "usedUp", span = { GridItemSpan(maxLineSpan) }) {
                     Box(Modifier.testTag("usedUpHeader")) {
-                        GroupHeader(stringResource(R.string.fabric_used_up), usedUp.size, !usedUpOpen) { usedUpOpen = !usedUpOpen }
+                        GroupHeader(stringResource(R.string.fabric_used_up), usedUp.size, !showUsedUp) { usedUpOpen = !usedUpOpen }
                     }
                 }
-                if (usedUpOpen) items(usedUp, key = { it.fabric.fabric.id }) { FabricTile(it, onOpen) }
+                if (showUsedUp) items(usedUp, key = { it.fabric.fabric.id }) { FabricTile(it, onOpen) }
             }
         }
     }
@@ -865,10 +867,15 @@ private fun BoughtDialog(
     var date by rememberSaveable { mutableStateOf(boughtOn) }
     val cents = Money.parseCents(price)
     val save = { cents?.let { onSave(it, shop.trim(), date) }; Unit }
+    val changed = cents != priceCents || shop != initialShop || date != boughtOn
     FormDialog(stringResource(R.string.fabric_bought), canSave = cents != null, onSave = save, onDismiss = onDismiss, backSaves = true,
-        changed = cents != priceCents || shop != initialShop || date != boughtOn, fullScreen = true,
+        changed = changed, fullScreen = true,
     ) {
-        PriceField(price, { price = it }, currency, label = stringResource(R.string.fabric_price), autoFocus = true)
+        // Says why Save is grey, but not in a form that was only opened (SPEC 4.4).
+        PriceField(
+            price, { price = it }, currency, label = stringResource(R.string.fabric_price), autoFocus = true,
+            supportingText = stringResource(R.string.fabric_price_needed).takeIf { price.isBlank() && changed },
+        )
         LabeledTextField(
             shop, { shop = it }, stringResource(R.string.purchase_shop), fieldModifier = Modifier.testTag("field-shop"),
             onDone = { if (cents != null) save() },

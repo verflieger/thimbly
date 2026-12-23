@@ -56,6 +56,8 @@ import at.mtr.sewfar.ui.library.Stash
 import at.mtr.sewfar.ui.library.linkedFabricTitle
 import androidx.compose.ui.platform.LocalResources
 import at.mtr.sewfar.ui.library.NewFabricDialog
+import at.mtr.sewfar.ui.library.coloursBrush
+import at.mtr.sewfar.domain.coloursOf
 import at.mtr.sewfar.ui.library.fabricLabel
 import at.mtr.sewfar.ui.library.fabricWords
 import at.mtr.sewfar.data.db.LinkedFabric
@@ -154,7 +156,7 @@ private sealed interface FabricDialog : java.io.Serializable {
 
 /**
  * The linked stash fabrics, one row each (SPEC 3.2): name · type · material, below it "1.2 m used · 1.8 m left", or "1 m planned"
- * in a Planned project ("Add amount" while empty); a tap edits the amount, × unlinks, the chip below links another. Without fabrics only a chip in [adds].
+ * in a Planned project ("Add amount" while empty, nothing for thread); a tap edits the amount, × unlinks, the chip below links another. Without fabrics only a chip in [adds].
  * [stash] says which half of the stash it shows: the fabrics or the notions (SPEC 4.5).
  */
 @Composable
@@ -181,7 +183,8 @@ internal fun FabricSection(
                             stringResource(R.string.fabric_link_used, formatAmount(used, link.notionKind)),
                             link.remainingCm?.let { stringResource(R.string.fabric_left, formatAmount(maxOf(it, 0), link.notionKind)) },
                         ).joinToString(" · ")
-                    } ?: stringResource(R.string.fabric_link_add_used),
+                        // Not for thread: its amount normally stays empty (SPEC 3.2, 4.5).
+                    } ?: stringResource(R.string.fabric_link_add_used).takeIf { link.notionKind != NotionKind.THREAD },
                     "fabric-${link.linkId}", "removeFabric-${link.linkId}",
                     onEdit = { dialog = FabricDialog.Used(link.fabricId) }, onRemove = { onRemove(link.linkId) },
                 )
@@ -193,12 +196,12 @@ internal fun FabricSection(
     when (val d = dialog) {
         FabricDialog.Picker -> EntityPicker(
             title = stringResource(stash.choose),
-            items = inStash.map { f ->
+            items = inStash.sortedBy { it.usedUp }.map { f ->
                 PickerItem(
                     f.fabric.id, fabricLabel(f.fabric), f.remainingCm?.let { stringResource(R.string.fabric_left, formatAmount(maxOf(it, 0), f.fabric.notionKind)) },
                     keywords = fabricWords(res, f.fabric),
                 ) {
-                    CoverThumbnail(choices.fabricCovers[f.fabric.id], stash.icon, 40.dp)
+                    CoverThumbnail(choices.fabricCovers[f.fabric.id], stash.icon, 40.dp, coloursBrush(coloursOf(f.fabric.colour)))
                 }
             },
             linked = links.map { it.fabricId }.toSet(),

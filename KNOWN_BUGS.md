@@ -19,23 +19,8 @@ changing it starts with the SPEC text.
   zip stays in the picked folder and takes the last free space; the automatic backup and sharing delete theirs.
   `BackupSection.kt`, `exportLauncher`. Deleting is only safe for a new file, not for one being replaced. S, reproduced.
 
-## Dead ends
-
-- **A stash search can look empty.** If only used-up fabrics match, the page shows just a collapsed "Used up (1)";
-  home opens its collapsed sections while searching. `Fabrics.kt`, `FabricGrid`. Fix: show them open while the search
-  is not empty. S, reproduced.
-- **A shop without a price can't be saved.** In "Bought", type only the shop: Save is grey and back does nothing,
-  without a reason; only ✕ leaves, and it discards. `Fabrics.kt`, `BoughtDialog`. Fix: a hint under the price ("Needed
-  to save"). S, reproduced. **Decision** (SPEC 2, 4.4).
-
 ## Wording and small steps
 
-- **The project's stash picker hides useful facts.** Used-up fabrics are mixed in with the others, and one without a
-  photo shows the same icon instead of its colour. `ProjectSections.kt`, `FabricSection`. Fix: list used-up ones last
-  and show the colour as in the grid. S, found by reading.
-- **Thread asks for an amount it then wants left empty.** The row says "Add amount", its dialog "Leave empty until a
-  spool is used up". `ProjectSections.kt`, `FabricSection`. Fix: another text on the row for thread. S, reproduced.
-  **Decision** (SPEC 3.2, 4.5). See "How full is the spool?" in ROADMAP.md.
 - **In German, "Wolle" also finds cotton.** The search matches parts of words, and "Baumwolle" contains "Wolle", so every
   cotton fabric shows up too. `SearchText.kt`, `matches`. Whole-word matching was tried and dropped: it breaks finding
   things while typing. S, reproduced. **Decision**.

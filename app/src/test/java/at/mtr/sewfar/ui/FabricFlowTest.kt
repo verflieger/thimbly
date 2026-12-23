@@ -597,6 +597,51 @@ class FabricFlowTest {
         waitFor("Dino · Jersey · Cotton")
     }
 
+    /** SPEC 3.2: the picker lists used-up fabrics last, else newest first. */
+    @Test
+    fun thePickerListsUsedUpFabricsLast() {
+        runBlocking {
+            c.projects.create("Shirt")
+            for ((name, amount) in listOf("Old" to 100, "Unknown" to null, "Gone" to 0)) {
+                c.fabrics.create(NewFabric(name, amountCm = amount))
+                kotlinx.coroutines.delay(5) // the order follows the time in ms
+            }
+        }
+        waitFor("Shirt")
+        compose.onNodeWithText("Shirt").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("addFabric").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("addFabric").performScrollTo().performClick()
+        val shown = listOf("Old", "Unknown", "Gone").sortedBy { compose.onNodeWithText(it).fetchSemanticsNode().boundsInRoot.top }
+        assertEquals(listOf("Unknown", "Old", "Gone"), shown)
+    }
+
+    /** SPEC 4.4: "Bought" says that a price is needed once something else was changed, not when only opened. */
+    @Test
+    fun boughtSaysThatThePriceIsNeeded() {
+        val hint = "Needed to save"
+        runBlocking { c.fabrics.create(NewFabric("Dino")) }
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("FABRICS")
+        waitFor("Dino")
+        compose.onNodeWithText("Dino").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("add-price").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("add-price").performScrollTo().performClick()
+        compose.onNodeWithText(hint).assertDoesNotExist()
+        compose.onNodeWithTag("field-shop").performTextInput("Market")
+        compose.onNodeWithText(hint).assertExists()
+        compose.onNodeWithTag("dialogSave").assertIsNotEnabled()
+        compose.onNodeWithTag("purchasePrice").performTextInput("x") // red, but no longer empty
+        compose.onNodeWithText(hint).assertDoesNotExist()
+        compose.onNodeWithTag("purchasePrice").performTextReplacement("10")
+        compose.onNodeWithText(hint).assertDoesNotExist()
+        compose.onNodeWithTag("dialogSave").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("edit-bought").fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("edit-bought").performScrollTo().performClick()
+        compose.onNodeWithText(hint).assertDoesNotExist()
+        compose.onNodeWithTag("purchasePrice").performTextClearance()
+        compose.onNodeWithText(hint).assertExists()
+    }
+
     /** SPEC 2, 3.1, 3.2, 4.5: a project, its row and both pickers know every colour. */
     @Test
     fun projectsAndPickersFindEveryColour() {

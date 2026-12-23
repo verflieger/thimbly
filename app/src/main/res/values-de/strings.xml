@@ -263,6 +263,7 @@
     <string name="fabric_bought">Gekauft</string>
     <string name="fabric_price">Preis</string>
     <string name="fabric_remove_price">Preis entfernen</string>
+    <string name="fabric_price_needed">Zum Speichern nötig</string>
     <string name="fabric_price_removed">Preis entfernt</string>
     <string name="purchase_date">Datum</string>
     <string name="purchases_total">Gesamt</string>

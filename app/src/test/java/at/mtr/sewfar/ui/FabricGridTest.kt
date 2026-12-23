@@ -33,8 +33,8 @@ import org.robolectric.annotation.Config
 class FabricGridTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun fabric(id: String, name: String = "", type: FabricType? = null, material: FabricMaterial? = null, amount: Int? = null, colour: String = "") =
-        FabricItem(FabricWithUse(FabricEntity(id, name, type, material = material, amountCm = amount, colour = colour, createdAt = 1, updatedAt = 1), 0, 0), null)
+    private fun fabric(id: String, name: String = "", type: FabricType? = null, material: FabricMaterial? = null, amount: Int? = null, colour: String = "", print: String = "") =
+        FabricItem(FabricWithUse(FabricEntity(id, name, type, material = material, amountCm = amount, colour = colour, print = print, createdAt = 1, updatedAt = 1), 0, 0), null)
 
     private fun title(name: String, type: FabricType? = null, material: FabricMaterial? = null, kind: NotionKind? = null, colour: String = "BLUE") = linkedFabricTitle(
         ApplicationProvider.getApplicationContext<Context>().resources,
@@ -126,6 +126,31 @@ class FabricGridTest {
         compose.setContent { FabricGrid(Stash.FABRICS, fabrics, PaddingValues(), "leinen") {} }
         compose.onNodeWithText("Webware · Leinen").assertExists()
         compose.onNodeWithText("Dino").assertDoesNotExist()
+    }
+
+    /** SPEC 4.4: used-up fabrics are shown while searching or filtering, else a hit among them looks like none. */
+    @Test
+    fun usedUpFabricsShowWhileSearchingOrFiltering() {
+        var query by mutableStateOf("")
+        val fabrics = listOf(
+            fabric("1", "Dino", FabricType.JERSEY, amount = 0, colour = "BLUE", print = "DOTS"),
+            fabric("2", "Meadow", FabricType.WOVEN, amount = 100, colour = "RED", print = "STARS"),
+        )
+        compose.setContent { FabricGrid(Stash.FABRICS, fabrics, PaddingValues(), query) {} }
+        compose.onNodeWithText("Used up (1)").assertExists()
+        compose.onNodeWithText("Dino").assertDoesNotExist()
+        query = "dino"
+        compose.onNodeWithText("Dino").assertExists()
+        query = ""
+        compose.onNodeWithText("Dino").assertDoesNotExist()
+        for ((filter, value) in listOf("type" to "JERSEY", "colour" to "BLUE", "pattern" to "DOTS")) {
+            compose.onNodeWithTag("filter-$filter").performClick()
+            compose.onNodeWithTag("filterItem-$value").performClick()
+            compose.onNodeWithText("Dino").assertExists()
+            compose.onNodeWithTag("filter-$filter").performClick()
+            compose.onNodeWithTag("filterItem-all").performClick()
+            compose.onNodeWithText("Dino").assertDoesNotExist()
+        }
     }
 
     /** SPEC 4.4: a type that no fabric has any more, e.g. after clearing it, stops filtering. */

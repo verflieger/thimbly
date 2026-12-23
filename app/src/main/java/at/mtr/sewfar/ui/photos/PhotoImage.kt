@@ -3,6 +3,7 @@ package at.mtr.sewfar.ui.photos
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -17,6 +18,8 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
@@ -30,16 +33,23 @@ import at.mtr.sewfar.data.photos.PhotoLoader
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
-/** A rounded cover thumbnail; [placeholder] shows while there is no photo. Decorative: the row's name says what it is. */
+/**
+ * A rounded cover thumbnail; [placeholder] shows while there is no photo, or [placeholderBrush] (a fabric's colours, SPEC 3.2) if
+ * given. Decorative: the row's name says what it is.
+ */
 @Composable
-fun CoverThumbnail(photoId: String?, placeholder: ImageVector, size: Dp) {
+fun CoverThumbnail(photoId: String?, placeholder: ImageVector, size: Dp, placeholderBrush: Brush? = null) {
+    val tinted = placeholderBrush?.takeIf { photoId == null }
+    val shape = RoundedCornerShape(8.dp)
     val px = with(LocalDensity.current) { (size * 2).roundToPx() }
     Box(
-        Modifier.size(size).clip(RoundedCornerShape(8.dp)).background(MaterialTheme.colorScheme.surfaceVariant),
+        Modifier.size(size).clip(shape).background(tinted ?: SolidColor(MaterialTheme.colorScheme.surfaceVariant))
+            // An outline, so white still shows its edge, as on a tile.
+            .then(if (tinted != null) Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape) else Modifier),
         contentAlignment = Alignment.Center,
     ) {
         if (photoId != null) PhotoImage(photoId, minEdgePx = px, modifier = Modifier.size(size), contentDescription = null)
-        else Icon(placeholder, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        else if (tinted == null) Icon(placeholder, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
