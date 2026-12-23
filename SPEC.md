@@ -551,6 +551,9 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   menu of the values in use (colours with their swatch; one finds everything that has it, 2026-12-23); a chosen one shows on the selected chip, and "All" at the top
   of its menu removes it. The
   search icon filters by name, type, material, colours, pattern, composition and storage location, like the other lists (§2).
+  While searching, fabrics where every typed word begins a word come first, then the other hits, each newest first
+  (2026-12-23; "Wolle" shows wool before "Baumwolle", and "jersey" still finds "Baumwolljersey"). The same goes for
+  notions (§4.5) and the pickers (§2), which otherwise keep their order.
   There is no filter chip for the material (2026-12-23): the search finds it, also together with a type ("cotton jersey"). No fabric yet: "No fabrics yet. Add
   the fabrics on your shelf with a photo; each project shows what it used and the stash what is left." / "Noch keine
   Stoffe. Lege die Stoffe aus deinem Regal mit einem Foto an; jedes Projekt zeigt, was es verbraucht hat, und der

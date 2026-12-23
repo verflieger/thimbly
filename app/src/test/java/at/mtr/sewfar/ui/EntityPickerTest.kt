@@ -1,11 +1,14 @@
 package at.mtr.sewfar.ui
 
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performTextInput
 import at.mtr.sewfar.ui.common.EntityPicker
 import at.mtr.sewfar.ui.common.PickerItem
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +34,26 @@ class EntityPickerTest {
         compose.onNodeWithText("Create “Ragla”").assertExists()
         compose.onNodeWithTag("pickerSearch").performTextInput("n")
         compose.onNodeWithText("Create", substring = true).assertDoesNotExist()
+    }
+
+    private fun top(id: String) = compose.onNodeWithTag("pick-$id").getUnclippedBoundsInRoot().top
+
+    /** SPEC 2, 4.4: hits where the typed word begins a word come first, and the list starts at the top to show them. */
+    @Test
+    fun wordBeginningsComeFirst() {
+        picker((1..30).map { PickerItem("$it", "Fabric $it", keywords = listOf("Baumwolle")) } + PickerItem("wool", "Scarf", keywords = listOf("Wolle")), linked = emptySet())
+        compose.onNodeWithTag("pickerSearch").performTextInput("wol")
+        compose.onNodeWithTag("pick-wool").assertIsDisplayed()
+        assertTrue(top("wool") < top("1"))
+        assertTrue(top("1") < top("2"))
+    }
+
+    /** SPEC 3.2: ticked labels stay above the line, also while searching. */
+    @Test
+    fun tickedLabelsStayOnTop() {
+        compose.setContent { EntityPicker("Labels", listOf("Baumwolle", "Wolle").map { PickerItem(it, it) }, onPick = {}, onCreate = {}, onDismiss = {}, selected = setOf("Baumwolle")) }
+        compose.onNodeWithTag("pickerSearch").performTextInput("wol")
+        assertTrue(top("Baumwolle") < top("Wolle"))
     }
 
     @Test

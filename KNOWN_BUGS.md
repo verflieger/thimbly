@@ -21,9 +21,6 @@ changing it starts with the SPEC text.
 
 ## Wording and small steps
 
-- **In German, "Wolle" also finds cotton.** The search matches parts of words, and "Baumwolle" contains "Wolle", so every
-  cotton fabric shows up too. `SearchText.kt`, `matches`. Whole-word matching was tried and dropped: it breaks finding
-  things while typing. S, reproduced. **Decision**.
 
 ## Code upkeep
 

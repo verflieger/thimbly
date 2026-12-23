@@ -77,6 +77,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
@@ -566,13 +567,15 @@ fun FabricGrid(stash: Stash, fabrics: List<FabricItem>, padding: PaddingValues, 
     val type = typeFilter?.takeIf { it in types }
     val colour = colourFilter?.takeIf { it in colours }
     val pattern = patternFilter?.takeIf { it in patterns }
-    val shown = fabrics.filter { item ->
+    val filtered = fabrics.filter { item ->
         val f = item.fabric.fabric
         val p = enumOrNull<FabricPattern>(f.print)
-        (type == null || typeOf(f) == type) && (colour == null || colour in coloursOf(f.colour)) && (pattern == null || p == pattern) &&
-            SearchText.matches(query, fabricWords(res, f))
+        (type == null || typeOf(f) == type) && (colour == null || colour in coloursOf(f.colour)) && (pattern == null || p == pattern)
     }
+    val shown = SearchText.search(query, filtered) { fabricWords(res, it.fabric.fabric) }
     val (usedUp, onShelf) = shown.partition { it.fabric.usedUp }
+    // A new search starts at the top; the tile keys would keep the old first row there and hide better hits above it.
+    val gridState = rememberSaveable(query, saver = LazyGridState.Saver) { LazyGridState() }
     // Open while something is looked for, like the sections on home: a hit among them must not look like none (SPEC 4.4).
     val showUsedUp = usedUpOpen || query.isNotBlank() || type != null || colour != null || pattern != null
     Column(Modifier.padding(padding)) {
@@ -603,7 +606,7 @@ fun FabricGrid(stash: Stash, fabrics: List<FabricItem>, padding: PaddingValues, 
             return@Column
         }
         LazyVerticalGrid(
-            PhotoGridCells, Modifier.fillMaxSize(),
+            PhotoGridCells, Modifier.fillMaxSize(), gridState,
             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 88.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {

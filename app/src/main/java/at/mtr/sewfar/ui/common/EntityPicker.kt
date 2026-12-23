@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
@@ -73,7 +74,7 @@ fun EntityPicker(
     emptyText: String = stringResource(R.string.picker_empty),
 ) {
     var query by rememberSaveable { mutableStateOf("") }
-    val matches = items.filter { it.id !in linked && SearchText.matches(query, it.keywords + it.title) }
+    val matches = SearchText.search(query, items.filter { it.id !in linked }) { it.keywords + it.title }
     val shownEmptyText = if (items.isEmpty()) emptyText else stringResource(R.string.picker_empty)
     val exact = (existingNames ?: items.map { it.title }).any { SearchText.fold(it) == SearchText.fold(query.trim()) }
     AlertDialog(
@@ -88,7 +89,9 @@ fun EntityPicker(
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth().testTag("pickerSearch"),
                 )
-                LazyColumn(Modifier.heightIn(max = 360.dp).padding(top = 8.dp)) {
+                // A new search starts at the top; the row keys would keep the old first row there and hide better hits above it.
+                val listState = rememberSaveable(query, saver = LazyListState.Saver) { LazyListState() }
+                LazyColumn(Modifier.heightIn(max = 360.dp).padding(top = 8.dp), listState) {
                     if (onCreate != null && query.isNotBlank() && !exact) {
                         item {
                             ListItem(

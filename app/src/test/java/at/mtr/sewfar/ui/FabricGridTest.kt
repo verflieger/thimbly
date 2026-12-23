@@ -5,10 +5,17 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.semantics.getOrNull
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.hasScrollToNodeAction
+import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import at.mtr.sewfar.data.db.FabricEntity
 import at.mtr.sewfar.data.db.FabricWithUse
@@ -151,6 +158,48 @@ class FabricGridTest {
             compose.onNodeWithTag("filterItem-all").performClick()
             compose.onNodeWithText("Dino").assertDoesNotExist()
         }
+    }
+
+    /** The tiles on screen, in reading order. */
+    private fun order() = compose.onAllNodes(SemanticsMatcher("a tile") { it.config.getOrNull(SemanticsProperties.TestTag)?.startsWith("fabric-") == true })
+        .fetchSemanticsNodes().sortedWith(compareBy({ it.boundsInRoot.top }, { it.boundsInRoot.left }))
+        .map { it.config[SemanticsProperties.TestTag].removePrefix("fabric-") }
+
+    /** SPEC 4.4: "Wolle" shows wool before cotton, but a used-up one stays last. */
+    @Test
+    @Config(qualifiers = "de")
+    fun wordBeginningsComeFirst() {
+        var query by mutableStateOf("")
+        var fabrics by mutableStateOf(listOf(fabric("cotton", material = FabricMaterial.COTTON), fabric("jersey", "Baumwolljersey"), fabric("wool", "Schal", material = FabricMaterial.WOOL)))
+        compose.setContent { FabricGrid(Stash.FABRICS, fabrics, PaddingValues(), query) {} }
+        assertEquals(listOf("cotton", "jersey", "wool"), order())
+        query = "wol"
+        assertEquals(listOf("wool", "cotton", "jersey"), order())
+        fabrics = listOf(fabric("cotton", material = FabricMaterial.COTTON), fabric("wool", material = FabricMaterial.WOOL, amount = 0))
+        assertEquals(listOf("cotton", "wool"), order())
+    }
+
+    private val cottonsThenWools = (1..30).map { fabric("$it", material = FabricMaterial.COTTON) } + (1..6).map { fabric("wool$it", material = FabricMaterial.WOOL) }
+
+    /** The better hits must not end up above the visible part. */
+    @Test
+    @Config(qualifiers = "de")
+    fun aNewSearchStartsAtTheTop() {
+        var query by mutableStateOf("")
+        compose.setContent { FabricGrid(Stash.FABRICS, cottonsThenWools, PaddingValues(), query) {} }
+        query = "wolle"
+        assertEquals("wool1", order().first())
+    }
+
+    @Test
+    @Config(qualifiers = "de")
+    fun comingBackToASearchKeepsItsPlace() {
+        val restoration = StateRestorationTester(compose)
+        restoration.setContent { FabricGrid(Stash.FABRICS, cottonsThenWools, PaddingValues(), "wolle") {} }
+        compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasTestTag("fabric-20"))
+        val before = order()
+        restoration.emulateSavedInstanceStateRestore()
+        assertEquals(before, order())
     }
 
     /** SPEC 4.4: a type that no fabric has any more, e.g. after clearing it, stops filtering. */
