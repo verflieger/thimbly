@@ -10,6 +10,7 @@ import at.mtr.sewfar.domain.PurchaseCategory
 import java.time.LocalDate
 import at.mtr.sewfar.data.db.SewFarDatabase
 import at.mtr.sewfar.data.db.SoftDeleter
+import at.mtr.sewfar.domain.FabricMaterial
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.Ids
 import at.mtr.sewfar.domain.NotionKind
@@ -22,7 +23,7 @@ import kotlinx.coroutines.flow.first
  * notion (SPEC 4.5), its [amountCm] in that kind's unit.
  */
 data class NewFabric(
-    val name: String = "", val type: FabricType? = null, val colour: String = "", val print: String = "",
+    val name: String = "", val type: FabricType? = null, val material: FabricMaterial? = null, val colour: String = "", val print: String = "",
     val amountCm: Int? = null, val widthCm: Int? = null, val priceCents: Long? = null, val shop: String = "",
     /** Null = today. */
     val boughtOn: LocalDate? = null, val expenseName: String = "",
@@ -48,13 +49,13 @@ class FabricRepository(
     /** Whether a project, deleted or not, says how much of it was used: then its unit must stay (SPEC 4.5). */
     fun observeHasUsed(id: String): Flow<Boolean> = dao.observeHasUsed(id)
 
-    /** The name is optional (SPEC 4.4): without one, the fabric is shown by type · colour · print. */
+    /** The name is optional (SPEC 4.4): without one, the fabric is shown by type · material · colour · print. */
     suspend fun create(f: NewFabric): String = db.withTransaction {
         val id = Ids.random()
         val now = time.nowMillis()
         dao.insert(
             FabricEntity(
-                id, f.name.trim(), type = f.type, colour = f.colour, print = f.print, amountCm = f.amountCm, widthCm = f.widthCm,
+                id, f.name.trim(), type = f.type, material = f.material, colour = f.colour, print = f.print, amountCm = f.amountCm, widthCm = f.widthCm,
                 composition = f.composition.trim(), weightGsm = f.weightGsm, location = f.location.trim(), notes = f.notes.trim(),
                 notionKind = f.notionKind, size = f.size.trim(),
                 createdAt = now, updatedAt = now,

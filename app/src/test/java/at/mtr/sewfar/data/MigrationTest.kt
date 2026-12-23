@@ -1,6 +1,7 @@
 package at.mtr.sewfar.data
 
 import androidx.room.testing.MigrationTestHelper
+import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.platform.app.InstrumentationRegistry
 import at.mtr.sewfar.data.db.SewFarDatabase
 import org.junit.Assert.assertEquals
@@ -143,6 +144,50 @@ class MigrationTest {
             db.query("SELECT name, amountCm, notionKind, size FROM fabric WHERE id = 'f1'").use { c ->
                 c.moveToFirst()
                 assertEquals(listOf("Jersey", "300", null, ""), (0..3).map { c.getString(it) })
+            }
+        }
+    }
+
+    /** SPEC 4.4, 7: every old type becomes a type and a material, also on a fabric whose deletion can be undone; nothing else changes. */
+    @Test
+    fun nineToTenSortsFabricTypesAndKeepsEverythingElse() {
+        val types = OldFabricTypes.keys.toList()
+        // All rows of [tables], without the columns this step adds or changes.
+        fun SupportSQLiteDatabase.dump(vararg tables: String) = tables.flatMap { table ->
+            query("SELECT * FROM $table ORDER BY id").use { c ->
+                buildList {
+                    while (c.moveToNext()) add(
+                        c.columnNames.withIndex().filter { it.value !in listOf("type", "material", "notionKind", "size") || table != "fabric" }
+                            .map { (i, name) -> name to c.getString(i) },
+                    )
+                }
+            }
+        }
+        val tables = arrayOf("fabric", "purchase", "project", "project_fabric", "photo")
+        val before = helper.createDatabase(DB, 9).use { db ->
+            db.execSQL("INSERT INTO purchase (id, name, category, priceCents, boughtOn, notes, shop, createdAt, updatedAt) VALUES ('b1', 'Viscose', 'FABRIC', 1850, '2026-12-02', 'n', 'Market', 1, 1)")
+            db.execSQL("INSERT INTO project (id, name, status, size, fabric, notes, learned, lastActivityAt, createdAt, updatedAt) VALUES ('j1', 'Dress', 'DONE', '', '', '', '', 1, 1, 1)")
+            types.forEachIndexed { i, type ->
+                for (deletedAt in listOf(null, 9)) {
+                    val id = "f$i-$deletedAt"
+                    db.execSQL(
+                        "INSERT INTO fabric (id, name, type, composition, weightGsm, widthCm, amountCm, colour, print, location, notes, coverPhotoId, purchaseId, createdAt, updatedAt, deletedAt) " +
+                            "VALUES (?, ?, ?, '95 % cotton', 220, 140, 300, 'BLUE', 'OTHER', 'Box', 'Washed', ?, 'b1', 1, 2, ?)",
+                        arrayOf<Any?>(id, if (i % 2 == 0) "" else "Linen", type, "photo-$id", deletedAt),
+                    )
+                    db.execSQL("INSERT INTO project_fabric (id, projectId, fabricId, sortOrder, usedCm, createdAt, updatedAt, deletedAt) VALUES (?, 'j1', ?, $i, 120, 1, 2, ?)", arrayOf<Any?>("l$id", id, deletedAt))
+                    db.execSQL("INSERT INTO photo (id, ownerType, ownerId, sortOrder, createdAt, updatedAt, deletedAt) VALUES (?, 'FABRIC', ?, 0, 1, 2, ?)", arrayOf<Any?>("photo-$id", id, deletedAt))
+                }
+            }
+            db.dump(*tables)
+        }
+        helper.runMigrationsAndValidate(DB, 10, true, *SewFarDatabase.MIGRATIONS).use { db ->
+            assertEquals(before, db.dump(*tables))
+            types.forEachIndexed { i, type ->
+                db.query("SELECT type, material FROM fabric WHERE id LIKE 'f$i-%'").use { c ->
+                    assertEquals(2, c.count)
+                    while (c.moveToNext()) assertEquals("$type", OldFabricTypes[type], c.getString(0) to c.getString(1))
+                }
             }
         }
     }

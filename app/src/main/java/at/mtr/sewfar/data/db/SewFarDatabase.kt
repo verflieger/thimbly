@@ -9,7 +9,7 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * SPEC 7. Schema version 1 is frozen since v0.1, version 2 adds `pattern.coverPhotoId`, version 3 `pattern.garmentType` and `project_tag`, version 4 `purchase`, version 5 `purchase.notes`, version 6 `photo.caption` and `project_pattern.size`/`adjustments`, version 7 `fabric` and `project_fabric`, version 10 `fabric.notionKind` and `fabric.size` (`SchemaFreezeTest` pins v1's identity hash). Every schema change raises
+ * SPEC 7. Schema version 1 is frozen since v0.1, version 2 adds `pattern.coverPhotoId`, version 3 `pattern.garmentType` and `project_tag`, version 4 `purchase`, version 5 `purchase.notes`, version 6 `photo.caption` and `project_pattern.size`/`adjustments`, version 7 `fabric` and `project_fabric`, version 10 `fabric.notionKind`, `fabric.size` and `fabric.material` (`SchemaFreezeTest` pins v1's identity hash). Every schema change raises
  * the version, ships a migration in [MIGRATIONS] and a migration test; the database is never dropped.
  */
 @Database(
@@ -38,6 +38,17 @@ abstract class SewFarDatabase : RoomDatabase() {
         /** Schema 6 (SPEC 3.2): each project's size onto its pattern links; also run when restoring a backup older than format 7. */
         const val COPY_PROJECT_SIZE_TO_PATTERNS =
             "UPDATE project_pattern SET size = (SELECT size FROM project WHERE project.id = project_pattern.projectId)"
+
+        /**
+         * Schema 10 (SPEC 4.4): the old fabric types that were materials move to `material`, "Other" becomes none. Also run after every
+         * restore: a format 12 backup from before the release still has them. Running it again changes nothing.
+         */
+        val SORT_FABRIC_TYPES = listOf(
+            "UPDATE fabric SET material = COALESCE(material, CASE type WHEN 'WOVEN_COTTON' THEN 'COTTON' ELSE type END), " +
+                "type = CASE WHEN type IN ('WOVEN_COTTON', 'LINEN') THEN 'WOVEN' END " +
+                "WHERE type IN ('WOVEN_COTTON', 'LINEN', 'VISCOSE', 'SILK', 'WOOL')",
+            "UPDATE fabric SET type = NULL WHERE type = 'OTHER'",
+        )
 
         /** Migrations between schema versions. */
         val MIGRATIONS: Array<Migration> = arrayOf(
@@ -108,11 +119,13 @@ abstract class SewFarDatabase : RoomDatabase() {
             object : Migration(8, 9) {
                 override fun migrate(db: SupportSQLiteDatabase) = db.execSQL("ALTER TABLE pattern ADD COLUMN url TEXT NOT NULL DEFAULT ''")
             },
-            // 10: notions are fabrics with a kind (SPEC 4.5); every existing row stays a fabric.
+            // 10: notions are fabrics with a kind (SPEC 4.5), every existing row stays a fabric; type and material apart (SPEC 4.4).
             object : Migration(9, 10) {
                 override fun migrate(db: SupportSQLiteDatabase) {
                     db.execSQL("ALTER TABLE fabric ADD COLUMN notionKind TEXT")
                     db.execSQL("ALTER TABLE fabric ADD COLUMN size TEXT NOT NULL DEFAULT ''")
+                    db.execSQL("ALTER TABLE fabric ADD COLUMN material TEXT")
+                    SORT_FABRIC_TYPES.forEach(db::execSQL)
                 }
             },
         )

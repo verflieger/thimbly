@@ -64,6 +64,23 @@ class AccessibilityTest {
         assertEquals(listOf("Foto", "hinzufügen"), lines)
     }
 
+    /** SPEC 4.4: in the half-width type field a long name wraps between words and isn't cut off. */
+    @Test
+    @Config(fontScale = 1.3f)
+    fun aLongFabricTypeWrapsInItsField() {
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("FABRICS")
+        compose.onNodeWithTag("add").performClick()
+        compose.onNodeWithTag("fabricTypeField").performClick()
+        compose.onNodeWithTag("fabricTypeItem-BOILED_WOOL").performScrollTo().performClick()
+        val layout = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithTag("fabricTypeField").fetchSemanticsNode().config[SemanticsActions.GetTextLayoutResult].action?.invoke(layout)
+        val l = layout.single()
+        assertEquals(listOf("Walk /", "Loden"), (0 until l.lineCount).map { l.layoutInput.text.substring(l.getLineStart(it), l.getLineEnd(it)).trim() })
+        val field = compose.onNodeWithTag("fabricTypeField").getUnclippedBoundsInRoot()
+        assertTrue("the field grows with its text", with(compose.density) { l.size.height.toDp() } <= field.bottom - field.top)
+    }
+
     @Test
     fun removeOnALinkChipIsBigEnoughToHit() {
         compose.onNodeWithTag("newProject").performClick()

@@ -1,6 +1,7 @@
 package at.mtr.sewfar.domain
 
-// Stored in the database and backups by name: never rename or remove an entry, only add (SPEC 7). A new entry raises
+// Stored in the database and backups by name: never rename an entry; remove one only if the migration and every restore
+// replace its stored name (SPEC 7). A new entry raises
 // BackupRepository.FORMAT, or an older app restores the backup and then crashes on the unknown name.
 
 /** SPEC 3.2. Declaration order is the order shown in the status selector. */
@@ -15,22 +16,15 @@ enum class PhotoOwner { PROJECT, PATTERN, FABRIC }
  */
 enum class GarmentType { DRESS, SKIRT, T_SHIRT, HOODIE, TOP, TROUSERS, JACKET, BAG, OTHER }
 
-/** SPEC 4.4: what a fabric is. Declaration order = menu order within each [FabricGroup]; stored by name, so inserting is safe. */
+/** SPEC 4.4: how a fabric is made. Declaration order = menu order; stored by name, so inserting is safe. */
 enum class FabricType {
-    JERSEY, SWEAT, RIBBING, FRENCH_TERRY, VELOUR, FLEECE, WOVEN_COTTON, LINEN, DENIM, CORDUROY, CANVAS, JACQUARD, VISCOSE, SILK, MUSLIN,
-    WOOL, BOILED_WOOL, INTERFACING, SOFTSHELL, OTHER,
+    JERSEY, SWEAT, RIBBING, FRENCH_TERRY, VELOUR, FLEECE,
+    WOVEN, DENIM, CORDUROY, CANVAS, JACQUARD, MUSLIN, BOILED_WOOL,
+    INTERFACING, SOFTSHELL,
 }
 
-/** SPEC 4.4: the groups of the type menu, in menu order; null = the ungrouped rest (Interfacing, Softshell, Other). */
-enum class FabricGroup { KNIT, WOVEN }
-
-val FabricType.group: FabricGroup?
-    get() = when (this) {
-        FabricType.JERSEY, FabricType.SWEAT, FabricType.RIBBING, FabricType.FRENCH_TERRY, FabricType.VELOUR, FabricType.FLEECE -> FabricGroup.KNIT
-        FabricType.WOVEN_COTTON, FabricType.LINEN, FabricType.DENIM, FabricType.CORDUROY, FabricType.CANVAS, FabricType.JACQUARD,
-        FabricType.VISCOSE, FabricType.SILK, FabricType.MUSLIN, FabricType.WOOL, FabricType.BOILED_WOOL -> FabricGroup.WOVEN
-        FabricType.INTERFACING, FabricType.SOFTSHELL, FabricType.OTHER -> null
-    }
+/** SPEC 4.4: a fabric's one main material; the exact mix is its composition. Declaration order = menu order. */
+enum class FabricMaterial { COTTON, LINEN, VISCOSE, WOOL, SILK, POLYESTER }
 
 /**
  * SPEC 4.5: what a notion is, stored by name in `fabric.notionKind` (null = a fabric). [inPieces]: its amounts are whole

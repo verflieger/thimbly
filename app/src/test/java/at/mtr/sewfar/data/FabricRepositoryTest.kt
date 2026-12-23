@@ -1,6 +1,8 @@
 package at.mtr.sewfar.data
 
 import at.mtr.sewfar.data.NewFabric
+import at.mtr.sewfar.data.db.SewFarDatabase
+import at.mtr.sewfar.domain.FabricMaterial
 import at.mtr.sewfar.domain.ProjectStatus
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -36,6 +38,27 @@ class FabricRepositoryTest {
         t.projects.setFabricUsed(t.projects.observeFabrics(project).first().single().linkId, usedCm)
         t.projects.setStatus(project, status)
         return project
+    }
+
+    /** SPEC 4.4, 7: sorting the old types twice changes nothing more, and a material that is set stays. */
+    @Test
+    fun sortingTheOldTypesIsSafeToRepeat() = runTest {
+        val sql = t.db.openHelper.writableDatabase
+        suspend fun stored() = OldFabricTypes.keys.withIndex().associate { (i, type) -> type to fabric("f$i").fabric.let { it.type?.name to it.material?.name } }
+        OldFabricTypes.keys.forEachIndexed { i, type ->
+            for (id in listOf("f$i", "set$i")) sql.execSQL(
+                "INSERT INTO fabric (id, name, type, material, composition, colour, print, location, notes, createdAt, updatedAt) VALUES (?, '', ?, ?, '', '', '', '', '', 1, 1)",
+                arrayOf(id, type, "POLYESTER".takeIf { id.startsWith("set") }),
+            )
+        }
+        repeat(2) {
+            SewFarDatabase.SORT_FABRIC_TYPES.forEach(sql::execSQL)
+            // "SEQUINS", which no version ever had, reads as none instead of crashing.
+            assertEquals(OldFabricTypes + ("SEQUINS" to (null to null)), stored())
+            OldFabricTypes.keys.forEachIndexed { i, type -> assertEquals("$type", FabricMaterial.POLYESTER, fabric("set$i").fabric.material) }
+        }
+        sql.execSQL("UPDATE fabric SET material = 'BANANA'")
+        assertEquals(setOf(null), t.fabrics.observeAll().first().map { it.fabric.material }.toSet())
     }
 
     @Test

@@ -338,7 +338,9 @@
     <string name="fabric_sweat">Sweat</string>
     <string name="fabric_ribbing">Bündchen</string>
     <string name="fabric_french_terry">French Terry</string>
-    <string name="fabric_woven_cotton">Baumwollwebware</string>
+    <string name="fabric_woven">Webware</string>
+    <string name="fabric_cotton">Baumwolle</string>
+    <string name="fabric_polyester">Polyester</string>
     <string name="fabric_linen">Leinen</string>
     <string name="fabric_denim">Denim</string>
     <string name="fabric_viscose">Viskose</string>
@@ -348,7 +350,6 @@
     <string name="fabric_silk">Seide</string>
     <string name="fabric_boiled_wool">Walk / Loden</string>
     <string name="fabric_softshell">Softshell</string>
-    <string name="fabric_other">Sonstiges</string>
     <plurals name="fabric_count">
         <item quantity="one">%1$d Stoff</item>
         <item quantity="other">%1$d Stoffe</item>
@@ -380,9 +381,8 @@
     <string name="fabric_pattern_panel">Panel</string>
     <string name="fabric_pattern_geometric">Geometrisch</string>
     <string name="fabric_pattern_other">Sonstiges</string>
-    <string name="fabric_group_knit">Maschenware</string>
-    <string name="fabric_group_woven">Webware</string>
     <string name="fabric_type">Stoffart</string>
+    <string name="fabric_material">Material</string>
     <string name="fabric_choose">Auswählen</string>
     <string name="fabric_colour_question">Welche Farbe?</string>
     <string name="fabric_pattern_question">Welches Muster?</string>

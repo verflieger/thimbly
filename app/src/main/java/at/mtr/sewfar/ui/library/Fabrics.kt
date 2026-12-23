@@ -25,7 +25,11 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.text.style.Hyphens
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
 import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Category
 import androidx.compose.material.icons.outlined.Check
@@ -40,6 +44,7 @@ import androidx.compose.material3.ExposedDropdownMenuAnchorType
 import androidx.compose.material3.ExposedDropdownMenuBox
 import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.ui.graphics.Brush
@@ -51,10 +56,9 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import at.mtr.sewfar.domain.FabricColour
-import at.mtr.sewfar.domain.FabricGroup
+import at.mtr.sewfar.domain.FabricMaterial
 import at.mtr.sewfar.domain.FabricPattern
 import at.mtr.sewfar.domain.enumOrNull
-import at.mtr.sewfar.domain.group
 import at.mtr.sewfar.ui.common.EditButton
 import at.mtr.sewfar.ui.common.EditableRow
 import androidx.compose.foundation.background
@@ -167,15 +171,20 @@ enum class Stash(
 /** A fabric of the list: its cover (SPEC 3.5, oldest photo unless pinned) and what is left. */
 data class FabricItem(val fabric: FabricWithUse, val coverPhotoId: String?)
 
+/** How a fabric is made and of what, "Jersey · Cotton", or a notion's kind (Other says nothing); empty with none set (SPEC 4.4, 4.5). */
+private fun kindWords(res: Resources, type: FabricType?, material: FabricMaterial?, kind: NotionKind?): String =
+    listOfNotNull(type?.label, material?.label, kind?.takeIf { it != NotionKind.OTHER }?.label).joinToString(" · ", transform = res::getString)
+
 /**
- * How a fabric is shown wherever a name would be (SPEC 4.4): its name, else "type · colour · pattern" from what is set
- * (plain and other leave the pattern out), else "Fabric". A notion ([kind], SPEC 4.5): "kind · size · colour" (other
+ * How a fabric is shown wherever a name would be (SPEC 4.4): its name, else "type · material · colour · pattern" from what
+ * is set (plain and other leave the pattern out), else "Fabric". A notion ([kind], SPEC 4.5): "kind · size · colour" (other
  * left out), else "Notion". [colour] and [print] hold the stored names.
  */
-fun fabricLabel(res: Resources, name: String, type: FabricType?, colour: String, print: String, kind: NotionKind?, size: String): String = name.ifBlank {
+fun fabricLabel(
+    res: Resources, name: String, type: FabricType?, material: FabricMaterial?, colour: String, print: String, kind: NotionKind?, size: String,
+): String = name.ifBlank {
     listOfNotNull(
-        type?.let { res.getString(it.label) },
-        kind?.takeIf { it != NotionKind.OTHER }?.let { res.getString(it.label) },
+        kindWords(res, type, material, kind).ifEmpty { null },
         size.ifBlank { null },
         enumOrNull<FabricColour>(colour)?.let { res.getString(it.label) },
         // "Plain" and "Other" say nothing a reader would miss.
@@ -183,12 +192,18 @@ fun fabricLabel(res: Resources, name: String, type: FabricType?, colour: String,
     ).joinToString(" · ").ifBlank { res.getString(Stash.of(kind).one) }
 }
 
-fun fabricLabel(res: Resources, link: LinkedFabric): String = fabricLabel(res, link.name, link.type, link.colour, link.print, link.notionKind, link.size)
+fun fabricLabel(res: Resources, link: LinkedFabric): String =
+    fabricLabel(res, link.name, link.type, link.material, link.colour, link.print, link.notionKind, link.size)
 
-/** A linked fabric or notion on a project (SPEC 3.2, 3.6): named "Name · Type" or "Name · Kind", else its label, which says it already. */
+/** What the search of the stash and of a project's picker finds a fabric or notion by (SPEC 2, 4.4, 4.5). */
+fun fabricWords(res: Resources, f: FabricEntity): List<String> = listOfNotNull(
+    f.type?.label, f.material?.label, f.notionKind?.label, enumOrNull<FabricColour>(f.colour)?.label, enumOrNull<FabricPattern>(f.print)?.label,
+).map(res::getString) + listOf(f.name, f.size, f.composition, f.location)
+
+/** A linked fabric or notion on a project (SPEC 3.2, 3.6): named "Name · Type · Material" or "Name · Kind", else its label, which says it already. */
 fun linkedFabricTitle(res: Resources, link: LinkedFabric): String =
     if (link.name.isBlank()) fabricLabel(res, link)
-    else typedLabel(link.name, (link.type?.label ?: link.notionKind?.label)?.let(res::getString))
+    else typedLabel(link.name, kindWords(res, link.type, link.material, link.notionKind))
 
 /** The swatch of a colour (SPEC 4.4); multicolour is a rainbow. */
 private fun FabricColour.brush(): Brush = when (this) {
@@ -221,7 +236,7 @@ fun Swatch(colour: FabricColour, size: Dp, selected: Boolean = false) {
 
 private val DarkSwatches = setOf(FabricColour.BROWN, FabricColour.BLACK, FabricColour.BLUE, FabricColour.GREEN, FabricColour.RED, FabricColour.PURPLE)
 
-/** A heading inside a type or kind menu (SPEC 4.4, 4.5). */
+/** A heading inside the kind menu (SPEC 4.5). */
 @Composable
 private fun MenuHeading(@StringRes text: Int) {
     Text(
@@ -230,62 +245,69 @@ private fun MenuHeading(@StringRes text: Int) {
     )
 }
 
-/**
- * The type menu's items (SPEC 4.4): knits and wovens under their headings, then Interfacing, Softshell and Other, split by
- * dividers; the chosen one has a check.
- */
+/** In a half-width field or its menu a word that doesn't fit at a large font breaks at a syllable, like `SectionLabel`. */
 @Composable
-private fun FabricTypeItems(selected: FabricType?, onPick: (FabricType) -> Unit) {
-    val groups = listOf(FabricGroup.KNIT, FabricGroup.WOVEN, null)
-    groups.forEachIndexed { i, group ->
-        if (i > 0) HorizontalDivider()
-        group?.let { MenuHeading(it.label) }
-        FabricType.entries.filter { it.group == group }.forEach { t ->
-            DropdownMenuItem(
-                text = { Text(stringResource(t.label)) },
-                trailingIcon = if (t == selected) ({ Icon(Icons.Outlined.Check, null) }) else null,
-                onClick = { onPick(t) },
-                modifier = Modifier.testTag("fabricTypeItem-${t.name}"),
-            )
-        }
+private fun syllables() = LocalTextStyle.current.copy(hyphens = Hyphens.Auto)
+
+/** One choice of a type, material or kind menu (SPEC 4.4, 4.5), with an optional [hint]; the chosen one has a check. */
+@Composable
+private fun MenuChoice(@StringRes label: Int, chosen: Boolean, tag: String, @StringRes hint: Int? = null, onPick: () -> Unit) {
+    DropdownMenuItem(
+        text = {
+            Column {
+                Text(stringResource(label), style = syllables())
+                hint?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
+            }
+        },
+        trailingIcon = if (chosen) ({ Icon(Icons.Outlined.Check, null) }) else null,
+        onClick = onPick,
+        modifier = Modifier.semantics { selected = chosen }.testTag(tag),
+    )
+}
+
+/** The type menu's items (SPEC 4.4): knits, wovens and the rest, split by dividers; a tap on the chosen one clears it. */
+@Composable
+private fun FabricTypeItems(selected: FabricType?, onPick: (FabricType?) -> Unit) {
+    FabricType.entries.forEach { t ->
+        if (t == FabricType.WOVEN || t == FabricType.INTERFACING) HorizontalDivider()
+        MenuChoice(t.label, t == selected, "fabricTypeItem-${t.name}") { onPick(t.takeIf { it != selected }) }
     }
 }
 
-/** The kind menu's items (SPEC 4.5), grouped by unit, some with a hint; the chosen one has a check. */
+/** The material menu's items (SPEC 4.4); a tap on the chosen one clears it. */
+@Composable
+private fun FabricMaterialItems(selected: FabricMaterial?, onPick: (FabricMaterial?) -> Unit) {
+    FabricMaterial.entries.forEach { m -> MenuChoice(m.label, m == selected, "materialItem-${m.name}") { onPick(m.takeIf { it != selected }) } }
+}
+
+/** The kind menu's items (SPEC 4.5), grouped by unit, some with a hint. */
 @Composable
 private fun NotionKindItems(selected: NotionKind?, onPick: (NotionKind) -> Unit) {
     listOf(true, false).forEach { inPieces ->
         if (!inPieces) HorizontalDivider()
         MenuHeading(if (inPieces) R.string.notion_by_piece else R.string.notion_by_metre)
-        NotionKind.entries.filter { it.inPieces == inPieces }.forEach { k ->
-            DropdownMenuItem(
-                text = {
-                    Column {
-                        Text(stringResource(k.label))
-                        k.hint?.let { Text(stringResource(it), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant) }
-                    }
-                },
-                trailingIcon = if (k == selected) ({ Icon(Icons.Outlined.Check, null) }) else null,
-                onClick = { onPick(k) },
-                modifier = Modifier.testTag("notionKindItem-${k.name}"),
-            )
-        }
+        NotionKind.entries.filter { it.inPieces == inPieces }.forEach { k -> MenuChoice(k.label, k == selected, "notionKindItem-${k.name}", k.hint) { onPick(k) } }
     }
 }
 
-/** "Fabric type" or "Kind" in the "New …" form (SPEC 4.4, 4.5): one field that opens the grouped menu with [items]. */
+/**
+ * "Fabric type", "Material" or "Kind" in the "New …" form (SPEC 4.4, 4.5): a field that opens the menu with [items]. A long value
+ * wraps in a half-width field. TalkBack reads the label as the field's description, like `LabeledTextField`.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun MenuField(@StringRes label: Int, @StringRes value: Int?, tag: String, items: @Composable (close: () -> Unit) -> Unit) {
+private fun MenuField(@StringRes label: Int, @StringRes value: Int?, tag: String, modifier: Modifier = Modifier, items: @Composable (close: () -> Unit) -> Unit) {
     var open by remember { mutableStateOf(false) }
-    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        SectionLabel(stringResource(label))
+    val description = stringResource(label)
+    Column(modifier, verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        SectionLabel(description, Modifier.clearAndSetSemantics {})
         ExposedDropdownMenuBox(open, { open = it }) {
             OutlinedTextField(
-                value = value?.let { stringResource(it) }.orEmpty(), onValueChange = {}, readOnly = true, singleLine = true,
-                placeholder = { Text(stringResource(R.string.fabric_choose)) },
+                value = value?.let { stringResource(it) }.orEmpty(), onValueChange = {}, readOnly = true,
+                textStyle = syllables(),
+                placeholder = { Text(stringResource(R.string.fabric_choose), style = syllables()) },
                 trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(open) },
-                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth().testTag(tag),
+                modifier = Modifier.menuAnchor(ExposedDropdownMenuAnchorType.PrimaryNotEditable).fillMaxWidth().semantics { contentDescription = description }.testTag(tag),
             )
             // Capped, so it opens below the field instead of covering it (it scrolls).
             ExposedDropdownMenu(open, { open = false }, Modifier.heightIn(max = 280.dp)) { items { open = false } }
@@ -343,14 +365,13 @@ private fun KindDialog(selected: NotionKind, sameUnitOnly: Boolean, onPick: (Not
 }
 
 @Composable
-fun fabricLabel(f: FabricEntity): String = fabricLabel(LocalResources.current, f.name, f.type, f.colour, f.print, f.notionKind, f.size)
+fun fabricLabel(f: FabricEntity): String = fabricLabel(LocalResources.current, f.name, f.type, f.material, f.colour, f.print, f.notionKind, f.size)
 
-/** "1.5 m left" while an amount is known, then the type or kind unless the label already starts with it: a tile's line. */
+/** "1.5 m left" while an amount is known, then type and material, or the kind, beside a name (an unnamed one's label already says them): a tile's line. */
 @Composable
 private fun tileLine(f: FabricWithUse): String = listOfNotNull(
     f.remainingCm?.let { stringResource(R.string.fabric_left, formatAmount(maxOf(it, 0), f.fabric.notionKind)) },
-    // Only beside a name: an unnamed fabric's label already starts with its type.
-    (f.fabric.type?.label ?: f.fabric.notionKind?.label)?.takeIf { f.fabric.name.isNotBlank() }?.let { stringResource(it) },
+    kindWords(LocalResources.current, f.fabric.type, f.fabric.material, f.fabric.notionKind).takeIf { it.isNotEmpty() && f.fabric.name.isNotBlank() },
 ).joinToString(" · ")
 
 /** An amount typed in metres, or pieces for a notion counted so ([kind], SPEC 4.4, 4.5): blank = not known; red while it is not a number. */
@@ -382,8 +403,8 @@ private fun WholeField(
 private fun validOrBlank(text: String, parse: (String) -> Any?) = text.isBlank() || parse(text) != null
 
 /**
- * "New fabric" (SPEC 4.4), full screen: photo, type, colour and pattern by tap, then amount and width, the name last,
- * then price, composition, weight, location and notes under "Add details" as on the page; all optional, Save waits for a photo, a type or a name. Nothing is focused, so the keyboard waits for a tap. [stage] processes a chosen photo into the cache and returns its path, which [onSave]
+ * "New fabric" (SPEC 4.4), full screen: photo, type, material, colour and pattern by tap, then amount and width, the name last,
+ * then price, composition, weight, location and notes under "Add details" as on the page; all optional, Save waits for a photo, a type, a material or a name. Nothing is focused, so the keyboard waits for a tap. [stage] processes a chosen photo into the cache and returns its path, which [onSave]
  * gets (null without photo). For [Stash.NOTIONS] it is "New notion" (SPEC 4.5): kind (all Save waits for), size and
  * amount instead of the fields only a fabric has.
  */
@@ -399,6 +420,7 @@ fun NewFabricDialog(
 ) {
     var name by rememberSaveable { mutableStateOf(initialName) }
     var type by rememberSaveable { mutableStateOf<FabricType?>(null) }
+    var material by rememberSaveable { mutableStateOf<FabricMaterial?>(null) }
     var kind by rememberSaveable { mutableStateOf<NotionKind?>(null) }
     var size by rememberSaveable { mutableStateOf("") }
     var colour by rememberSaveable { mutableStateOf<FabricColour?>(null) }
@@ -417,18 +439,18 @@ fun NewFabricDialog(
     var staging by remember { mutableStateOf(false) }
     // Something to recognise it by, so no empty tile lands in the stash (SPEC 4.4).
     val notion = stash == Stash.NOTIONS
-    val canSave = (if (notion) kind != null else name.isNotBlank() || photoPath != null || type != null) &&
+    val canSave = (if (notion) kind != null else name.isNotBlank() || photoPath != null || type != null || material != null) &&
         validOrBlank(amount) { Lengths.parseAmount(it, kind) } && validOrBlank(width, Lengths::parseWhole)
     val res = LocalResources.current
     fun labelWith(name: String) =
         // Before a kind is chosen a notion would be taken for a fabric; Other adds nothing to the label.
-        fabricLabel(res, name, type, colour?.name.orEmpty(), pattern?.name.orEmpty(), kind ?: NotionKind.OTHER.takeIf { notion }, size.trim())
+        fabricLabel(res, name, type, material, colour?.name.orEmpty(), pattern?.name.orEmpty(), kind ?: NotionKind.OTHER.takeIf { notion }, size.trim())
     FormDialog(
         stringResource(stash.new), canSave = canSave && !staging,
         onSave = {
             onSave(
                 NewFabric(
-                    name.trim(), type, colour?.name.orEmpty(), pattern?.name.orEmpty(), Lengths.parseAmount(amount, kind), Lengths.parseWhole(width),
+                    name.trim(), type, material, colour?.name.orEmpty(), pattern?.name.orEmpty(), Lengths.parseAmount(amount, kind), Lengths.parseWhole(width),
                     priceCents = priceCents, shop = shop, boughtOn = boughtOn, expenseName = labelWith(name.trim()),
                     composition = texts["composition"].orEmpty(), weightGsm = weight, location = texts["location"].orEmpty(), notes = texts["notes"].orEmpty(),
                     notionKind = kind, size = size.trim(),
@@ -455,7 +477,10 @@ fun NewFabricDialog(
                 if (kind != null) AmountField(amount, { amount = it }, stringResource(R.string.fabric_amount), kind, "field-amount", modifier = Modifier.weight(1f))
                 else Spacer(Modifier.weight(1f))
             }
-        } else MenuField(R.string.fabric_type, type?.label, "fabricTypeField") { close -> FabricTypeItems(type) { type = it; close() } }
+        } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            MenuField(R.string.fabric_type, type?.label, "fabricTypeField", Modifier.weight(1f)) { close -> FabricTypeItems(type) { type = it; close() } }
+            MenuField(R.string.fabric_material, material?.label, "materialField", Modifier.weight(1f)) { close -> FabricMaterialItems(material) { material = it; close() } }
+        }
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SectionLabel(stringResource(R.string.fabric_colour))
             // A second tap on the chosen colour clears it, like the pattern chips.
@@ -475,7 +500,7 @@ fun NewFabricDialog(
         // The auto label as placeholder shows that a name isn't needed (SPEC 4.4).
         LabeledTextField(
             name, { name = it }, stringResource(R.string.fabric_name_optional), fieldModifier = Modifier.testTag("dialogText"),
-            placeholder = labelWith("").takeIf { type != null || kind != null || size.isNotBlank() || colour != null || pattern != null },
+            placeholder = labelWith("").takeIf { type != null || material != null || kind != null || size.isNotBlank() || colour != null || pattern != null },
         )
         if (!notion) {
             val composition = FabricTexts.first()
@@ -519,6 +544,7 @@ fun FabricGrid(stash: Stash, fabrics: List<FabricItem>, padding: PaddingValues, 
         .mapValues { stringResource(it.value) }
     val colourLabels = FabricColour.entries.associateWith { stringResource(it.label) }
     val patternLabels = FabricPattern.entries.associateWith { stringResource(it.label) }
+    val res = LocalResources.current
     val all = fabrics.map { it.fabric.fabric }
     // Each menu offers only the values in use, so a filter whose last fabric is gone no longer applies.
     val types = typeLabels.keys.filter { t -> all.any { typeOf(it) == t } }
@@ -532,7 +558,7 @@ fun FabricGrid(stash: Stash, fabrics: List<FabricItem>, padding: PaddingValues, 
         val c = enumOrNull<FabricColour>(f.colour)
         val p = enumOrNull<FabricPattern>(f.print)
         (type == null || typeOf(f) == type) && (colour == null || c == colour) && (pattern == null || p == pattern) &&
-            SearchText.matches(query, listOfNotNull(f.name, typeOf(f)?.let(typeLabels::getValue), f.size, c?.let(colourLabels::getValue), p?.let(patternLabels::getValue), f.composition, f.location))
+            SearchText.matches(query, fabricWords(res, f))
     }
     val (usedUp, onShelf) = shown.partition { it.fabric.usedUp }
     Column(Modifier.padding(padding)) {
@@ -748,17 +774,11 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
     }
 }
 
-/** Type, composition and weight of a fabric's page (SPEC 4.4), which a notion doesn't have. */
+/** Type, material, composition and weight of a fabric's page (SPEC 4.4), which a notion doesn't have. */
 @Composable
 private fun FabricOnlyDetails(f: FabricEntity, viewModel: FabricViewModel, adds: MutableList<@Composable () -> Unit>, onEditWeight: () -> Unit) {
-    // Type: the same grouped menu as in "New fabric", opened from the value or its add chip (SPEC 4.4).
-    var typeOpen by remember { mutableStateOf(false) }
-    if (f.type != null) {
-        Box {
-            EditableValue(stringResource(R.string.fabric_type), "fabricType", stringResource(f.type.label)) { typeOpen = true }
-            TypeMenu(typeOpen, f.type, viewModel) { typeOpen = false }
-        }
-    } else adds += { Box { AddChip(stringResource(R.string.fabric_type), "add-fabricType") { typeOpen = true }; TypeMenu(typeOpen, null, viewModel) { typeOpen = false } } }
+    MenuDetail(R.string.fabric_type, "fabricType", f.type?.label, adds) { close -> FabricTypeItems(f.type) { t -> viewModel.edit { it.copy(type = t) }; close() } }
+    MenuDetail(R.string.fabric_material, "material", f.material?.label, adds) { close -> FabricMaterialItems(f.material) { m -> viewModel.edit { it.copy(material = m) }; close() } }
     val composition = FabricTexts.first()
     FabricTextDetail(composition, f, viewModel, adds)
     if (f.weightGsm != null) {
@@ -766,9 +786,15 @@ private fun FabricOnlyDetails(f: FabricEntity, viewModel: FabricViewModel, adds:
     } else adds += { AddChip(stringResource(R.string.fabric_weight), "add-weight") { onEditWeight() } }
 }
 
+/** A value picked from the same menu as in "New fabric" (SPEC 4.4): the menu with [items] opens from its row or, while empty, its add chip. */
 @Composable
-private fun TypeMenu(open: Boolean, selected: FabricType?, viewModel: FabricViewModel, onClose: () -> Unit) {
-    DropdownMenu(open, onClose) { FabricTypeItems(selected) { t -> viewModel.edit { it.copy(type = t) }; onClose() } }
+private fun MenuDetail(
+    @StringRes label: Int, tag: String, @StringRes value: Int?, adds: MutableList<@Composable () -> Unit>, items: @Composable (close: () -> Unit) -> Unit,
+) {
+    var open by remember { mutableStateOf(false) }
+    val menu = @Composable { DropdownMenu(open, { open = false }) { items { open = false } } }
+    if (value != null) Box { EditableValue(stringResource(label), tag, stringResource(value)) { open = true }; menu() }
+    else adds += { Box { AddChip(stringResource(label), "add-$tag") { open = true }; menu() } }
 }
 
 @Composable

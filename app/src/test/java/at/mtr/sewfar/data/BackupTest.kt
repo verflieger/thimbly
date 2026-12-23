@@ -5,6 +5,8 @@ import at.mtr.sewfar.data.backup.BackupException
 import at.mtr.sewfar.data.backup.BackupFolder
 import at.mtr.sewfar.data.backup.BackupRepository
 import at.mtr.sewfar.data.backup.isStorageFull
+import at.mtr.sewfar.domain.FabricMaterial
+import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.ProjectStatus
@@ -31,6 +33,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -342,21 +345,78 @@ class BackupTest {
         assertEquals("", t.patterns.observeAll().first().single().url)
     }
 
-    /** Format 11 adds the fabric types silk and boiled wool / loden (SPEC 8.1). */
+    /** Format 11 adds the fabric types silk and boiled wool / loden (SPEC 8.1); silk is a material since 2026-12-23 (SPEC 4.4). */
     @Test
-    fun formatElevenFixtureKeepsTheNewFabricType() = runTest {
+    fun formatElevenFixtureRestoresSilkAsAMaterial() = runTest {
         backup.import(backup.prepareImport(javaClass.classLoader!!.getResourceAsStream("backup/format11.zip")!!))
-        assertEquals(at.mtr.sewfar.domain.FabricType.SILK, t.fabrics.observeAll().first().single().fabric.type)
+        assertEquals(null to FabricMaterial.SILK, t.fabrics.observeAll().first().single().fabric.let { it.type to it.material })
     }
 
-    /** Format 12 adds notions and the fabric type interfacing (SPEC 8.1). */
+    /** Format 12 adds notions, a fabric's material and the fabric types interfacing and woven (SPEC 8.1). */
     @Test
-    fun formatTwelveFixtureKeepsNotions() = runTest {
+    fun formatTwelveFixtureKeepsNotionsAndTheMaterial() = runTest {
         backup.import(backup.prepareImport(javaClass.classLoader!!.getResourceAsStream("backup/format12.zip")!!))
         val (notions, fabrics) = t.fabrics.observeAll().first().partition { it.fabric.notionKind != null }
-        assertEquals(at.mtr.sewfar.domain.FabricType.INTERFACING, fabrics.single().fabric.type)
+        assertEquals(FabricType.INTERFACING to FabricMaterial.COTTON, fabrics.single().fabric.let { it.type to it.material })
         val buttons = notions.single()
         assertEquals(listOf("Fixture buttons", NotionKind.BUTTONS, "11.5 mm", 12, 8), with(buttons) { listOf(fabric.name, fabric.notionKind, fabric.size, fabric.amountCm, remainingCm) })
+    }
+
+    private fun backupJson(zip: java.io.InputStream): JsonObject = ZipInputStream(zip).use { z ->
+        generateSequence { z.nextEntry }.first { it.name == "backup.json" }
+        Json.parseToJsonElement(z.readBytes().decodeToString()).jsonObject
+    }
+
+    /** [root] with its fabrics changed by [change]. */
+    private fun withFabrics(root: JsonObject, change: (List<JsonObject>) -> List<JsonObject>): JsonObject {
+        val tables = root.getValue("tables").jsonObject
+        return JsonObject(root + ("tables" to JsonObject(tables + ("fabric" to JsonArray(change(tables.getValue("fabric").jsonArray.map { it.jsonObject }))))))
+    }
+
+    /**
+     * SPEC 4.4, 8.1: a restore sorts every old fabric type, whatever the backup's format, also format 12 from before the
+     * material was added; the rest of each fabric stays, and no stored type loses a fabric.
+     */
+    @Test
+    fun everyRestoreSortsTheOldFabricTypes() = runTest {
+        for (format in 8..12) {
+            val root = withFabrics(backupJson(javaClass.classLoader!!.getResourceAsStream("backup/format$format.zip")!!)) { fabrics ->
+                // One per old type, without a material, like a backup from before; the first keeps the fixture's ID for its links.
+                val old = JsonObject(fabrics.first() - "material")
+                OldFabricTypes.keys.mapIndexed { i, type ->
+                    JsonObject(old + ("type" to JsonPrimitive(type)) + if (i == 0) emptyMap() else mapOf("id" to JsonPrimitive("f$i"), "name" to JsonPrimitive("")))
+                } + fabrics.drop(1).map { JsonObject(it - "material") }
+            }
+            backup.import(backup.prepareImport(zipOf("backup.json" to root.toString().toByteArray()).inputStream()))
+
+            fun rows(json: JsonObject) = json.getValue("tables").jsonObject.getValue("fabric").jsonArray.map { it.jsonObject }.associateBy { it.getValue("id").jsonPrimitive.content }
+            val given = rows(root)
+            val restored = rows(backupJson(exportBytes().inputStream()))
+            assertEquals("format $format", given.keys, restored.keys)
+            for ((id, row) in given) {
+                val got = restored.getValue(id)
+                val expected = OldFabricTypes.getValue(row.getValue("type").jsonPrimitive.contentOrNull)
+                assertEquals("format $format, $row", expected, got.getValue("type").jsonPrimitive.contentOrNull to got.getValue("material").jsonPrimitive.contentOrNull)
+                assertEquals("format $format", row - "type", got.filterKeys { it in row && it != "type" })
+            }
+            assertEquals("every fabric can be read", given.size, t.fabrics.observeAll().first().size)
+            assertEquals(120, t.projects.observeFabrics(t.projects.observeAll().first().single().id).first().first().usedCm)
+        }
+    }
+
+    @Test
+    fun aMaterialSurvivesTheRoundTrip() = runTest {
+        t.fabrics.create(NewFabric("Dino", FabricType.JERSEY, FabricMaterial.COTTON))
+        t.fabrics.create(NewFabric(type = FabricType.WOVEN))
+        t.fabrics.create(NewFabric(material = FabricMaterial.LINEN))
+        val zip = exportBytes()
+        t.fabrics.observeAll().first().forEach { f -> t.fabrics.edit(f.fabric.id) { it.copy(type = null, material = null) } }
+        backup.import(backup.prepareImport(zip.inputStream()))
+        assertEquals(tablesJson(zip), tablesJson(exportBytes()))
+        assertEquals(
+            setOf(FabricType.JERSEY to FabricMaterial.COTTON, FabricType.WOVEN to null, null to FabricMaterial.LINEN),
+            t.fabrics.observeAll().first().map { it.fabric.type to it.fabric.material }.toSet(),
+        )
     }
 
     /** SPEC 4.4: an amount in a Planned project of an older backup restores as planned, no longer as used. */

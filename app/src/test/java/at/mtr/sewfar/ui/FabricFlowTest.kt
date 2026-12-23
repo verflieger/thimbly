@@ -8,7 +8,10 @@ import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.assertIsNotSelected
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.assertContentDescriptionEquals
 import androidx.compose.ui.test.assertTextContains
@@ -28,6 +31,7 @@ import androidx.test.espresso.Espresso
 import at.mtr.sewfar.MainActivity
 import at.mtr.sewfar.SewFarApp
 import at.mtr.sewfar.domain.FabricColour
+import at.mtr.sewfar.domain.FabricMaterial
 import at.mtr.sewfar.domain.FabricPattern
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.ProjectStatus
@@ -290,7 +294,7 @@ class FabricFlowTest {
     fun pickersFindARecordByItsWordsButNotByWhatIsLeft() {
         runBlocking {
             c.fabrics.create(NewFabric("Dino", FabricType.JERSEY, composition = "95 % cotton", amountCm = 150))
-            c.fabrics.create(NewFabric("Stars", FabricType.LINEN))
+            c.fabrics.create(NewFabric("Stars", FabricType.WOVEN, FabricMaterial.LINEN))
             c.patterns.create(NewPattern("Raglan", GarmentType.T_SHIRT, designer = "Ottobre"))
             c.machines.createSetup(c.machines.create("Juki"), "Hem")
             c.projects.create("Shirt")
@@ -307,6 +311,9 @@ class FabricFlowTest {
         compose.onNodeWithText("Stars").assertDoesNotExist()
         compose.onNodeWithTag("pickerSearch").performTextReplacement("cotton")
         compose.onNodeWithText("Dino").assertExists()
+        compose.onNodeWithTag("pickerSearch").performTextReplacement("linen") // the material
+        compose.onNodeWithText("Stars").assertExists()
+        compose.onNodeWithText("Dino").assertDoesNotExist()
         compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithTag("addPattern").performScrollTo().performClick()
         compose.onNodeWithTag("pickerSearch").performTextInput("t-shirt")
@@ -344,7 +351,7 @@ class FabricFlowTest {
             c.projects.addFabric(project, rest)
             c.projects.setFabricUsed(c.projects.observeFabrics(project).first().single().linkId, 100)
             c.projects.setStatus(project, ProjectStatus.DONE)
-            c.fabrics.edit(c.fabrics.create(NewFabric("Blue linen"))) { it.copy(type = FabricType.LINEN) }
+            c.fabrics.edit(c.fabrics.create(NewFabric("Blue linen"))) { it.copy(type = FabricType.WOVEN) }
         }
         compose.onNodeWithTag("library").performClick()
         compose.openRoomList("FABRICS")
@@ -354,7 +361,7 @@ class FabricFlowTest {
         waitFor("Old rest")
         compose.onNodeWithText("0 m left · Jersey").assertExists()
         compose.onNodeWithTag("filter-type").performClick()
-        compose.onNodeWithTag("filterItem-LINEN").performClick()
+        compose.onNodeWithTag("filterItem-WOVEN").performClick()
         compose.onNodeWithText("Old rest").assertDoesNotExist()
         compose.onNodeWithText("Blue linen").assertExists()
 
@@ -375,12 +382,12 @@ class FabricFlowTest {
         assertEquals(3, runBlocking { c.fabrics.observeAll().first().size })
     }
 
-    /** SPEC 4.4: an unnamed fabric is shown as type · colour · pattern (plain left out); colour and pattern filter. */
+    /** SPEC 4.4: an unnamed fabric is shown as type · material · colour · pattern (plain left out); colour and pattern filter. */
     @Test
     fun unnamedFabricsShowTheirLabelAndFilterByColour() {
         runBlocking {
             c.fabrics.edit(c.fabrics.create(NewFabric(type = FabricType.JERSEY))) { it.copy(colour = FabricColour.BLUE.name, print = FabricPattern.STRIPES.name) }
-            c.fabrics.edit(c.fabrics.create(NewFabric(type = FabricType.LINEN))) { it.copy(colour = FabricColour.RED.name, print = FabricPattern.PLAIN.name) }
+            c.fabrics.edit(c.fabrics.create(NewFabric(material = FabricMaterial.LINEN))) { it.copy(colour = FabricColour.RED.name, print = FabricPattern.PLAIN.name) }
         }
         compose.onNodeWithTag("library").performClick()
         compose.openRoomList("FABRICS")
@@ -421,5 +428,91 @@ class FabricFlowTest {
         compose.onNodeWithTag("field-weight").performTextInput("180")
         compose.onNodeWithTag("field-weight").performImeAction() // Done saves (SPEC 2)
         waitFor("180 g/m²")
+    }
+
+    /** SPEC 2, 4.4: type and material in "New fabric": each alone is enough to save, a second tap clears, rotating keeps them. */
+    @Test
+    fun aNewFabricTakesTypeAndMaterial() {
+        fun pick(field: String, item: String) {
+            compose.onNodeWithTag(field).performScrollTo().performClick()
+            compose.onNodeWithTag(item).performScrollTo().performClick()
+        }
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("FABRICS")
+        compose.onNodeWithTag("add").performClick()
+        // TalkBack: both fields only say "Choose", so each has its label.
+        compose.onNodeWithTag("fabricTypeField").assertContentDescriptionEquals("Fabric type")
+        compose.onNodeWithTag("materialField").assertContentDescriptionEquals("Material")
+        compose.onNodeWithTag("dialogSave").assertIsNotEnabled()
+        pick("materialField", "materialItem-LINEN")
+        compose.onNodeWithTag("dialogSave").assertIsEnabled()
+        compose.onNodeWithTag("materialField").performClick()
+        compose.onNodeWithTag("materialItem-LINEN").assertIsSelected()
+        compose.onNodeWithTag("materialItem-COTTON").assertIsNotSelected()
+        compose.onNodeWithTag("materialItem-LINEN").performClick()
+        compose.onNodeWithTag("dialogSave").assertIsNotEnabled() // cleared again
+        pick("fabricTypeField", "fabricTypeItem-WOVEN")
+        pick("fabricTypeField", "fabricTypeItem-WOVEN")
+        compose.onNodeWithTag("dialogSave").assertIsNotEnabled()
+
+        pick("fabricTypeField", "fabricTypeItem-JERSEY")
+        pick("materialField", "materialItem-COTTON")
+        compose.activityRule.scenario.recreate()
+        waitFor("Jersey · Cotton") // the label, as the name's placeholder
+        compose.onNodeWithTag("fabricTypeField").assertTextContains("Jersey")
+        compose.onNodeWithTag("materialField").assertTextContains("Cotton")
+        compose.onNodeWithTag("add-price").performScrollTo().performClick()
+        compose.onNodeWithTag("purchasePrice").performTextInput("10")
+        compose.onTopDialog("dialogSave").performClick()
+        compose.onNodeWithTag("dialogSave").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("add-amount").fetchSemanticsNodes().isNotEmpty() }
+        val fabric = runBlocking { c.fabrics.observeAll().first().single().fabric }
+        assertEquals(FabricType.JERSEY to FabricMaterial.COTTON, fabric.type to fabric.material)
+        assertEquals("Jersey · Cotton", runBlocking { c.purchases.observeAll().first().single().name })
+    }
+
+    /** SPEC 4.4: on the page each is a row once set and an "Add details" chip while empty; a tap on the ticked one clears it. */
+    @Test
+    fun typeAndMaterialOnThePage() {
+        val id = runBlocking { c.fabrics.create(NewFabric("Dino", material = FabricMaterial.VISCOSE)) }
+        fun stored() = runBlocking { c.fabrics.observe(id).first()!!.fabric.let { it.type to it.material } }
+        fun waitForTag(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("FABRICS")
+        waitFor("Dino")
+        compose.onNodeWithText("Dino").performClick()
+        waitForTag("add-fabricType")
+        compose.onNodeWithText("Viscose").assertExists()
+        compose.onNodeWithTag("add-material").assertDoesNotExist()
+        compose.onNodeWithTag("add-fabricType").performScrollTo().performClick()
+        compose.onNodeWithTag("fabricTypeItem-JERSEY").performClick()
+        waitForTag("edit-fabricType")
+        assertEquals(FabricType.JERSEY to FabricMaterial.VISCOSE, stored())
+        compose.onNodeWithTag("edit-material").performScrollTo().performClick()
+        compose.onNodeWithTag("materialItem-VISCOSE").performClick()
+        waitForTag("add-material")
+        compose.onNodeWithTag("edit-fabricType").performScrollTo().performClick()
+        compose.onNodeWithTag("fabricTypeItem-JERSEY").performClick()
+        waitForTag("add-fabricType")
+        assertEquals(null to null, stored())
+        compose.onNodeWithTag("add-material").performScrollTo().performClick()
+        compose.onNodeWithTag("materialItem-WOOL").performClick()
+        waitForTag("edit-material")
+        assertEquals(null to FabricMaterial.WOOL, stored())
+    }
+
+    /** SPEC 3.1, 3.2: a project's row names type and material, and the search on home finds it by the material. */
+    @Test
+    fun aProjectShowsAndIsFoundByTheMaterial() {
+        runBlocking {
+            c.projects.addFabric(c.projects.create("Shirt"), c.fabrics.create(NewFabric("Dino", FabricType.JERSEY, FabricMaterial.COTTON)))
+            c.projects.create("Dress")
+        }
+        waitFor("Dress")
+        compose.onNodeWithContentDescription("Search").performClick()
+        compose.onNodeWithTag("search").performTextInput("cotton")
+        compose.waitUntil(5_000) { compose.onAllNodes(hasText("Dress")).fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Shirt").performClick()
+        waitFor("Dino · Jersey · Cotton")
     }
 }

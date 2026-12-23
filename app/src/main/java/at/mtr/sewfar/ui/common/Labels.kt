@@ -3,7 +3,7 @@ package at.mtr.sewfar.ui.common
 import androidx.annotation.StringRes
 import at.mtr.sewfar.R
 import at.mtr.sewfar.domain.FabricColour
-import at.mtr.sewfar.domain.FabricGroup
+import at.mtr.sewfar.domain.FabricMaterial
 import at.mtr.sewfar.domain.FabricPattern
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.GarmentType
@@ -94,21 +94,16 @@ val FabricType.label: Int
         FabricType.RIBBING -> R.string.fabric_ribbing
         FabricType.FRENCH_TERRY -> R.string.fabric_french_terry
         FabricType.VELOUR -> R.string.fabric_velour
-        FabricType.WOVEN_COTTON -> R.string.fabric_woven_cotton
-        FabricType.LINEN -> R.string.fabric_linen
+        FabricType.WOVEN -> R.string.fabric_woven
         FabricType.DENIM -> R.string.fabric_denim
         FabricType.CORDUROY -> R.string.fabric_corduroy
         FabricType.CANVAS -> R.string.fabric_canvas
         FabricType.JACQUARD -> R.string.fabric_jacquard
-        FabricType.VISCOSE -> R.string.fabric_viscose
         FabricType.MUSLIN -> R.string.fabric_muslin
         FabricType.FLEECE -> R.string.fabric_fleece
-        FabricType.WOOL -> R.string.fabric_wool
-        FabricType.SILK -> R.string.fabric_silk
         FabricType.BOILED_WOOL -> R.string.fabric_boiled_wool
         FabricType.INTERFACING -> R.string.fabric_interfacing
         FabricType.SOFTSHELL -> R.string.fabric_softshell
-        FabricType.OTHER -> R.string.fabric_other
     }
 
 val NotionKind.label: Int
@@ -132,10 +127,14 @@ val NotionKind.hint: Int?
         else -> null
     }
 
-val FabricGroup.label: Int
+val FabricMaterial.label: Int
     get() = when (this) {
-        FabricGroup.KNIT -> R.string.fabric_group_knit
-        FabricGroup.WOVEN -> R.string.fabric_group_woven
+        FabricMaterial.COTTON -> R.string.fabric_cotton
+        FabricMaterial.LINEN -> R.string.fabric_linen
+        FabricMaterial.VISCOSE -> R.string.fabric_viscose
+        FabricMaterial.WOOL -> R.string.fabric_wool
+        FabricMaterial.SILK -> R.string.fabric_silk
+        FabricMaterial.POLYESTER -> R.string.fabric_polyester
     }
 
 val FabricColour.label: Int

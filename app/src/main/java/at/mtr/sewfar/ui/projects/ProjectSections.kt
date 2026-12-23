@@ -47,9 +47,6 @@ import at.mtr.sewfar.ui.common.currencyOf
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import at.mtr.sewfar.domain.enumOrNull
-import at.mtr.sewfar.domain.FabricPattern
-import at.mtr.sewfar.domain.FabricColour
 import at.mtr.sewfar.ui.common.AddChip
 import at.mtr.sewfar.ui.common.currentLocale
 import at.mtr.sewfar.ui.common.formatAmount
@@ -60,12 +57,12 @@ import at.mtr.sewfar.ui.library.linkedFabricTitle
 import androidx.compose.ui.platform.LocalResources
 import at.mtr.sewfar.ui.library.NewFabricDialog
 import at.mtr.sewfar.ui.library.fabricLabel
+import at.mtr.sewfar.ui.library.fabricWords
 import at.mtr.sewfar.data.db.LinkedFabric
 import at.mtr.sewfar.domain.Lengths
 import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.ui.common.EntityPicker
 import at.mtr.sewfar.ui.common.PickerItem
-import at.mtr.sewfar.ui.common.label
 import at.mtr.sewfar.ui.photos.CoverThumbnail
 import java.time.Instant
 import java.time.LocalDate
@@ -156,7 +153,7 @@ private sealed interface FabricDialog : java.io.Serializable {
 }
 
 /**
- * The linked stash fabrics, one row each (SPEC 3.2): name · type, below it "1.2 m used · 1.8 m left", or "1 m planned"
+ * The linked stash fabrics, one row each (SPEC 3.2): name · type · material, below it "1.2 m used · 1.8 m left", or "1 m planned"
  * in a Planned project ("Add amount" while empty); a tap edits the amount, × unlinks, the chip below links another. Without fabrics only a chip in [adds].
  * [stash] says which half of the stash it shows: the fabrics or the notions (SPEC 4.5).
  */
@@ -170,12 +167,13 @@ internal fun FabricSection(
     val inStash = choices.fabrics.filter { Stash.of(it.fabric.notionKind) == stash }
     val addTag = if (stash == Stash.NOTIONS) "addNotion" else "addFabric"
     var dialog by rememberSaveable { mutableStateOf<FabricDialog?>(null) }
+    val res = LocalResources.current
     if (links.isNotEmpty()) {
         Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
             SectionLabel(stringResource(stash.section))
             links.forEach { link ->
                 LinkRow(
-                    linkedFabricTitle(LocalResources.current, link),
+                    linkedFabricTitle(res, link),
                     link.usedCm?.let { used ->
                         // Without "left": beside "planned" it would be unclear whether that is already taken off (SPEC 3.2).
                         if (link.planned) stringResource(R.string.fabric_link_planned, formatAmount(used, link.notionKind))
@@ -198,13 +196,7 @@ internal fun FabricSection(
             items = inStash.map { f ->
                 PickerItem(
                     f.fabric.id, fabricLabel(f.fabric), f.remainingCm?.let { stringResource(R.string.fabric_left, formatAmount(maxOf(it, 0), f.fabric.notionKind)) },
-                    keywords = listOfNotNull(
-                        f.fabric.type?.let { stringResource(it.label) },
-                        enumOrNull<FabricColour>(f.fabric.colour)?.let { stringResource(it.label) },
-                        enumOrNull<FabricPattern>(f.fabric.print)?.let { stringResource(it.label) },
-                        f.fabric.notionKind?.let { stringResource(it.label) },
-                        f.fabric.size, f.fabric.composition, f.fabric.location,
-                    ),
+                    keywords = fabricWords(res, f.fabric),
                 ) {
                     CoverThumbnail(choices.fabricCovers[f.fabric.id], stash.icon, 40.dp)
                 }

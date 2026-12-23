@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 10,
-    "identityHash": "f99c2303049fb0335660b90f8ccf3ad7",
+    "identityHash": "9f90a6d450f17408af342ce94aa78347",
     "entities": [
       {
         "tableName": "person",
@@ -1116,7 +1116,7 @@
       },
       {
         "tableName": "fabric",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `type` TEXT, `composition` TEXT NOT NULL, `weightGsm` INTEGER, `widthCm` INTEGER, `amountCm` INTEGER, `colour` TEXT NOT NULL, `print` TEXT NOT NULL, `location` TEXT NOT NULL, `notes` TEXT NOT NULL, `coverPhotoId` TEXT, `purchaseId` TEXT, `notionKind` TEXT, `size` TEXT NOT NULL DEFAULT '', `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`purchaseId`) REFERENCES `purchase`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `type` TEXT, `composition` TEXT NOT NULL, `weightGsm` INTEGER, `widthCm` INTEGER, `amountCm` INTEGER, `colour` TEXT NOT NULL, `print` TEXT NOT NULL, `location` TEXT NOT NULL, `notes` TEXT NOT NULL, `coverPhotoId` TEXT, `purchaseId` TEXT, `notionKind` TEXT, `size` TEXT NOT NULL DEFAULT '', `material` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, PRIMARY KEY(`id`), FOREIGN KEY(`purchaseId`) REFERENCES `purchase`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION )",
         "fields": [
           {
             "fieldPath": "id",
@@ -1201,6 +1201,11 @@
             "affinity": "TEXT",
             "notNull": true,
             "defaultValue": "''"
+          },
+          {
+            "fieldPath": "material",
+            "columnName": "material",
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "createdAt",
@@ -1387,7 +1392,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'f99c2303049fb0335660b90f8ccf3ad7')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '9f90a6d450f17408af342ce94aa78347')"
     ]
   }
 }

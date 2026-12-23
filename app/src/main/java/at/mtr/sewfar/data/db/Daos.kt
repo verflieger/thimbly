@@ -41,7 +41,7 @@ data class FabricWithUse(@androidx.room.Embedded val fabric: FabricEntity, val u
  * [planned] while the project is Planned.
  */
 data class LinkedFabric(
-    val linkId: String, val fabricId: String, val name: String, val type: at.mtr.sewfar.domain.FabricType?, val colour: String,
+    val linkId: String, val fabricId: String, val name: String, val type: at.mtr.sewfar.domain.FabricType?, val material: at.mtr.sewfar.domain.FabricMaterial?, val colour: String,
     val print: String, val usedCm: Int?, val planned: Boolean, val amountCm: Int?, val usedTotalCm: Int, val plannedTotalCm: Int,
     /** For the project sheet (SPEC 3.6). */
     val composition: String = "", val weightGsm: Int? = null, val widthCm: Int? = null,
@@ -57,9 +57,9 @@ data class LinkedFabric(
     fun remainingWith(used: Int?): Int? = remainingCm?.let { it - (if (planned) plannedTotalCm else 0) + (usedCm ?: 0) - (used ?: 0) }
 }
 
-/** What the list's search finds of a linked fabric (SPEC 3.1): its name, type, colour and print, or a notion's kind and size. */
+/** What the list's search finds of a linked fabric (SPEC 3.1): its name, type, material, colour and print, or a notion's kind and size. */
 data class ProjectFabricName(
-    val projectId: String, val name: String, val type: at.mtr.sewfar.domain.FabricType?, val colour: String, val print: String,
+    val projectId: String, val name: String, val type: at.mtr.sewfar.domain.FabricType?, val material: at.mtr.sewfar.domain.FabricMaterial?, val colour: String, val print: String,
     val notionKind: at.mtr.sewfar.domain.NotionKind?, val size: String,
 )
 
@@ -255,7 +255,7 @@ interface ProjectDao {
     suspend fun nextFabricOrder(projectId: String): Int
 
     @Query(
-        "SELECT l.id AS linkId, f.id AS fabricId, f.name, f.type, f.colour, f.print, l.usedCm, (o.status = 'PLANNED') AS planned, f.amountCm, $FabricTotals, " +
+        "SELECT l.id AS linkId, f.id AS fabricId, f.name, f.type, f.material, f.colour, f.print, l.usedCm, (o.status = 'PLANNED') AS planned, f.amountCm, $FabricTotals, " +
             "f.composition, f.weightGsm, f.widthCm, f.notionKind, f.size FROM project_fabric l " +
             "JOIN fabric f ON f.id = l.fabricId JOIN project o ON o.id = l.projectId " +
             "WHERE l.projectId = :projectId AND l.deletedAt IS NULL AND f.deletedAt IS NULL ORDER BY l.sortOrder",
@@ -264,7 +264,7 @@ interface ProjectDao {
 
     /** Linked fabric names per project, for the list's search. */
     @Query(
-        "SELECT l.projectId, f.name, f.type, f.colour, f.print, f.notionKind, f.size FROM project_fabric l JOIN fabric f ON f.id = l.fabricId " +
+        "SELECT l.projectId, f.name, f.type, f.material, f.colour, f.print, f.notionKind, f.size FROM project_fabric l JOIN fabric f ON f.id = l.fabricId " +
             "WHERE l.deletedAt IS NULL AND f.deletedAt IS NULL ORDER BY l.sortOrder",
     )
     fun observeAllFabricNames(): Flow<List<ProjectFabricName>>

@@ -39,12 +39,14 @@ class NotionGridTest {
         var query by mutableStateOf("")
         val notions = listOf(
             notion("1", NotionKind.BUTTONS, "Shell", amount = 12, used = 4), notion("2", NotionKind.ZIPPER, size = "20 cm", colour = "BLUE"),
-            notion("3", NotionKind.OTHER), notion("4", NotionKind.TAPE, "Webbing", amount = 100, used = 100),
+            notion("3", NotionKind.OTHER), notion("5", NotionKind.OTHER, "Snaps", amount = 6), notion("4", NotionKind.TAPE, "Webbing", amount = 100, used = 100),
         )
         compose.setContent { FabricGrid(Stash.NOTIONS, notions, PaddingValues(), query) {} }
         compose.onNodeWithText("8 pcs left · Buttons").assertExists()
         compose.onNodeWithText("Zipper · 20 cm · Blue").assertExists()
         compose.onNodeWithText("Notion").assertExists() // kind Other without anything else
+        scrollTo("Snaps")
+        compose.onNodeWithText("6 pcs left").assertExists() // beside a name Other says nothing
         compose.onNodeWithText("Webbing").assertDoesNotExist()
         scrollTo("Used up (1)")
         compose.onNodeWithText("Used up (1)").performClick()

@@ -40,9 +40,6 @@ changing it starts with the SPEC text.
 - **Interfacing is hard to find.** Someone looking for it under Notions finds nothing and no pointer; it is a fabric
   type. `Fabrics.kt`, `NotionKindItems`. Fix: a line in the kind menu that points to Fabrics. S, found by reading.
   **Decision** (SPEC 4.4). See "Next, in order" in ROADMAP.md.
-- **"Snaps · Other".** Beside a name the kind Other adds nothing; the label without a name already leaves it out. The
-  same goes for the fabric type Other. `Fabrics.kt`, `linkedFabricTitle` and `tileLine`. Fix: leave it out there too.
-  S, reproduced. **Decision** (SPEC 3.2, 4.4, 4.5).
 - **A full storage may show only the general error.** Forcing a file to storage reports a full storage in another way
   than writing does, so a backup or restore that fails there may not say why. `BackupRepository.kt`, `isStorageFull`;
   `FileSync.kt`, `syncToStorage`. Fix: check it on a full phone first, then recognise that error too. S, found by
@@ -50,10 +47,8 @@ changing it starts with the SPEC text.
 
 ## Code upkeep
 
-- **A fabric's words are put together in several places.** The search words are listed in the stash, the picker and
-  home, "1.8 m left" in four places, so a new searchable field is easily forgotten in one. `Fabrics.kt`,
-  `ProjectSections.kt`, `ProjectListViewModel.kt`. Fix: plain functions beside `fabricLabel`; home keeps its shorter
-  list (SPEC 3.1). S, found by reading.
+- **"1.8 m left" is put together in four places.** `Fabrics.kt`, `ProjectSections.kt`. Fix: a plain function beside
+  `fabricLabel`. S, found by reading.
 - **The project page still holds most sections' dialogs.** Only fabrics and notions own theirs; pattern, person,
   setting and label dialogs share one long `when`. `ProjectDetailScreen.kt`, `Picking`. Fix: move the pattern dialogs
   into their own section first, when that code is next changed. M, found by reading.

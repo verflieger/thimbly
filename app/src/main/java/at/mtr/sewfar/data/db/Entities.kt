@@ -5,6 +5,7 @@ import androidx.room.Entity
 import androidx.room.ForeignKey
 import androidx.room.Index
 import androidx.room.PrimaryKey
+import at.mtr.sewfar.domain.FabricMaterial
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.domain.MachineType
@@ -159,6 +160,8 @@ data class FabricEntity(
     // Schema 10 (SPEC 4.5): null = a fabric; the size is a notion's, as typed.
     val notionKind: NotionKind? = null,
     @ColumnInfo(defaultValue = "") val size: String = "",
+    // Schema 10 (SPEC 4.4): a fabric's one main material.
+    val material: FabricMaterial? = null,
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long? = null,

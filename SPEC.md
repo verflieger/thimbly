@@ -500,6 +500,8 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   | `OTHER` | none | none |
   | every other | unchanged | none |
 
+  A material that is already set stays. A stored type or material the app doesn't know reads as none.
+
 - **Colour and pattern (2026-12-02)** are fixed choices, not text, so they label and filter the stash (the exact shade
   is in the photo; anything else goes into the notes). Colour, one, picked from round swatches with their names
   ("Which colour?"): white, beige, brown, grey, black, blue, green, yellow, orange, red, pink, purple, multicolour
