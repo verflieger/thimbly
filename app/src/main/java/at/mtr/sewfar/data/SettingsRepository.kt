@@ -121,6 +121,19 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         }
     }
 
+    /**
+     * Names of automatic backups that were started but not completed, e.g. because Android killed the app. A name whose
+     * file is gone may stay: it does no harm, and the file may be in a folder that is chosen again later.
+     */
+    val unfinishedAutoBackups: Flow<Set<String>> = store.data.map { it[UnfinishedAutoBackups].orEmpty() }
+
+    suspend fun setAutoBackupUnfinished(name: String, unfinished: Boolean) {
+        store.edit { prefs ->
+            val names = prefs[UnfinishedAutoBackups].orEmpty()
+            prefs[UnfinishedAutoBackups] = if (unfinished) names + name else names - name
+        }
+    }
+
     // ---- Backup reminder on home (SPEC 8.2); stays on the phone, not in the backup ----
 
     val backupReminderOff: Flow<Boolean> = store.data.map { it[BackupReminderOff] ?: false }
@@ -140,6 +153,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val AutoBackupFolder = stringPreferencesKey("auto_backup_folder")
         private val LastAutoBackupAt = longPreferencesKey("last_auto_backup_at")
         private val LastAutoBackupError = stringPreferencesKey("last_auto_backup_error")
+        private val UnfinishedAutoBackups = stringSetPreferencesKey("unfinished_auto_backups")
         private val Currency = stringPreferencesKey("currency")
         private val CollapsedSections = stringSetPreferencesKey("collapsed_sections")
         private val DynamicColor = booleanPreferencesKey("dynamic_color")

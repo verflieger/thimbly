@@ -11,6 +11,7 @@ import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
 import at.mtr.sewfar.SewFarApp
+import at.mtr.sewfar.data.SettingsRepository
 import java.io.IOException
 import java.io.OutputStream
 import java.time.LocalDateTime
@@ -29,25 +30,31 @@ interface BackupFolder {
 }
 
 /** Weekly automatic backup (SPEC 8.2): write, then keep the newest [Keep] `thimbly-auto-*.zip` files. */
-class AutoBackup(private val backups: BackupRepository) {
+class AutoBackup(private val backups: BackupRepository, private val settings: SettingsRepository) {
     /** Runs one backup into [folder]; throws [IOException] with a user-facing reason on failure. */
     suspend fun run(folder: BackupFolder, now: LocalDateTime) {
         if (!folder.isAccessible()) throw IOException(ERROR_FOLDER)
+        // First of all, as a cut-off file may be what fills the storage. One that can't be deleted is left out by [prune].
+        val unfinished = settings.unfinishedAutoBackups.first()
+        runCatching { folder.list().filter { it in unfinished }.forEach(folder::delete) }
         val name = BackupRepository.fileName(Prefix, now)
+        // Noted before the file exists: if Android kills the app, nothing below runs any more.
+        settings.setAutoBackupUnfinished(name, true)
         var complete = false
         try {
             folder.create(name).use { backups.export(it) }
+            settings.setAutoBackupUnfinished(name, false)
             complete = true
         } finally {
             // A failed or cancelled write must not stay behind and count as one of the kept backups.
             if (!complete) runCatching { folder.delete(name) }
         }
-        runCatching { prune(folder) } // the new backup is complete; the next run tries again
+        runCatching { prune(folder, unfinished) } // the new backup is complete; the next run tries again
     }
 
-    /** Deletes older auto-backups beyond the newest [Keep]; other files are never touched. */
-    fun prune(folder: BackupFolder) {
-        folder.list().filter { AutoName.matches(it) }.sortedDescending().drop(Keep).forEach(folder::delete)
+    /** Deletes older auto-backups beyond the newest [Keep], not counting [unfinished] ones; other files are never touched. */
+    private fun prune(folder: BackupFolder, unfinished: Set<String>) {
+        folder.list().filter { AutoName.matches(it) && it !in unfinished }.sortedDescending().drop(Keep).forEach(folder::delete)
     }
 
     companion object {
@@ -130,7 +137,7 @@ class AutoBackupWorker(context: Context, params: WorkerParameters) : CoroutineWo
         val folder = settings.autoBackupFolder.first() ?: return Result.success()
         return try {
             val ran = container.backup.exclusive {
-                AutoBackup(container.backup).run(SafBackupFolder(applicationContext, Uri.parse(folder)), LocalDateTime.now())
+                AutoBackup(container.backup, settings).run(SafBackupFolder(applicationContext, Uri.parse(folder)), LocalDateTime.now())
             }
             // A restore or manual backup is running: try again shortly (WorkManager's backoff) instead of skipping a week.
             if (!ran) return Result.retry()

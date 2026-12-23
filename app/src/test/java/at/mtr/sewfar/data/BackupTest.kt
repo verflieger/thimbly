@@ -992,7 +992,7 @@ class BackupTest {
             }
             override fun delete(name: String) { files -= name }
         }
-        val error = runCatching { AutoBackup(backup).run(folder, LocalDateTime.of(2026, 3, 1, 8, 0)) }.exceptionOrNull()
+        val error = runCatching { AutoBackup(backup, settings).run(folder, LocalDateTime.of(2026, 3, 1, 8, 0)) }.exceptionOrNull()
         assertTrue(error is IOException)
         assertEquals(emptyList<String>(), folder.files)
     }
@@ -1139,7 +1139,7 @@ class BackupTest {
         }
         suspend fun run(fsyncError: Int): Throwable? = try {
             ShadowStorage.fsyncError = fsyncError
-            runCatching { AutoBackup(backup).run(folder, LocalDateTime.of(2026, 2, 1, 9, 30, 0)) }.exceptionOrNull()
+            runCatching { AutoBackup(backup, settings).run(folder, LocalDateTime.of(2026, 2, 1, 9, 30, 0)) }.exceptionOrNull()
         } finally {
             ShadowStorage.fsyncError = 0
         }
@@ -1246,12 +1246,36 @@ class BackupTest {
         val old = (1..6).map { "thimbly-auto-2026-01-0$it-120000.zip" }
         val folder = FakeFolder(names = old + listOf("holiday.jpg", "thimbly-backup-2026-01-01-120000.zip", "thimbly-auto-notes.txt"))
 
-        AutoBackup(backup).run(folder, LocalDateTime.of(2026, 2, 1, 9, 30, 0))
+        AutoBackup(backup, settings).run(folder, LocalDateTime.of(2026, 2, 1, 9, 30, 0))
 
         val autos = folder.files.filter { it.startsWith("thimbly-auto-2026") }.sorted()
         assertEquals(listOf("thimbly-auto-2026-01-03-120000.zip", "thimbly-auto-2026-01-04-120000.zip", "thimbly-auto-2026-01-05-120000.zip",
             "thimbly-auto-2026-01-06-120000.zip", "thimbly-auto-2026-02-01-093000.zip"), autos)
         assertTrue(folder.files.containsAll(listOf("holiday.jpg", "thimbly-backup-2026-01-01-120000.zip", "thimbly-auto-notes.txt")))
+    }
+
+    /** SPEC 8.2: Android kills the app while a backup is written, so nothing cleans up; the file has the newest name but one. */
+    @Test
+    fun anAutoBackupCutOffByAndroidIsRemovedAndNeverCounts() = runTest {
+        val good = (1..5).map { "thimbly-auto-2026-01-0$it-120000.zip" }
+        val cutOff = "thimbly-auto-2026-01-08-120000.zip"
+        for (deletable in listOf(true, false)) {
+            val files = FakeFolder(names = good)
+            val folder = object : BackupFolder by files {
+                override fun delete(name: String) = if (deletable || name != cutOff) files.delete(name) else throw IOException("refused")
+            }
+            val killed = object : BackupFolder by folder {
+                override fun create(name: String) = files.create(name).also { throw IOException("killed") }
+                override fun delete(name: String) = throw IOException("killed")
+            }
+            runCatching { AutoBackup(backup, settings).run(killed, LocalDateTime.of(2026, 1, 8, 12, 0, 0)) }
+            assertEquals(good + cutOff, files.files)
+
+            AutoBackup(backup, settings).run(folder, LocalDateTime.of(2026, 1, 15, 12, 0, 0))
+
+            val kept = good.drop(1) + "thimbly-auto-2026-01-15-120000.zip"
+            assertEquals(if (deletable) kept else (kept + cutOff).sorted(), files.files.sorted())
+        }
     }
 
     /** SPEC 8.2: the new backup is complete, so an old one that can't be deleted is no error. */
@@ -1261,13 +1285,13 @@ class BackupTest {
         val folder = object : BackupFolder by FakeFolder(names = old) {
             override fun delete(name: String) = throw IOException("refused")
         }
-        AutoBackup(backup).run(folder, LocalDateTime.of(2026, 2, 1, 9, 30, 0))
+        AutoBackup(backup, settings).run(folder, LocalDateTime.of(2026, 2, 1, 9, 30, 0))
         assertTrue("thimbly-auto-2026-02-01-093000.zip" in folder.list())
     }
 
     @Test
     fun autoBackupReportsUnavailableFolder() = runTest {
-        val error = runCatching { AutoBackup(backup).run(FakeFolder(accessible = false), LocalDateTime.now()) }.exceptionOrNull()
+        val error = runCatching { AutoBackup(backup, settings).run(FakeFolder(accessible = false), LocalDateTime.now()) }.exceptionOrNull()
         assertTrue(error is IOException && error.message == AutoBackup.ERROR_FOLDER)
     }
 }
