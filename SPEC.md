@@ -354,6 +354,8 @@ from an imported older backup) is appended to the notes.
   snackbar; a form says it below its photo tile until the next photo is chosen.
   - A form keeps a photo that is still being prepared when the phone is rotated, from the gallery and the camera; Save
     waits for it. A photo that can no longer be read after Android closed the app counts as not added.
+  - A form's photo is prepared once, in its final size, and only moved into place on Save; "Fine photos" (§9) counts when it
+    is chosen (2026-12-24; before, a single photo was processed again on Save).
   - If only the photo can't be stored when a new record is saved, the record is saved with everything typed and the
     snackbar says so. (Several at once: no record without its photo, §4.4.)
 - **Rotate and crop (2026-12-09):** the viewer's top bar has "Edit photo" wherever it has delete. It opens a

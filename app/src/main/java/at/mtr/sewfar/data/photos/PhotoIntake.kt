@@ -39,9 +39,8 @@ data class PhotoResult<T>(val ready: List<T> = emptyList(), val failed: Int = 0,
 /**
  * A photo from the gallery or the camera that is still to be added. It can be saved with a form's state, and [id] keeps it
  * recognisable when the form is recreated. [temp]: the file is our own and goes once the photo is ready or has failed ([release]).
- * [several]: one of many, each for its own record.
  */
-data class PickedPhoto(val uri: String, val temp: Boolean = false, val several: Boolean = false, val id: String = Ids.random()) : Serializable {
+data class PickedPhoto(val uri: String, val temp: Boolean = false, val id: String = Ids.random()) : Serializable {
     fun release() {
         if (temp) Uri.parse(uri).path?.let { File(it).delete() }
     }
@@ -66,10 +65,9 @@ class PhotoIntake(private val context: Context, private val photos: PhotoReposit
         }
 
     /**
-     * Processes a form's photo into the cache, where it waits until the record exists, and returns its path; throws if that fails.
-     * One of [PickedPhoto.several] is processed as it will be stored, so saving 30 of them takes no second encoding. A single one is stored
-     * by [addTo], which re-encodes once more (a small loss accepted for that). A failed or cancelled photo leaves no file, and calling
-     * this again for the same photo is safe. Leftovers older than a day are removed.
+     * Processes a form's photo into the cache as it will be stored, where it waits until PhotoRepository.storeProcessed moves it
+     * into place, and returns its path; throws if that fails. A failed or cancelled photo leaves no file, and calling this again
+     * for the same photo is safe. Leftovers older than a day are removed.
      */
     suspend fun prepare(photo: PickedPhoto): String {
         val target = File(dir, "${photo.id}.jpg")
@@ -77,7 +75,7 @@ class PhotoIntake(private val context: Context, private val photos: PhotoReposit
         if (target.exists()) return target.path
         val temp = File(dir, "${Ids.random()}.tmp")
         try {
-            val maxEdge = if (photo.several) edge() else ImageProcessor.FineEdge
+            val maxEdge = edge()
             withContext(Dispatchers.IO) {
                 dir.mkdirs()
                 removeLeftovers()

@@ -133,7 +133,7 @@ class FormPhotos internal constructor(saved: Saved) {
     fun add(photos: List<PickedPhoto>, max: Int = photos.size) {
         clear()
         val taken = photos.take(max)
-        state = Saved(waiting = taken.map { it.copy(several = taken.size > 1) }, picked = taken.size, cut = photos.size > max)
+        state = Saved(waiting = taken, picked = taken.size, cut = photos.size > max)
     }
 
     fun remove(path: String) {

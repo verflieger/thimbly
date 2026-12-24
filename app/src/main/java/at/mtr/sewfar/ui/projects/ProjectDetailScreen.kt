@@ -97,7 +97,6 @@ import at.mtr.sewfar.ui.library.Stash
 import at.mtr.sewfar.ui.photos.CoverThumbnail
 import at.mtr.sewfar.ui.photos.PhotoImage
 import at.mtr.sewfar.ui.photos.PhotoStrip
-import at.mtr.sewfar.ui.photos.photoProblemMessage
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -295,7 +294,6 @@ private fun PatternSection(
         EditableText(stringResource(R.string.project_size), state.project?.size.orEmpty(), "size", adds, singleLine = true, onSave = viewModel::setSize)
     }
 
-    val showPhotoProblem = photoProblemMessage()
     when (val d = dialog) {
         PatternDialog.Picker -> EntityPicker(
             title = stringResource(R.string.picker_choose_pattern),
@@ -310,7 +308,7 @@ private fun PatternSection(
         )
         is PatternDialog.New -> NewPatternDialog(
             initialName = d.name, prepare = viewModel::preparePhoto,
-            onSave = { pattern, photo -> viewModel.createPattern(pattern, photo, showPhotoProblem); dialog = null },
+            onSave = { pattern, photo -> viewModel.createPattern(pattern, photo); dialog = null },
             onDismiss = { dialog = null },
         )
         is PatternDialog.Details -> state.patterns.firstOrNull { it.linkId == d.linkId }?.let { link ->

@@ -64,7 +64,7 @@ class BatchAddTest {
     private suspend fun prepared(photo: ByteArray): String {
         val uri = Uri.parse("content://gallery/prepared")
         shadowOf(compose.activity.contentResolver).registerInputStreamSupplier(uri) { photo.inputStream() }
-        return c.photoIntake.prepare(PickedPhoto(uri.toString(), several = true))
+        return c.photoIntake.prepare(PickedPhoto(uri.toString()))
     }
 
     private fun waitForTag(tag: String) = compose.waitUntil(10_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }

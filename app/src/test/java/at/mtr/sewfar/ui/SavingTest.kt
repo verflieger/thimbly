@@ -158,6 +158,14 @@ class SavingTest {
         assertTrue(!photo.exists())
     }
 
+    /** SPEC 3.5: only the photo fails, so the fabric stays and the app says so, whoever created it. */
+    @Test
+    fun aNewFabricWhosePhotoFailsStaysAndSaysSo() {
+        c.saving.save { c.createFabric(NewFabric("Linen"), "/gone.jpg") }
+        waitFor("1 photo could not be added")
+        assertEquals(listOf("Linen"), runBlocking { c.fabrics.observeAll().first().map { it.fabric.name } })
+    }
+
     @Test
     fun aTimerThatCannotBeStoppedRunsOn() {
         val id = runBlocking { c.projects.create("Coat").also { c.projects.startTimer(it) } }

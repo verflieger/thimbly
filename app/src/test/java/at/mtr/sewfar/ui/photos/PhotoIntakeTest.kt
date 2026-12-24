@@ -26,6 +26,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -149,13 +150,16 @@ class PhotoIntakeTest {
         assertEquals(next.id, File(form.result.ready.single()).nameWithoutExtension)
     }
 
-    /** One of several is prepared as it will be stored (SPEC 3.5: 2048 px without "Fine photos"); a single one is scaled when it is stored. */
+    /** SPEC 3.5: a form's photo is prepared in its final size (2048 px without "Fine photos") and moved into place as it is. */
     @Test
-    fun oneOfSeveralIsPreparedInItsFinalSize() = runBlocking {
-        val large = gallery("large") { TestDb.jpeg(3000, 100).inputStream() }
-        fun width(path: String) = BitmapFactory.decodeFile(path).width.also { File(path).delete() }
-        assertEquals(2048, width(c.photoIntake.prepare(large.copy(several = true))))
-        assertEquals(3000, width(c.photoIntake.prepare(large)))
+    fun aFormsPhotoIsProcessedOnlyOnce() = runBlocking {
+        val path = c.photoIntake.prepare(gallery("large") { TestDb.jpeg(3000, 100).inputStream() })
+        assertEquals(2048, BitmapFactory.decodeFile(path).width)
+        val prepared = File(path).readBytes()
+        val fabric = c.createFabric(NewFabric("Linen"), path)
+        val stored = c.photos.observe(PhotoOwner.FABRIC, fabric).first().single()
+        assertArrayEquals(prepared, c.photoFiles.file(stored.id).readBytes())
+        assertEquals(emptyList<String>(), files())
     }
 
     /** Preparing the same photo again returns the finished file; a cancelled or failed call leaves none. */

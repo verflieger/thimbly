@@ -28,9 +28,9 @@ import at.mtr.sewfar.data.photos.PhotoFiles
 import at.mtr.sewfar.data.photos.PhotoIntake
 import at.mtr.sewfar.data.photos.PhotoLoader
 import at.mtr.sewfar.data.photos.PhotoResult
-import at.mtr.sewfar.data.photos.PickedPhoto
 import at.mtr.sewfar.ui.common.Messages
 import at.mtr.sewfar.ui.common.Saving
+import at.mtr.sewfar.ui.photos.problem
 import androidx.compose.material3.SnackbarHostState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -130,11 +130,9 @@ class AppContainer(private val context: Context) {
 
     /**
      * Creates a fabric with its prepared photo (SPEC 4.4), linked to [projectId] when created from a project's picker;
-     * returns its ID. A photo that can't be stored leaves the fabric without one, and [onPhotoFailed] gets the reason.
+     * returns its ID. A photo that can't be stored leaves the fabric without one and shows the reason.
      */
-    suspend fun createFabric(
-        fabric: NewFabric, photoPath: String?, projectId: String? = null, onPhotoFailed: (PhotoResult<String>) -> Unit = {},
-    ): String = createWithPhoto(PhotoOwner.FABRIC, photoPath, onPhotoFailed) {
+    suspend fun createFabric(fabric: NewFabric, photoPath: String?, projectId: String? = null): String = createWithPhoto(PhotoOwner.FABRIC, photoPath) {
         if (projectId != null) projectPage.createFabric(projectId, fabric) else fabrics.create(fabric)
     }
 
@@ -155,19 +153,24 @@ class AppContainer(private val context: Context) {
     }
 
     /** Creates a pattern with its prepared photo (SPEC 4.1), like [createFabric]. */
-    suspend fun createPattern(
-        pattern: NewPattern, photoPath: String?, projectId: String? = null, onPhotoFailed: (PhotoResult<String>) -> Unit = {},
-    ): String = createWithPhoto(PhotoOwner.PATTERN, photoPath, onPhotoFailed) {
+    suspend fun createPattern(pattern: NewPattern, photoPath: String?, projectId: String? = null): String = createWithPhoto(PhotoOwner.PATTERN, photoPath) {
         if (projectId != null) projectPage.createPattern(projectId, pattern) else patterns.create(pattern)
     }
 
-    private suspend fun createWithPhoto(
-        owner: PhotoOwner, photoPath: String?, onPhotoFailed: (PhotoResult<String>) -> Unit, create: suspend () -> String,
-    ): String {
-        val photo = photoPath?.let { PickedPhoto.temp(File(it)) }
-        val id = try { create() } catch (e: Exception) { photo?.release(); throw e }
-        if (photo != null) photoIntake.addTo(owner, id, listOf(photo)).let { if (it.failed > 0) onPhotoFailed(it) }
-        return id
+    private suspend fun createWithPhoto(owner: PhotoOwner, photoPath: String?, create: suspend () -> String): String {
+        val photo = photoPath?.let(::File)
+        try {
+            val id = create()
+            if (photo != null) showPhotoProblem(PhotoResult.each(listOf(photo)) { photos.insert(owner, id, photos.storeProcessed(it)) })
+            return id
+        } finally {
+            photo?.delete()
+        }
+    }
+
+    /** Says which photos failed, if any (SPEC 3.5). */
+    fun showPhotoProblem(result: PhotoResult<*>) {
+        result.problem(context.resources)?.let(messages::show)
     }
 
     /** Re-applies the weekly auto-backup schedule on start (KEEP: an existing schedule stays as it is). */

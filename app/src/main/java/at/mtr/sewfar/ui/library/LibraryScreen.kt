@@ -15,7 +15,6 @@ import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Tune
 import at.mtr.sewfar.data.photos.PhotoResult
 import at.mtr.sewfar.data.photos.PickedPhoto
-import at.mtr.sewfar.ui.photos.photoProblemMessage
 import at.mtr.sewfar.ui.photos.problem
 import at.mtr.sewfar.data.fabricCovers
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
@@ -112,14 +111,14 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
     suspend fun preparePhoto(photo: PickedPhoto): String = container.photoIntake.prepare(photo)
 
     // Each create gives the new record's ID, null if it could not be stored.
-    fun createFabric(fabric: NewFabric, photoPath: String?, onPhotoFailed: (PhotoResult<String>) -> Unit): Deferred<String?> =
-        container.saving.save { container.createFabric(fabric, photoPath, onPhotoFailed = onPhotoFailed) }
+    fun createFabric(fabric: NewFabric, photoPath: String?): Deferred<String?> =
+        container.saving.save { container.createFabric(fabric, photoPath) }
 
-    /** Several at once (SPEC 4.4) with one Undo for all; null if none could be stored, which [onNoneAdded] is told. */
+    /** Several at once (SPEC 4.4) with one Undo for all; null if none could be stored, which is said. */
     fun createFabrics(
-        batch: List<Pair<NewFabric, String>>, addedText: (PhotoResult<String>) -> String, onNoneAdded: (PhotoResult<String>) -> Unit,
+        batch: List<Pair<NewFabric, String>>, addedText: (PhotoResult<String>) -> String,
     ): Deferred<PhotoResult<String>?> = container.saving.withUndo(addedText, undo = { container.fabrics.deleteAll(it.ready) }) {
-        container.createFabrics(batch).also { if (it.ready.isEmpty()) onNoneAdded(it) }.takeIf { it.ready.isNotEmpty() }
+        container.createFabrics(batch).also { if (it.ready.isEmpty()) container.showPhotoProblem(it) }.takeIf { it.ready.isNotEmpty() }
     }
 
     /** Purchases (SPEC 4.3), newest first, and the chosen currency code (null = the phone's). */
@@ -131,8 +130,8 @@ class LibraryViewModel(private val container: AppContainer) : ViewModel() {
     fun createPurchase(name: String, category: PurchaseCategory, priceCents: Long, boughtOn: LocalDate, shop: String, notes: String): Deferred<String?> =
         container.saving.save { container.purchases.create(name, category, priceCents, boughtOn, shop, notes) }
 
-    fun createPattern(pattern: NewPattern, photoPath: String?, onPhotoFailed: (PhotoResult<String>) -> Unit): Deferred<String?> =
-        container.saving.save { container.createPattern(pattern, photoPath, onPhotoFailed = onPhotoFailed) }
+    fun createPattern(pattern: NewPattern, photoPath: String?): Deferred<String?> =
+        container.saving.save { container.createPattern(pattern, photoPath) }
 
     /** A machine always gets its type picked (SPEC 5.1), so it has no default here. */
     fun createMachine(name: String, type: MachineType, notes: String): Deferred<String?> =
@@ -234,7 +233,6 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
             }
         }
     }
-    val showPhotoProblem = photoProblemMessage()
     fun openOnceStored(created: Deferred<String?>) {
         scope.launch { created.await()?.let { id -> withContext(Dispatchers.Main) { onOpen(tab, id) } } }
     }
@@ -262,7 +260,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
             prepare = viewModel::preparePhoto,
             onSave = { pattern, photo ->
                 creatingPattern = false
-                openOnceStored(viewModel.createPattern(pattern, photo, showPhotoProblem))
+                openOnceStored(viewModel.createPattern(pattern, photo))
             },
             onDismiss = { creatingPattern = false },
         )
@@ -272,7 +270,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
             stash, currency = currency, today = viewModel.today(), prepare = viewModel::preparePhoto,
             onSave = { fabric, photo ->
                 creatingFabric = false
-                openOnceStored(viewModel.createFabric(fabric, photo, showPhotoProblem))
+                openOnceStored(viewModel.createFabric(fabric, photo))
             },
             onDismiss = { creatingFabric = false },
             onSaveSeveral = { batch ->
@@ -280,7 +278,6 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
                 val stored = viewModel.createFabrics(
                     batch,
                     addedText = { listOfNotNull(res.getQuantityString(stash.batchAdded, it.ready.size, it.ready.size), it.problem(res)).joinToString("\n") },
-                    onNoneAdded = showPhotoProblem,
                 )
                 scope.launch {
                     val added = stored.await() ?: return@launch
