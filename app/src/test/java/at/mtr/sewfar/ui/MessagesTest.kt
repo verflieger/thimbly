@@ -51,6 +51,24 @@ class MessagesTest {
     }
 
     @Test
+    fun photoAddedNeverReplacesTheUndoBar() = runTest {
+        val messages = Messages(host, backgroundScope) { "Undo" }
+        val shown = { host.currentSnackbarData?.visuals?.message }
+
+        messages.showAction("Photo added", "Another photo") {}
+        runCurrent()
+        assertEquals("Photo added", shown())
+        messages.showUndo("Deleted") {}
+        runCurrent()
+        assertEquals("Deleted", shown())
+        messages.showAction("Photo added", "Another photo") {}
+        advanceTimeBy(Messages.UndoMillis - 1)
+        assertEquals("for its full time", "Deleted", shown())
+        advanceTimeBy(2)
+        assertNull("left out, not late", shown())
+    }
+
+    @Test
     fun failuresNeitherHideTheUndoBarNorPileUp() = runTest {
         val messages = Messages(host, backgroundScope) { "Undo" }
         val shown = { host.currentSnackbarData?.visuals?.message }

@@ -41,6 +41,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import at.mtr.sewfar.R
@@ -57,12 +59,21 @@ class ListSearch internal constructor(private val text: MutableStateFlow<String>
     var isOpen by open
         private set
 
+    /** What the field shows: the text with its cursor. */
+    internal var field by mutableStateOf(atEnd(text.value))
+        private set
+
     fun open() { isOpen = true }
 
-    fun close() { isOpen = false; text.value = "" }
+    fun close() { isOpen = false; searchFor("") }
 
-    fun searchFor(words: String) { text.value = words }
+    /** Puts [words] into the field, with the cursor at their end. */
+    fun searchFor(words: String) = type(atEnd(words))
+
+    internal fun type(value: TextFieldValue) { field = value; text.value = value.text }
 }
+
+private fun atEnd(words: String) = TextFieldValue(words, TextRange(words.length))
 
 /** The search over [query], which the ViewModel holds; while it is open, Back closes it. */
 @Composable
@@ -86,7 +97,7 @@ fun SearchTopBar(search: ListSearch, title: String, onBack: (() -> Unit)?, onOpe
         title = {
             if (search.isOpen) {
                 TextField(
-                    search.query, search::searchFor,
+                    search.field, search::type,
                     placeholder = { Text(stringResource(R.string.action_search)) },
                     singleLine = true,
                     colors = TextFieldDefaults.colors(

@@ -32,8 +32,10 @@ class EntityPickerTest {
         compose.onNodeWithTag("pick-b").assertExists()
         compose.onNodeWithTag("pickerSearch").performTextInput("Ragla")
         compose.onNodeWithText("Create “Ragla”").assertExists()
+        compose.onNodeWithText("Nothing found.").assertDoesNotExist()
         compose.onNodeWithTag("pickerSearch").performTextInput("n")
         compose.onNodeWithText("Create", substring = true).assertDoesNotExist()
+        compose.onNodeWithText("Nothing found.").assertExists()
     }
 
     private fun top(id: String) = compose.onNodeWithTag("pick-$id").getUnclippedBoundsInRoot().top

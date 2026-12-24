@@ -62,7 +62,8 @@ screens, fields and tabs).
   "Baumwolljersey"). Groups keep their place, with the best hits first inside each: patterns by type (§4.1), used-up
   fabrics and notions last in their own lists (§4.4; in pickers see §3.2). Projects stay sorted by activity (§3.1) and expenses by date (§4.3). Each change of
   the search text, also clearing it, starts the list at the top; coming back from a record or turning the phone keeps
-  the position. No match shows "Nothing found."; a picker offers "Create “…”" instead, where it can create.
+  the position. No match shows "Nothing found."; a picker offers "Create “…”" instead, where it can create
+  (not for a name already linked to the project, 2026-12-24). A tapped suggestion (§3.1) leaves the cursor at the end of the text (2026-12-24).
 - **Creating (one rule since 2026-11-28):** "+" (and "Create “…”" in a picker) opens one "New …" dialog with the
   record's most important fields (several fields: full screen, §2 Editing); only some of them are required, and Save asks for those (§2 Editing). Today: projects: the
   name (required); people: the name (required), then measurements and notes under "Add details" (2026-12-03; before
@@ -743,7 +744,7 @@ stays open). Deleting a machine deletes its settings and their project links (wi
   replaces the one on screen instead of queueing behind it. It stands above Android's navigation buttons and above "+" on
   the project list and the Sewing room's lists (2026-12-23; before, it covered both). It also appears if the phone is turned
   or the page left while the deletion is being stored (2026-12-24). Other messages wait until it is gone, and one already on
-  screen or waiting is not repeated, so failed saves (§2) never hide it (2026-12-24). If the deletion fails there is no Undo, only the message (§2).
+  screen or waiting is not repeated, so failed saves (§2) never hide it (2026-12-24). "Photo added" (§3.5) is left out while it shows (2026-12-24). If the deletion fails there is no Undo, only the message (§2).
   The Undo after adding several fabrics or notions at once (§4.4) deletes all of them the same way.
   A deletion never contains a running timer (§3.3), so Undo needs no further checks.
 - **Purge (2026-11-25):** 60 s after a deletion (and on every start) rows deleted longer ago are removed for good,

@@ -78,6 +78,7 @@ fun EntityPicker(
     val matches = SearchText.search(query, items.filter { it.id !in linked }) { it.keywords + it.title }
     val shownEmptyText = if (items.isEmpty()) emptyText else stringResource(R.string.picker_empty)
     val exact = (existingNames ?: items.map { it.title }).any { SearchText.fold(it) == SearchText.fold(query.trim()) }
+    val canCreate = onCreate != null && query.isNotBlank() && !exact
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
@@ -93,7 +94,7 @@ fun EntityPicker(
                     modifier = Modifier.fillMaxWidth().testTag("pickerSearch"),
                 )
                 LazyColumn(Modifier.heightIn(max = 360.dp).padding(top = 8.dp), rememberSearchListState(query)) {
-                    if (onCreate != null && query.isNotBlank() && !exact) {
+                    if (canCreate) {
                         item {
                             ListItem(
                                 headlineContent = { Text(stringResource(createLabel, query.trim())) },
@@ -126,10 +127,10 @@ fun EntityPicker(
                             modifier = Modifier.clickable { onPick(item.id) }.testTag("pick-${item.id}"),
                         )
                     }
-                    if (matches.isEmpty() && query.isBlank()) {
+                    if (matches.isEmpty() && !canCreate) {
                         item {
                             Text(
-                                shownEmptyText,
+                                if (query.isBlank()) shownEmptyText else stringResource(R.string.search_nothing_found),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(16.dp),

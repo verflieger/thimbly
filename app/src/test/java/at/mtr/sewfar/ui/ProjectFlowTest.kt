@@ -6,6 +6,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.semantics.SemanticsProperties
@@ -154,6 +155,8 @@ class ProjectFlowTest {
         compose.onNodeWithTag("suggest-Alteration").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Skirt")).fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithText("Jeans").assertExists()
+        compose.onNodeWithTag("search").performTextInput("x") // the cursor is at the end (SPEC 2)
+        compose.onNodeWithTag("search").assert(hasText("Alterationx"))
     }
 
     /** SPEC 4.1: the type picked in the New pattern dialog (or changed on the page) groups the Library pattern list. */

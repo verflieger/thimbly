@@ -49,27 +49,34 @@ class Messages(val host: SnackbarHostState, private val scope: CoroutineScope, p
      * Shows [text] with an Undo action that runs [undo]; use [Saving] instead, which stores the change first. It
      * replaces the message on screen, goes before the waiting ones, and closes before the purge (SPEC 6).
      */
-    fun showUndo(text: String, undo: suspend () -> Unit) = showAction(text, undoLabel(), undo)
+    fun showUndo(text: String, undo: suspend () -> Unit) {
+        scope.launch { showBar(text, undoLabel(), undo) }
+    }
 
-    /** Shows [text] with [actionLabel] that runs [action] ("Photo added · Another photo"), as long as an Undo bar. */
+    /**
+     * Shows [text] with [actionLabel] that runs [action] ("Photo added · Another photo"), as long as an Undo bar; left out
+     * while a bar with an action is up, as that may be the only way to undo.
+     */
     fun showAction(text: String, actionLabel: String, action: suspend () -> Unit) {
-        scope.launch {
-            val number = ++newestBar
-            bars.value++ // before the dismissal, so that no waiting text takes the free place
-            val result = try {
-                host.currentSnackbarData?.dismiss()
-                hostTurn.withLock {
-                    // Another bar may have replaced this one before it was shown.
-                    if (number != newestBar) null
-                    else withTimeoutOrNull(undoMillis.coerceAtMost(UndoShownMillis)) {
-                        host.showSnackbar(text, actionLabel = actionLabel, duration = SnackbarDuration.Indefinite)
-                    }
+        scope.launch { if (bars.value == 0) showBar(text, actionLabel, action) }
+    }
+
+    private suspend fun showBar(text: String, actionLabel: String, action: suspend () -> Unit) {
+        val number = ++newestBar
+        bars.value++ // before the dismissal, so that no waiting text takes the free place
+        val result = try {
+            host.currentSnackbarData?.dismiss()
+            hostTurn.withLock {
+                // Another bar may have replaced this one before it was shown.
+                if (number != newestBar) null
+                else withTimeoutOrNull(undoMillis.coerceAtMost(UndoShownMillis)) {
+                    host.showSnackbar(text, actionLabel = actionLabel, duration = SnackbarDuration.Indefinite)
                 }
-            } finally {
-                bars.value--
             }
-            if (result == SnackbarResult.ActionPerformed) action()
+        } finally {
+            bars.value--
         }
+        if (result == SnackbarResult.ActionPerformed) action()
     }
 
     companion object {
