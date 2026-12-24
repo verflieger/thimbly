@@ -97,9 +97,7 @@ import at.mtr.sewfar.ui.library.Stash
 import at.mtr.sewfar.ui.photos.CoverThumbnail
 import at.mtr.sewfar.ui.photos.PhotoImage
 import at.mtr.sewfar.ui.photos.PhotoStrip
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import java.time.LocalDate
 
 /** The page's own open dialog; each section below holds its own. */
@@ -129,7 +127,7 @@ fun ProjectDetailScreen(
     val untitled = stringResource(R.string.project_untitled)
     val pdfFailed = stringResource(R.string.pdf_failed)
 
-    // Deleted elsewhere: nothing to show.
+    // Deleted: nothing to show.
     CloseWhen(state.loaded && state.project == null, onBack)
     val project = state.project ?: return
 
@@ -156,10 +154,7 @@ fun ProjectDetailScreen(
                 }
             }, modifier = Modifier.testTag("sharePdf")) { Icon(Icons.Outlined.Share, stringResource(R.string.action_share_pdf)) }
         },
-        onDelete = {
-            val deleted = viewModel.delete()
-            scope.launch { if (deleted.await() != null) withContext(Dispatchers.Main) { onBack() } }
-        },
+        onDelete = viewModel::delete,
     ) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState())

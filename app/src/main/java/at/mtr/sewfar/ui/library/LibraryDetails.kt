@@ -29,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -88,16 +87,12 @@ import at.mtr.sewfar.ui.common.label
 import at.mtr.sewfar.ui.photos.CoverThumbnail
 import at.mtr.sewfar.ui.photos.PhotoStrip
 import at.mtr.sewfar.ui.photos.ReadOnlyPhotoRow
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 /** A loaded record: null until the first read, then [value] (null = deleted). */
 data class Loaded<T>(val value: T?)
@@ -115,8 +110,10 @@ abstract class RecordViewModel<T : Any>(protected val container: AppContainer) :
         container.saving.save(block)
     }
 
-    /** Deletes the record and shows [deletedText] with Undo; null if that failed. */
-    fun delete(@StringRes deletedText: Int): Deferred<DeletionToken?> = container.saving.delete(deletedText, ::deleteRecord)
+    /** Deletes the record and shows [deletedText] with Undo; the page closes once the record is gone ([CloseWhen]). */
+    fun delete(@StringRes deletedText: Int) {
+        container.saving.delete(deletedText, ::deleteRecord)
+    }
 }
 
 /**
@@ -142,7 +139,6 @@ fun <T : Any> RecordScreen(
 ) {
     val loaded by viewModel.state.collectAsStateWithLifecycle()
     val projects by viewModel.projects.collectAsStateWithLifecycle()
-    val scope = rememberCoroutineScope()
     var renaming by rememberSaveable { mutableStateOf(false) }
     CloseWhen(loaded != null && loaded?.value == null, onBack)
     val record = loaded?.value ?: return
@@ -150,10 +146,7 @@ fun <T : Any> RecordScreen(
         title = titleOf(record),
         onBack = onBack,
         onEdit = { renaming = true },
-        onDelete = {
-            val deleted = viewModel.delete(deletedText)
-            scope.launch { if (deleted.await() != null) withContext(Dispatchers.Main) { onBack() } }
-        },
+        onDelete = { viewModel.delete(deletedText) },
     ) { padding ->
         Column(
             Modifier.padding(padding).fillMaxSize().imePadding().verticalScroll(rememberScrollState()).contentWidth().padding(16.dp),

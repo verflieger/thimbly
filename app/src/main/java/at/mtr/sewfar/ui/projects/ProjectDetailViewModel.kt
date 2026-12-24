@@ -22,7 +22,6 @@ import at.mtr.sewfar.domain.ProjectStatus
 import android.content.res.Resources
 import at.mtr.sewfar.ui.photos.OwnerPhotos
 import java.io.OutputStream
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.withContext
@@ -130,7 +129,10 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
 
     val photos = OwnerPhotos(container, PhotoOwner.PROJECT, id, viewModelScope)
 
-    fun delete(): Deferred<DeletionToken?> = container.saving.delete(R.string.project_deleted) { projects.delete(id) }
+    /** The page closes once the project is gone (CloseWhen). */
+    fun delete() {
+        container.saving.delete(R.string.project_deleted) { projects.delete(id) }
+    }
 
     /** Writes the project sheet (SPEC 3.6) with the page's current state into [out]. */
     suspend fun writePdf(res: Resources, out: OutputStream) {

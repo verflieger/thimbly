@@ -43,9 +43,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.mtr.sewfar.R
-import at.mtr.sewfar.data.db.PhotoEntity
-import at.mtr.sewfar.data.photos.PhotoResult
-import at.mtr.sewfar.data.photos.PickedPhoto
 import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.SectionLabel
 import java.time.Instant
@@ -53,30 +50,16 @@ import java.time.LocalDate
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 
-/** The photo strip of one owner, with its cover and pin (SPEC 3.5). */
+/**
+ * Photos of a project, pattern or fabric (SPEC 3.5): the "Add photo" tile, then the photos, newest first; tap opens, long-press
+ * deletes (with Undo) and pins or unpins the cover, which has a star.
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun PhotoStrip(photos: OwnerPhotos, onOpen: (String) -> Unit) {
     val list by photos.photos.collectAsStateWithLifecycle()
     val coverId by photos.coverId.collectAsStateWithLifecycle()
     val pinnedId by photos.pinnedId.collectAsStateWithLifecycle()
-    PhotoStrip(list.orEmpty(), photos::add, photos::delete, onOpen, coverId = coverId, pinnedId = pinnedId, setCover = photos::setCover)
-}
-
-/**
- * Photos of a project, pattern or fabric (SPEC 3.5): newest first, then the "Add photo" tile; tap opens, long-press deletes (with
- * Undo) and, if [setCover] is given, pins or unpins the cover. [coverId] gets a star, [pinnedId] is the pinned one.
- */
-@OptIn(ExperimentalFoundationApi::class)
-@Composable
-fun PhotoStrip(
-    photos: List<PhotoEntity>,
-    add: (List<PickedPhoto>, onDone: (PhotoResult<String>) -> Unit) -> Unit,
-    delete: (String) -> Unit,
-    onOpen: (String) -> Unit,
-    coverId: String? = null,
-    pinnedId: String? = null,
-    setCover: ((String?) -> Unit)? = null,
-) {
     val messages = LocalMessages.current
     val addedText = stringResource(R.string.photo_added)
     val anotherText = stringResource(R.string.photo_another)
@@ -88,19 +71,19 @@ fun PhotoStrip(
     lateinit var takePhoto: () -> Unit
     // The system camera returns one photo per launch, so offer the next one (SPEC 3.5).
     takePhoto = rememberTakePhoto { photo ->
-        add(listOf(photo)) {
+        photos.add(listOf(photo)) {
             if (it.failed > 0) showProblem(it)
             else messages.showAction(addedText, anotherText) { if (alive.get()) takePhoto() }
         }
     }
-    val pickPhotos = rememberPickPhotos(max = null) { add(it, showProblem) }
+    val pickPhotos = rememberPickPhotos(max = null) { photos.add(it, showProblem) }
     val px = with(LocalDensity.current) { 192.dp.roundToPx() }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionLabel(stringResource(R.string.project_photos))
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
             // First, so it stays in sight however many photos follow (SPEC 3.5).
             item(key = "add") { AddPhotoTile(takePhoto, pickPhotos) }
-            items(photos, key = { it.id }) { photo ->
+            items(list.orEmpty(), key = { it.id }) { photo ->
                 var menuOpen by remember { mutableStateOf(false) }
                 Box {
                     Box(Modifier.size(96.dp).clip(RoundedCornerShape(8.dp)).combinedClickable(onClick = { onOpen(photo.id) }, onLongClick = { menuOpen = true })) {
@@ -113,20 +96,18 @@ fun PhotoStrip(
                         }
                     }
                     DropdownMenu(menuOpen, onDismissRequest = { menuOpen = false }) {
-                        if (setCover != null) {
-                            val pinned = photo.id == pinnedId
-                            DropdownMenuItem(
-                                text = { Text(stringResource(if (pinned) R.string.photo_unpin_cover else R.string.photo_set_cover)) },
-                                leadingIcon = { Icon(Icons.Outlined.Star, null) },
-                                onClick = { menuOpen = false; setCover(if (pinned) null else photo.id) },
-                            )
-                        }
+                        val pinned = photo.id == pinnedId
+                        DropdownMenuItem(
+                            text = { Text(stringResource(if (pinned) R.string.photo_unpin_cover else R.string.photo_set_cover)) },
+                            leadingIcon = { Icon(Icons.Outlined.Star, null) },
+                            onClick = { menuOpen = false; photos.setCover(if (pinned) null else photo.id) },
+                        )
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.photo_delete)) },
                             leadingIcon = { Icon(Icons.Outlined.Delete, null) },
                             onClick = {
                                 menuOpen = false
-                                delete(photo.id)
+                                photos.delete(photo.id)
                             },
                         )
                     }
@@ -159,7 +140,7 @@ fun ReadOnlyPhotoRow(title: String, photoIds: List<String>, onOpen: (String) -> 
     }
 }
 
-/** Last tile of a photo row (SPEC 3.5): one "Add photo" button that asks for camera or gallery. */
+/** First tile of a photo row (SPEC 3.5): one "Add photo" button that asks for camera or gallery. */
 @Composable
 fun AddPhotoTile(takePhoto: () -> Unit, pickPhotos: () -> Unit) {
     var open by remember { mutableStateOf(false) }
