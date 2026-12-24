@@ -178,6 +178,7 @@ fun FormDialog(
     content: @Composable Form.() -> Unit,
 ) {
     val form = remember { Form() }
+    IgnoreSecondTap()
     form.fields = fields
     form.waiting = waiting
     form.fullScreen = fullScreen

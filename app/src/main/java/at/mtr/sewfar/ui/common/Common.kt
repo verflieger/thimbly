@@ -369,6 +369,7 @@ fun TextDialog(
     val focus = remember { FocusRequester() }
     val canSave = !required || text.isNotBlank()
     val form = remember { Form() }
+    IgnoreSecondTap()
     form.onSave = { onSave(text.trim()) }
     form.onDismiss = onDismiss
     val onBack = {
@@ -438,12 +439,19 @@ internal fun FullScreenDialog(
         onDismissRequest = onBack,
         properties = DialogProperties(dismissOnClickOutside = false, usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        // The dialog's own window draws under the status bar: its icons must follow the theme, like the app's.
+        // The dialog's own window draws under the system bars: their icons must follow the theme, like the app's.
         val view = LocalView.current
+        val window = (view.parent as? DialogWindowProvider)?.window
         val dark = isSystemInDarkTheme()
         LaunchedEffect(dark) {
-            (view.parent as? DialogWindowProvider)?.window?.let { WindowCompat.getInsetsController(it, view).isAppearanceLightStatusBars = !dark }
+            window?.let {
+                WindowCompat.getInsetsController(it, view).apply {
+                    isAppearanceLightStatusBars = !dark
+                    isAppearanceLightNavigationBars = !dark
+                }
+            }
         }
+        LaunchedEffect(window) { window?.dropSecondTaps() }
         Scaffold(
             topBar = {
                 TopAppBar(

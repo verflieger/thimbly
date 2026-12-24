@@ -46,6 +46,7 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import at.mtr.sewfar.R
 import at.mtr.sewfar.data.photos.PhotoEdit
+import at.mtr.sewfar.ui.common.IgnoreSecondTap
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToInt
@@ -67,6 +68,7 @@ private val EditSaver = Saver<PhotoEdit, List<Float>>(
 @Composable
 fun PhotoEditDialog(photoId: String, onDone: (PhotoEdit) -> Unit, onDismiss: () -> Unit) {
     var edit by rememberSaveable(photoId, stateSaver = EditSaver) { mutableStateOf(PhotoEdit.None) }
+    IgnoreSecondTap()
     Dialog(onDismissRequest = onDismiss, properties = DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false)) {
         Column(Modifier.fillMaxSize().background(Color.Black).safeDrawingPadding()) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
