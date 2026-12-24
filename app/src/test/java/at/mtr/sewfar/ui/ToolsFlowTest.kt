@@ -40,7 +40,7 @@ class ToolsFlowTest {
         compose.onNodeWithText("Close").performClick()
     }
 
-    /** SPEC 11.2 */
+    /** SPEC 11.2, 11.3 */
     @Test
     fun cardsBelowTheBandCalculator() {
         compose.onNodeWithTag("tools").performClick()
@@ -55,6 +55,13 @@ class ToolsFlowTest {
         compose.onNodeWithTag("skirt-HALF").performScrollTo().performClick()
         compose.onNodeWithTag("skirtHemRadius").assertTextEquals("Hem radius: 59.1 cm")
         compose.onNodeWithText("60 cm ÷ π").assertExists()
+
+        compose.onNodeWithTag("buttonsDistance").performScrollTo().performTextInput("40")
+        compose.onNodeWithTag("buttonsCount").performScrollTo().performTextInput("5")
+        compose.onNodeWithTag("buttonsResult").assertTextEquals("Middle to middle: 10 cm")
+        compose.onNodeWithText("40 cm ÷ (5 − 1)").assertExists()
+        compose.onNodeWithTag("buttonsCount").performTextReplacement("1")
+        compose.onNodeWithTag("buttonsResult").assertTextEquals("Middle to middle: –")
     }
 
     /** SPEC 2: the filled-in percentage and seam allowance have plain digits, so they can be read on any phone. */

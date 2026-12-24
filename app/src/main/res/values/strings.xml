@@ -302,6 +302,12 @@
     <string name="skirt_formula_full">%1$s cm ÷ (2 × π)</string>
     <string name="skirt_formula_half">%1$s cm ÷ π</string>
     <string name="skirt_formula_hem">%1$s cm + %2$s cm</string>
+    <string name="buttons_title">Button spacing</string>
+    <string name="buttons_distance">First to last button</string>
+    <string name="buttons_hint">Measured between the middles of the two outer buttons</string>
+    <string name="buttons_count">Number of buttons</string>
+    <string name="buttons_result">Middle to middle: %1$s</string>
+    <string name="buttons_formula">%1$s cm ÷ (%2$d − 1)</string>
     <string name="room_material">Material</string>
     <string name="room_people_machines">People &amp; machines</string>
     <string name="room_costs">Costs</string>

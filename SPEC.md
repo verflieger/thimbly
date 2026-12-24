@@ -920,3 +920,13 @@ or dot, "–" and a marked field for a wrong value, nothing remembered).
   "Hem radius: 49.5 cm" ("9.5 cm + 40 cm"); German "Radius Taille" and "Radius Saum", with ":" for "÷". Waist radius =
   waist / 2π, for a half circle waist / π; hem radius = waist radius + length; both rounded to 0.1 cm. The waist radius
   shows as soon as the waist is entered.
+
+### 11.3 Button spacing ("Knopfabstand", 2026-12-24)
+
+How far apart to place the buttons of a placket. Works like the band calculator.
+
+- **First to last button** ("Erster bis letzter Knopf"), in cm, 1–300, empty at the start; below it the hint
+  "Measured between the middles of the two outer buttons" / "Zwischen den Mitten der beiden äußeren Knöpfe gemessen".
+- **Number of buttons** ("Anzahl Knöpfe"), a whole number from 2 to 100, empty at the start.
+- Result: "Middle to middle: 10 cm" / "Mitte zu Mitte: 10 cm", with the calculation below ("40 cm ÷ (5 − 1)",
+  German with ":"). Gap = distance / (number − 1), rounded to 0.1 cm.

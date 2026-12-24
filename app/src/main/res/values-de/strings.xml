@@ -300,6 +300,12 @@
     <string name="skirt_formula_full">%1$s cm : (2 × π)</string>
     <string name="skirt_formula_half">%1$s cm : π</string>
     <string name="skirt_formula_hem">%1$s cm + %2$s cm</string>
+    <string name="buttons_title">Knopfabstand</string>
+    <string name="buttons_distance">Erster bis letzter Knopf</string>
+    <string name="buttons_hint">Zwischen den Mitten der beiden äußeren Knöpfe gemessen</string>
+    <string name="buttons_count">Anzahl Knöpfe</string>
+    <string name="buttons_result">Mitte zu Mitte: %1$s</string>
+    <string name="buttons_formula">%1$s cm : (%2$d − 1)</string>
     <string name="room_material">Material</string>
     <string name="room_people_machines">Personen &amp; Maschinen</string>
     <string name="room_costs">Kosten</string>

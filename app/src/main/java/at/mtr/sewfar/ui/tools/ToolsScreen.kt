@@ -37,6 +37,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import at.mtr.sewfar.R
 import at.mtr.sewfar.domain.Bands
+import at.mtr.sewfar.domain.ButtonSpacing
 import at.mtr.sewfar.domain.CircleSkirt
 import at.mtr.sewfar.ui.common.ChipChoice
 import at.mtr.sewfar.ui.common.contentWidth
@@ -63,6 +64,7 @@ fun ToolsScreen(onBack: () -> Unit) {
         Column(Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState()).contentWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             BandCalculator()
             CircleSkirtCalculator()
+            ButtonSpacingCalculator()
         }
     }
 }
@@ -125,6 +127,25 @@ private fun CircleSkirtCalculator() {
         }
         Result(R.string.skirt_hem_radius, if (w != null && l != null) circle.hemRadius(w, l) else null, "skirtHemRadius") {
             stringResource(R.string.skirt_formula_hem, input(radius!!), input(l!!))
+        }
+    }
+}
+
+/** SPEC 11.3: the gap between the middles of two buttons. */
+@Composable
+private fun ButtonSpacingCalculator() {
+    var distance by rememberSaveable { mutableStateOf("") }
+    var count by rememberSaveable { mutableStateOf("") }
+    val d = Bands.parse(distance, ButtonSpacing.DistanceRange)
+    val c = ButtonSpacing.parseCount(count)
+    ToolCard(R.string.buttons_title) {
+        CmField(distance, { distance = it }, R.string.buttons_distance, "buttonsDistance", d, R.string.buttons_hint)
+        LabeledTextField(
+            count, { count = it }, stringResource(R.string.buttons_count), fieldModifier = Modifier.testTag("buttonsCount"),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = count.isNotBlank() && c == null,
+        )
+        Result(R.string.buttons_result, if (d != null && c != null) ButtonSpacing.gap(d, c) else null, "buttonsResult") {
+            stringResource(R.string.buttons_formula, input(d!!), c!!)
         }
     }
 }
