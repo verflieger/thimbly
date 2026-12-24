@@ -195,7 +195,7 @@ class SoftDeleter(
         /** References that survive their parent's deletion; the purge clears them (a deleted person's projects stay). */
         val Detach: Map<String, List<Ref>> = mapOf(
             "person" to listOf(Ref("project", "personId")),
-            // SPEC 4.4: a deleted expense leaves its fabric in the stash.
+            // SPEC 4.3: a deleted expense leaves its fabric in the stash.
             "purchase" to listOf(Ref("fabric", "purchaseId")),
         )
     }

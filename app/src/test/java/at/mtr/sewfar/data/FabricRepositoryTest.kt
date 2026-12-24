@@ -108,7 +108,7 @@ class FabricRepositoryTest {
         assertEquals(1, t.count("project", "id = '$project'"))
     }
 
-    /** SPEC 4.4: purging a deleted expense leaves its fabric in the stash, without the link. */
+    /** SPEC 4.3: purging a deleted expense leaves its fabric in the stash, without the link. */
     @Test
     fun purgingAnExpenseDetachesItsFabric() = runTest {
         val purchase = t.purchases.create("Jersey 2 m", PurchaseCategory.FABRIC, 1850, LocalDate.of(2026, 12, 2))
