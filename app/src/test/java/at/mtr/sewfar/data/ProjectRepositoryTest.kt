@@ -349,4 +349,15 @@ class ProjectRepositoryTest {
         assertNull(t.projects.sewAgain(id))
         assertEquals(0, t.count("project"))
     }
+
+    /** SPEC 4.4: the fabric is linked without an amount, and what is left of it doesn't change. */
+    @Test
+    fun aProjectFromAFabricLinksItWithoutAnAmount() = runTest {
+        val jersey = t.fabrics.create(NewFabric("Jersey", amountCm = 300))
+        val id = t.projects.create(" Dress ", jersey)
+        assertEquals("Dress" to ProjectStatus.PLANNED, t.projects.get(id)!!.let { it.name to it.status })
+        assertEquals(listOf(jersey to null), t.projects.observeFabrics(id).first().map { it.fabricId to it.usedCm })
+        val stash = t.fabrics.observeAll().first().single()
+        assertEquals(300 to 300, stash.fabric.amountCm to stash.remainingCm)
+    }
 }

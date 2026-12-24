@@ -138,6 +138,8 @@ fun <T : Any> RecordScreen(
     onRename: (String) -> Unit = {},
     /** The kind of a notion (SPEC 4.5), which sets the unit of the amounts under "Used in". */
     notionKindOf: (T) -> NotionKind? = { null },
+    /** "+ New project" at the end of "Used in" (SPEC 4.4); null = no chip, and "Used in" only with projects. */
+    onNewProject: (() -> Unit)? = null,
     view: @Composable ColumnScope.(record: T) -> Unit,
 ) {
     val loaded by viewModel.state.collectAsStateWithLifecycle()
@@ -160,7 +162,7 @@ fun <T : Any> RecordScreen(
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             view(record)
-            if (projects.isNotEmpty()) {
+            if (projects.isNotEmpty() || onNewProject != null) {
                 Column {
                     SectionLabel(stringResource(R.string.used_in))
                     projects.forEach { p ->
@@ -175,6 +177,7 @@ fun <T : Any> RecordScreen(
                             modifier = Modifier.clickable { onOpenProject(p.id) },
                         )
                     }
+                    onNewProject?.let { AddChip(stringResource(R.string.project_new), "addProject", it) }
                 }
             }
         }

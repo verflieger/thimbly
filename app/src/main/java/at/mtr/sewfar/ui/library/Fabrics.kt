@@ -8,6 +8,12 @@ import at.mtr.sewfar.ui.common.format
 import at.mtr.sewfar.ui.common.formatMoney
 import at.mtr.sewfar.ui.common.currencyOf
 import at.mtr.sewfar.ui.photos.OwnerPhotos
+import at.mtr.sewfar.ui.projects.NewProjectDialog
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.util.Currency
 import java.time.LocalDate
 import at.mtr.sewfar.data.db.PurchaseEntity
@@ -759,6 +765,9 @@ class FabricViewModel(container: AppContainer, private val id: String) : RecordV
 
     fun today(): LocalDate = container.time.today()
 
+    /** A new project with this fabric (SPEC 4.4): gives its ID, null if it could not be stored. */
+    fun createProject(name: String): Deferred<String?> = container.saving.save { container.projects.create(name, id) }
+
     fun setBought(expenseName: String, priceCents: Long, shop: String, boughtOn: LocalDate) = write {
         repo.setBought(id, expenseName, priceCents, shop, boughtOn)
     }
@@ -780,8 +789,8 @@ private val FabricTexts = listOf(
 
 /**
  * A fabric's page (SPEC 4.4): photos, the remaining amount large, the filled details (empty ones fold into "Add
- * details"), "Used in" with the amount each project used. A notion's (SPEC 4.5) has kind and size instead of the details
- * only a fabric has.
+ * details"), "Used in" with the amount each project used and "+ New project". A notion's (SPEC 4.5) has kind and size instead
+ * of what only a fabric has.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -791,11 +800,13 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
     var editing by rememberSaveable { mutableStateOf<String?>(null) }
     val locale = currentLocale
     val hasUsed by viewModel.hasUsed.collectAsStateWithLifecycle()
+    val scope = rememberCoroutineScope()
     val stash = Stash.of(viewModel.state.collectAsStateWithLifecycle().value?.value?.fabric?.notionKind)
     RecordScreen(
         viewModel, stash.deleted, onBack, onOpenProject,
         titleOf = { fabricLabel(it.fabric) }, nameOf = { it.fabric.name }, nameLabel = stringResource(R.string.fabric_name_optional), nameRequired = false,
         onRename = { name -> viewModel.edit { it.copy(name = name.trim()) } }, notionKindOf = { it.fabric.notionKind },
+        onNewProject = { editing = "project" }.takeIf { stash == Stash.FABRICS },
     ) { item ->
         val f = item.fabric
         PhotoStrip(viewModel.photos, onOpenPhoto)
@@ -854,6 +865,14 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
                     onDismiss = { editing = null },
                 )
             }
+            "project" -> NewProjectDialog(
+                onCreate = { name ->
+                    editing = null
+                    val created = viewModel.createProject(name)
+                    scope.launch { created.await()?.let { id -> withContext(Dispatchers.Main) { onOpenProject(id) } } }
+                },
+                onDismiss = { editing = null },
+            )
             "weight" -> WholeDialog(R.string.fabric_weight, R.string.unit_gsm, "field-weight", f.weightGsm, onSave = { g -> viewModel.edit { it.copy(weightGsm = g) }; editing = null }, onDismiss = { editing = null })
             null -> Unit
         }

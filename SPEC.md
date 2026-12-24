@@ -222,6 +222,7 @@ screens, fields and tabs).
   (no separate filter row, 2026-11-27). No match shows "Nothing found."; back closes the search.
 - "New project" asks for the name, creates a Planned project and opens it.
 - "Sew again" on a Done project's page creates a Planned one from it (§3.2).
+- "New project" on a fabric's page does the same as here and links the fabric (§4.4).
 
 ### 3.2 Project page
 
@@ -608,7 +609,13 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   numbers; a detail of its own since 2026-12-22), bought (above), type, material, composition ("95 % cotton, 5 % elastane"), weight (g/m², whole numbers), colours (with their
   swatch), pattern, storage location, notes; empty ones fold into an "Add details" chip row, like the project page (§3.2). Then
   "Used in": the projects linking it, newest activity first, each with its cover thumbnail, status and amount used
-  ("Done · 1.2 m").
+  ("Done · 1.2 m"), and below them a chip **"+ New project" / "+ Neues Projekt"** (2026-12-24), also on a used-up fabric.
+  A fabric without projects shows the heading with only this chip.
+- **New project from a fabric (2026-12-24):** the chip opens home's "New project" dialog (§3.1) with an empty name. Save
+  creates a Planned project with this fabric linked and opens it (§2: one back returns home). Cancel and back create
+  nothing.
+  - The amount isn't asked, unlike after a pick in a project (§3.2): the fabric's row there shows "Add amount".
+  - Project and link are stored in one transaction. If that fails, the fabric's page stays open with §2's message.
 - **Left (2026-12-22; before, planned amounts counted as used):** the amount minus what its projects used. An amount
   counts as **used** while its project is In progress or Done, and as **planned** while it is Planned; links without an
   amount count 0. So setting the status or starting the timer (§3.3) is what uses the fabric, and going back to Planned
@@ -684,7 +691,7 @@ is said here.
   Other is left out, and with nothing else set it reads "Notion" / "Kurzware".
 - **Page:** as for a fabric: photos, "8 pcs left" large, "4 pcs planned" under it (a tap or ✎ asks what is left), the filled
   details (bought, kind, size, colours, storage location, notes), "Add details" for the empty ones, "Used in" with
-  "Done · 4 pcs".
+  "Done · 4 pcs". No "New project" chip (2026-12-24), so without projects no "Used in" either.
 - **Price:** the fabric's "Bought" form and rules (§4.4); the expense it creates has the category Notions.
 - **Amounts** exactly like fabric: optional, planned or used by the project's status, the same question for what is
   left, used up at 0 or less. For thread, "used" stays empty unless a whole spool is gone (an empty one counts 0),
@@ -890,7 +897,8 @@ automatic backup's folder, §8.1), About
   what a finished project then shows; two on one day), fabric types and materials (every old type through the migration and through a restore,
   also from a format 12 backup), several photos at once (rows and amounts, the way back to one photo, discarding, rotating, failed
   photos, order, Undo), changes, deletions and Undo that can't be stored, Undo after turning the phone, adding photos (failed ones, full storage, recreation while preparing), several colours (adding, removing, order, unknown names), duration and price parsing, search, purchases,
-  sewing again (what is copied and what is not, the stash and the old project unchanged, a double tap, a failure).
+  sewing again (what is copied and what is not, the stash and the old project unchanged, a double tap, a failure),
+  a project from a fabric (linked without an amount, a double tap, a failure leaves neither).
 - Compose UI tests: navigation, creating a project with a pattern (New pattern dialog with type) and a machine
   setting (New machine dialog) inline, a tag from the suggestions filtering the search, a pattern type grouping the
   Sewing room (picked, changed, deselected), adding a purchase, filtering the totals by category and editing and deleting

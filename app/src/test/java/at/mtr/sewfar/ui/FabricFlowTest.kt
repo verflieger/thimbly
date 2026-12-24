@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui
 
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.test.performTextReplacement
 import at.mtr.sewfar.domain.GarmentType
 import at.mtr.sewfar.data.NewPattern
@@ -675,5 +676,47 @@ class FabricFlowTest {
             compose.onNodeWithText(name).assertDoesNotExist()
             compose.onNodeWithText("Cancel").performClick()
         }
+    }
+
+    /** SPEC 4.4: the chip under "Used in" asks for the name and opens the project; double taps create one, Cancel none. */
+    @Test
+    fun aFabricStartsANewProject() {
+        fun waitForTag(tag: String) = compose.waitUntil(5_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
+        fun doubleTap(tag: String) {
+            val tap = compose.onNodeWithTag(tag).fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+            compose.runOnUiThread { repeat(2) { tap() } }
+        }
+        fun projects() = runBlocking { c.projects.observeAll().first() }
+        runBlocking { c.fabrics.create(NewFabric("Linen", amountCm = 300)); c.fabrics.create(NewFabric("Zip", notionKind = NotionKind.ZIPPER)) }
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("NOTIONS")
+        waitFor("Zip")
+        compose.onNodeWithText("Zip").performClick()
+        waitForTag("delete")
+        compose.onNodeWithTag("addProject").assertDoesNotExist()
+        compose.onNodeWithText("Used in").assertDoesNotExist()
+        repeat(2) { Espresso.pressBack(); compose.waitForIdle() }
+
+        compose.openRoomList("FABRICS")
+        waitFor("Linen")
+        compose.onNodeWithText("Linen").performClick()
+        waitForTag("addProject")
+        compose.onNodeWithText("Used in").assertExists() // the heading, also without projects
+        compose.onNodeWithTag("addProject").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Coat")
+        compose.onNodeWithText("Cancel").performClick()
+        compose.onNodeWithTag("dialogText").assertDoesNotExist()
+        assertEquals(0, projects().size)
+
+        doubleTap("addProject")
+        compose.onNodeWithTag("dialogText").performTextInput("Dress")
+        doubleTap("dialogSave")
+        waitForTag("status-PLANNED")
+        waitFor("Add amount")
+        compose.onNodeWithText("Linen").assertExists()
+        assertEquals(listOf("Dress"), projects().map { it.name })
+        assertEquals(listOf<Int?>(null), usedOf(projects().single().id))
+        Espresso.pressBack()
+        waitForTag("newProject") // one back is home
     }
 }

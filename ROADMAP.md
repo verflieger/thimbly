@@ -44,8 +44,6 @@ Size where noted: S = a small change, M = a feature of its own, L = several feat
 - What can I sew tonight? (2026-12-22) Problem: time and fabric are there, the idea is missing. Pick a person and the
   hours you have; Thimbly lists patterns sewn before that fit the stash and usually take no longer. L. Open: is it
   useful before 20 or 30 finished projects?
-- Start a project from a fabric (2026-12-22). Problem: many projects begin with "I want to sew this one". "New project
-  with this fabric" on its page. S. Open: does the pattern page get the same?
 - Split a time entry across projects (cutting several at once). Until then: correct the entry to its share and add the
   rest to the others by hand.
 - Status Abandoned and maybe On hold (both left out of the captions release on 2026-12-01; On hold

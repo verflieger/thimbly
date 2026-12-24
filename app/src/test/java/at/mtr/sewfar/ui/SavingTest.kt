@@ -260,4 +260,22 @@ class SavingTest {
         runCurrent()
         assertNotNull(host.currentSnackbarData)
     }
+
+    /** SPEC 4.4: the link fails, so the project isn't stored either and the fabric's page stays open. */
+    @Test
+    fun aProjectFromAFabricThatCannotBeStoredLeavesNothing() {
+        runBlocking { c.fabrics.create(NewFabric("Linen")) }
+        failWrites("INSERT ON project_fabric")
+        compose.onNodeWithTag("library").performClick()
+        compose.openRoomList("FABRICS")
+        waitFor("Linen")
+        compose.onNodeWithText("Linen").performClick()
+        waitForTag("addProject")
+        compose.onNodeWithTag("addProject").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Dress")
+        compose.onNodeWithTag("dialogSave").performClick()
+        waitFor(NotSaved)
+        compose.onNodeWithTag("addProject").assertExists()
+        assertEquals(emptyList<String>(), projects())
+    }
 }

@@ -45,12 +45,13 @@ class ProjectRepository(
 
     suspend fun get(id: String): ProjectEntity? = dao.get(id)
 
-    /** Creates a Planned project (SPEC 3.1). */
-    suspend fun create(name: String): String {
+    /** Creates a Planned project (SPEC 3.1), with [fabricId] linked if it starts from a fabric (SPEC 4.4). */
+    suspend fun create(name: String, fabricId: String? = null): String = db.withTransaction {
         val id = Ids.random()
         val now = time.nowMillis()
         dao.insert(ProjectEntity(id = id, name = name.trim(), lastActivityAt = now, createdAt = now, updatedAt = now))
-        return id
+        fabricId?.let { addFabric(id, it) }
+        id
     }
 
     /**
