@@ -37,7 +37,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -180,20 +179,20 @@ fun ProjectDetailScreen(
                     PhotoImage(cover, minEdgePx = with(LocalDensity.current) { (maxWidth * 4 / 3).roundToPx() }, modifier = Modifier.fillMaxSize())
                 }
             }
-            SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                ProjectStatus.entries.forEachIndexed { i, status ->
-                    SegmentedButton(
-                        selected = project.status == status,
-                        onClick = { viewModel.setStatus(status) },
-                        shape = SegmentedButtonDefaults.itemShape(i, ProjectStatus.entries.size),
-                        modifier = Modifier.testTag("status-$status"),
-                    ) { Text(stringResource(status.label), maxLines = 1) }
+            // "Sew again" belongs to Done, so it stands close below the status (SPEC 3.2).
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    ProjectStatus.entries.forEachIndexed { i, status ->
+                        SegmentedButton(
+                            selected = project.status == status,
+                            onClick = { viewModel.setStatus(status) },
+                            shape = SegmentedButtonDefaults.itemShape(i, ProjectStatus.entries.size),
+                            modifier = Modifier.testTag("status-$status"),
+                        ) { Text(stringResource(status.label), maxLines = 1) }
+                    }
                 }
-            }
-
-            if (project.status == ProjectStatus.DONE) {
-                OutlinedButton(
-                    onClick = {
+                if (project.status == ProjectStatus.DONE) {
+                    AddChip(stringResource(R.string.project_sew_again), "sewAgain") {
                         if (!sewingAgain) {
                             sewingAgain = true
                             val created = viewModel.sewAgain()
@@ -202,9 +201,8 @@ fun ProjectDetailScreen(
                                 if (id == null) sewingAgain = false else withContext(Dispatchers.Main) { onOpenProject(id) }
                             }
                         }
-                    },
-                    modifier = Modifier.testTag("sewAgain"),
-                ) { Text(stringResource(R.string.project_sew_again)) }
+                    }
+                }
             }
 
             if (trackTime || state.running != null) TimeSection(state, viewModel, onRemove = viewModel::deleteTime)

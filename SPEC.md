@@ -227,8 +227,8 @@ One scrolling page. The top bar shows the name with ✎ (rename dialog), share a
 Above the sections, the cover photo (§3.5) fills the content width at 4:3 (cropped) once the project has a photo
 (2026-11-28); a tap opens it in the viewer. A project without photos starts with the status.
 
-1. Status: Planned · In progress · Done (segmented buttons). While Done, below it an outlined button **"Sew again" /
-   "Nochmal nähen"** (2026-12-24).
+1. Status: Planned · In progress · Done (segmented buttons). While Done, close below it a chip **"+ Sew again" /
+   "+ Nochmal nähen"** (2026-12-24; before, an outlined button, which looked lost between the status and Time).
 2. Time (§3.3).
 3. Photos (§3.5).
 4. Patterns, one row each (2026-12-01): "Pattern · Type" (§4.1) with × (removes, with Undo) and below
