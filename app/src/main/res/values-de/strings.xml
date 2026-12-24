@@ -79,6 +79,7 @@
     <string name="backup_restore_safety">Letzte Wiederherstellung rückgängig machen</string>
     <string name="backup_restore_safety_summary">Stellt die Daten von vor der letzten Wiederherstellung her</string>
     <string name="backup_saved">Sicherung gespeichert</string>
+    <string name="backup_unfinished">Die letzte Sicherung wurde nicht fertig. Bitte noch einmal sichern.</string>
     <string name="backup_restored">Sicherung wiederhergestellt</string>
     <string name="backup_restoring">Sicherung wird wiederhergestellt …</string>
     <string name="backup_restoring_hint">Das kann eine Minute dauern. Lass Thimbly geöffnet.</string>

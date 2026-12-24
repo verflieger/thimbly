@@ -102,14 +102,12 @@ fun BackupSection(container: AppContainer) {
      * Runs [block] as the backup job in the app scope (after one that is already running, e.g. the automatic backup)
      * and reports its real outcome as a snackbar, also after leaving Settings.
      */
-    fun work(successText: String?, block: suspend () -> Unit) {
-        container.appScope.launch {
-            try {
-                while (!backup.exclusive(block)) backup.busy.first { !it }
-                successText?.let(messages::show)
-            } catch (e: Exception) {
-                showFailure(e)
-            }
+    fun work(successText: String?, block: suspend () -> Unit) = container.appScope.launch {
+        try {
+            while (!backup.exclusive(block)) backup.busy.first { !it }
+            successText?.let(messages::show)
+        } catch (e: Exception) {
+            showFailure(e)
         }
     }
 
@@ -119,15 +117,19 @@ fun BackupSection(container: AppContainer) {
     var saveTappedAt by rememberSaveable { mutableLongStateOf(Long.MAX_VALUE) }
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/zip")) { uri: Uri? ->
         val since = saveTappedAt
-        if (uri != null) work(savedText) {
-            val resolver = appContext.contentResolver
-            val isNew = resolver.isNewFile(uri, since)
-            try {
-                // "wt": a replaced file that was longer must not keep its old end.
-                resolver.openOutputStream(uri, "wt")!!.use { backup.export(it) }
-            } catch (e: Throwable) {
-                if (isNew) runCatching { DocumentsContract.deleteDocument(resolver, uri) }
-                throw e
+        if (uri != null) container.appScope.launch {
+            container.noteSave { // also while it waits for a running job, as the picker has already created the file
+                work(savedText) {
+                    val resolver = appContext.contentResolver
+                    val isNew = resolver.isNewFile(uri, since)
+                    try {
+                        // "wt": a replaced file that was longer must not keep its old end.
+                        resolver.openOutputStream(uri, "wt")!!.use { backup.export(it) }
+                    } catch (e: Throwable) {
+                        if (isNew) runCatching { DocumentsContract.deleteDocument(resolver, uri) }
+                        throw e
+                    }
+                }.join()
             }
         }
     }

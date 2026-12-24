@@ -34,6 +34,7 @@ import at.mtr.sewfar.ui.common.removeOldShares
 import at.mtr.sewfar.ui.photos.problem
 import androidx.compose.material3.SnackbarHostState
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -116,6 +117,26 @@ class AppContainer(private val context: Context) {
             if (previous != null) AutoBackupWorker.runNow(context) // the weekly schedule goes on, but the new folder is empty
         }
     }.onFailure { Log.w("SewFar", "Could not use the backup folder", it) }.isSuccess
+
+    /**
+     * Once per start: says that "Save backup" was cut off (SPEC 8.2). Started by the first screen, as a start in the
+     * background may end before anyone reads the message.
+     */
+    val cutOffSaveCheck = appScope.launch(start = CoroutineStart.LAZY) {
+        runCatching {
+            if (SettingsRepository.ManualBackup in settings.unfinishedBackups.first()) {
+                messages.show(string(R.string.backup_unfinished))
+                settings.noteBackupUnfinished(SettingsRepository.ManualBackup, false)
+            }
+        }.onFailure { Log.w("SewFar", "Could not check for a cut-off backup", it) }
+    }
+
+    /** Runs a manual [save], noted as unfinished until it is saved or has failed (SPEC 8.2). */
+    suspend fun noteSave(save: suspend () -> Unit) {
+        cutOffSaveCheck.join() // or it could take this save for an old one
+        settings.noteBackupUnfinished(SettingsRepository.ManualBackup, true)
+        try { save() } finally { settings.noteBackupUnfinished(SettingsRepository.ManualBackup, false) }
+    }
 
     /** The timers are already stopped: a question that can't be remembered (SPEC 3.3) must not read as a failed stop. */
     private suspend fun rememberLongStops(ids: List<String>) {

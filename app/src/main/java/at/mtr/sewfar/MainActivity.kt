@@ -26,6 +26,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         val container = (application as SewFarApp).container
+        container.cutOffSaveCheck.start()
         setContent {
             val dynamicColor by container.settings.dynamicColor.collectAsStateWithLifecycle(initialValue = false)
             SewFarTheme(dynamicColor = dynamicColor) {

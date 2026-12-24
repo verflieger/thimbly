@@ -38,9 +38,9 @@ class AutoBackup(private val backups: BackupRepository, private val settings: Se
     suspend fun run(folder: BackupFolder, now: LocalDateTime) {
         if (!folder.isAccessible()) throw IOException(ERROR_FOLDER)
         val name = BackupRepository.fileName(Prefix, now)
-        val unfinished = settings.unfinishedAutoBackups.first() - name
+        val unfinished = settings.unfinishedBackups.first() - name
         // Noted before the file exists: if Android kills the app, nothing below runs any more.
-        noteUnfinished(name, true)
+        settings.noteBackupUnfinished(name, true)
         var complete = false
         try {
             folder.create(name).use { backups.export(it) }
@@ -49,13 +49,8 @@ class AutoBackup(private val backups: BackupRepository, private val settings: Se
             // A failed or cancelled write must not stay behind and count as one of the kept backups.
             if (!complete) runCatching { folder.delete(name) }
         }
-        withContext(NonCancellable) { noteUnfinished(name, false) } // a job stopped now has still made a good backup
+        withContext(NonCancellable) { settings.noteBackupUnfinished(name, false) } // a job stopped now has still made a good backup
         prune(folder, unfinished)
-    }
-
-    /** Only an [IOException] (e.g. storage full) is ignored: a stopped job must still stop. */
-    private suspend fun noteUnfinished(name: String, unfinished: Boolean) {
-        try { settings.setAutoBackupUnfinished(name, unfinished) } catch (_: IOException) { }
     }
 
     /**

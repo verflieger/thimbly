@@ -81,6 +81,7 @@
     <string name="backup_restore_safety">Undo last restore</string>
     <string name="backup_restore_safety_summary">Restores the data from before the last restore</string>
     <string name="backup_saved">Backup saved</string>
+    <string name="backup_unfinished">The last backup was not finished. Please save it again.</string>
     <string name="backup_restored">Backup restored</string>
     <string name="backup_restoring">Restoring backup…</string>
     <string name="backup_restoring_hint">This may take a minute. Keep Thimbly open.</string>

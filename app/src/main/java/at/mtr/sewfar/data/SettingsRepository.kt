@@ -12,6 +12,7 @@ import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import at.mtr.sewfar.domain.ProjectStatus
+import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -122,16 +123,20 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     /**
-     * Names of automatic backups that were started but not completed, e.g. because Android killed the app. A name whose
-     * file is gone may stay: it does no harm, and the file may be in a folder that is chosen again later.
+     * Backups that were started but not completed, e.g. because Android killed the app: [ManualBackup] or the name of an
+     * automatic one. A name whose file is gone may stay: it does no harm, and the file may be in a folder that is chosen
+     * again later.
      */
-    val unfinishedAutoBackups: Flow<Set<String>> = store.data.map { it[UnfinishedAutoBackups].orEmpty() }
+    val unfinishedBackups: Flow<Set<String>> = store.data.map { it[UnfinishedBackups].orEmpty() }
 
-    suspend fun setAutoBackupUnfinished(name: String, unfinished: Boolean) {
-        store.edit { prefs ->
-            val names = prefs[UnfinishedAutoBackups].orEmpty()
-            prefs[UnfinishedAutoBackups] = if (unfinished) names + name else names - name
-        }
+    /** Only an [IOException] (e.g. storage full) is ignored, as a note must not stop a backup; a stopped job must still stop. */
+    suspend fun noteBackupUnfinished(name: String, unfinished: Boolean) {
+        try {
+            store.edit { prefs ->
+                val names = prefs[UnfinishedBackups].orEmpty()
+                prefs[UnfinishedBackups] = if (unfinished) names + name else names - name
+            }
+        } catch (_: IOException) { }
     }
 
     // ---- Backup reminder on home (SPEC 8.2); stays on the phone, not in the backup ----
@@ -148,12 +153,15 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
     }
 
     companion object {
+        /** "Save backup" in [unfinishedBackups]; its file is wherever the user put it. */
+        const val ManualBackup = "manual"
+
         private val BackupReminderOff = booleanPreferencesKey("backup_reminder_off")
         private val BackupReminderSnoozedUntil = longPreferencesKey("backup_reminder_snoozed_until")
         private val AutoBackupFolder = stringPreferencesKey("auto_backup_folder")
         private val LastAutoBackupAt = longPreferencesKey("last_auto_backup_at")
         private val LastAutoBackupError = stringPreferencesKey("last_auto_backup_error")
-        private val UnfinishedAutoBackups = stringSetPreferencesKey("unfinished_auto_backups")
+        private val UnfinishedBackups = stringSetPreferencesKey("unfinished_auto_backups")
         private val Currency = stringPreferencesKey("currency")
         private val CollapsedSections = stringSetPreferencesKey("collapsed_sections")
         private val DynamicColor = booleanPreferencesKey("dynamic_color")

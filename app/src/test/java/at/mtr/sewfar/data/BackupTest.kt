@@ -1321,7 +1321,7 @@ class BackupTest {
     /** SPEC 8.2: killed between completing the zip and clearing its note, so the only backup looks cut off. */
     @Test
     fun aNotedAutoBackupStaysUntilANewOneIsComplete() = runTest {
-        settings.setAutoBackupUnfinished(oldAuto, true)
+        settings.noteBackupUnfinished(oldAuto, true)
         val files = FakeFolder(names = listOf(oldAuto))
         val full = object : BackupFolder by files {
             override fun create(name: String): OutputStream = throw IOException("full")
@@ -1350,7 +1350,7 @@ class BackupTest {
         job.join()
         assertTrue(job.isCancelled)
         assertEquals(listOf(newAuto), files.files)
-        assertEquals(emptySet<String>(), flaky.unfinishedAutoBackups.first())
+        assertEquals(emptySet<String>(), flaky.unfinishedBackups.first())
     }
 
     @Test
