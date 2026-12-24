@@ -36,32 +36,19 @@ data class FabricWithUse(@androidx.room.Embedded val fabric: FabricEntity, val u
     val usedUp: Boolean get() = remainingCm?.let { it <= 0 } ?: false
 }
 
-/**
- * A fabric linked to a project (SPEC 3.2), with its remaining amount for the row and the dialog's hint. [usedCm] is only
- * [planned] while the project is Planned.
- */
-data class LinkedFabric(
-    val linkId: String, val fabricId: String, val name: String, val type: at.mtr.sewfar.domain.FabricType?, val material: at.mtr.sewfar.domain.FabricMaterial?, val colour: String,
-    val print: String, val usedCm: Int?, val planned: Boolean, val amountCm: Int?, val usedTotalCm: Int, val plannedTotalCm: Int,
-    /** For the project sheet (SPEC 3.6). */
-    val composition: String = "", val weightGsm: Int? = null, val widthCm: Int? = null,
-    /** Null = a fabric, else a notion with its [size] (SPEC 4.5). */
-    val notionKind: at.mtr.sewfar.domain.NotionKind? = null, val size: String = "",
-) {
-    val remainingCm: Int? get() = amountCm?.minus(usedTotalCm)
+/** A fabric linked to a project (SPEC 3.2), with what is left of it. [usedCm] is only [planned] while the project is Planned. */
+data class LinkedFabric(val linkId: String, val usedCm: Int?, val planned: Boolean, @androidx.room.Embedded val stock: FabricWithUse) {
+    val fabric: FabricEntity get() = stock.fabric
 
     /**
      * What would be left with [used] in place of this link's saved amount (the dialog's live hint); in a Planned project
      * everything planned is taken off too, so it shows whether the fabric is enough for all plans.
      */
-    fun remainingWith(used: Int?): Int? = remainingCm?.let { it - (if (planned) plannedTotalCm else 0) + (usedCm ?: 0) - (used ?: 0) }
+    fun remainingWith(used: Int?): Int? = stock.remainingCm?.let { it - (if (planned) stock.plannedTotalCm else 0) + (usedCm ?: 0) - (used ?: 0) }
 }
 
-/** What the list's search finds of a linked fabric (SPEC 3.1): its name, type, material, colours and print, or a notion's kind and size. */
-data class ProjectFabricName(
-    val projectId: String, val name: String, val type: at.mtr.sewfar.domain.FabricType?, val material: at.mtr.sewfar.domain.FabricMaterial?, val colour: String, val print: String,
-    val notionKind: at.mtr.sewfar.domain.NotionKind?, val size: String,
-)
+/** A linked fabric of any project, for the list's search (SPEC 3.1). */
+data class ProjectFabric(val projectId: String, @androidx.room.Embedded val fabric: FabricEntity)
 
 /**
  * Column `coverPhotoId` of project `p` for "Used in" (SPEC 3.5, same rule as `coverOf`): the pinned photo if it still
@@ -258,19 +245,18 @@ interface ProjectDao {
     suspend fun nextFabricOrder(projectId: String): Int
 
     @Query(
-        "SELECT l.id AS linkId, f.id AS fabricId, f.name, f.type, f.material, f.colour, f.print, l.usedCm, (o.status = 'PLANNED') AS planned, f.amountCm, $FabricTotals, " +
-            "f.composition, f.weightGsm, f.widthCm, f.notionKind, f.size FROM project_fabric l " +
+        "SELECT l.id AS linkId, l.usedCm, (o.status = 'PLANNED') AS planned, f.*, $FabricTotals FROM project_fabric l " +
             "JOIN fabric f ON f.id = l.fabricId JOIN project o ON o.id = l.projectId " +
             "WHERE l.projectId = :projectId AND l.deletedAt IS NULL AND f.deletedAt IS NULL ORDER BY l.sortOrder",
     )
     fun observeFabrics(projectId: String): Flow<List<LinkedFabric>>
 
-    /** Linked fabric names per project, for the list's search. */
+    /** Linked fabrics of all projects, for the list's search. */
     @Query(
-        "SELECT l.projectId, f.name, f.type, f.material, f.colour, f.print, f.notionKind, f.size FROM project_fabric l JOIN fabric f ON f.id = l.fabricId " +
+        "SELECT l.projectId, f.* FROM project_fabric l JOIN fabric f ON f.id = l.fabricId " +
             "WHERE l.deletedAt IS NULL AND f.deletedAt IS NULL ORDER BY l.sortOrder",
     )
-    fun observeAllFabricNames(): Flow<List<ProjectFabricName>>
+    fun observeAllFabrics(): Flow<List<ProjectFabric>>
 
     // ---- Tags (SPEC 3.2) ----
 

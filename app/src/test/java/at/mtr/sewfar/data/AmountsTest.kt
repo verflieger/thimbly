@@ -70,7 +70,7 @@ class AmountsTest {
         assertEquals(listOf(70, 50, 150, -50), listOf(80, 100, null, 200).map(planned::remainingWith))
         // In progress the hint is the number the row and the fabric's page show: plans don't count.
         val inProgress = link(project(jersey, 20, ProjectStatus.IN_PROGRESS))
-        assertEquals(230, inProgress.remainingCm)
+        assertEquals(230, inProgress.stock.remainingCm)
         assertEquals(listOf(230, 210), listOf(20, 40).map(inProgress::remainingWith))
     }
 
@@ -103,7 +103,7 @@ class AmountsTest {
         val unknown = t.fabrics.create(NewFabric("Unknown"))
         val dress = project(jersey, 120)
         for (id in listOf(buttons, unknown)) t.projects.addFabric(dress, id)
-        t.projects.observeFabrics(dress).first().filter { it.fabricId != jersey }.forEach { t.projects.setFabricUsed(it.linkId, 5) }
+        t.projects.observeFabrics(dress).first().filter { it.fabric.id != jersey }.forEach { t.projects.setFabricUsed(it.linkId, 5) }
         project(jersey, 30, ProjectStatus.IN_PROGRESS).also { t.projects.delete(it) }
         project(jersey, null).also { t.projects.delete(it) }
         project(jersey, 40)

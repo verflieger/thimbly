@@ -81,7 +81,7 @@ class ProjectPdfTest {
         val id = t.projects.create("Bag")
         for (name in listOf("Coat zip", "")) t.projects.addFabric(id, t.fabrics.create(NewFabric(name, notionKind = NotionKind.ZIPPER, size = "20 cm", colour = "BLUE,WHITE")))
         val res = ApplicationProvider.getApplicationContext<android.content.Context>().resources
-        assertEquals(listOf("20 cm · Blue/White", ""), t.projects.observeFabrics(id).first().map { ProjectPdf.detailsText(res, it) })
+        assertEquals(listOf("20 cm · Blue/White", ""), t.projects.observeFabrics(id).first().map { ProjectPdf.detailsText(res, it.fabric) })
     }
 
     @Test

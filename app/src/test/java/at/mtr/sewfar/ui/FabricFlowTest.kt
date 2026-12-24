@@ -171,7 +171,7 @@ class FabricFlowTest {
         Espresso.pressBack()
         compose.onNodeWithTag("field-used").assertDoesNotExist()
         assertEquals(listOf(null, null), usedOf(project))
-        runBlocking { c.projects.removeFabric(c.projects.observeFabrics(project).first().single { it.fabricId == dino }.linkId) }
+        runBlocking { c.projects.removeFabric(c.projects.observeFabrics(project).first().single { it.fabric.id == dino }.linkId) }
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Dino")).fetchSemanticsNodes().isEmpty() }
         pick(dino)
         compose.onNodeWithTag("field-used").performTextInput("0.5")
@@ -180,7 +180,7 @@ class FabricFlowTest {
         waitFor("0.5 m used")
 
         // Re-added within the Undo window, it comes back with its old amount, which Skip keeps.
-        runBlocking { c.projects.removeFabric(c.projects.observeFabrics(project).first().single { it.fabricId == dino }.linkId) }
+        runBlocking { c.projects.removeFabric(c.projects.observeFabrics(project).first().single { it.fabric.id == dino }.linkId) }
         compose.waitUntil(5_000) { compose.onAllNodes(hasText("Dino")).fetchSemanticsNodes().isEmpty() }
         pick(dino)
         compose.onNodeWithTag("field-used").assertTextContains("0.5")

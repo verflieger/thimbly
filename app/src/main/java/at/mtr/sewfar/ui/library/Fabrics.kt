@@ -120,7 +120,6 @@ import at.mtr.sewfar.AppContainer
 import at.mtr.sewfar.R
 import at.mtr.sewfar.data.db.FabricEntity
 import at.mtr.sewfar.data.db.FabricWithUse
-import at.mtr.sewfar.data.db.LinkedFabric
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.Lengths
 import at.mtr.sewfar.domain.Money
@@ -218,22 +217,25 @@ fun fabricLabel(
     ).joinToString(" · ").ifBlank { res.getString(Stash.of(kind).one) }
 }
 
-fun fabricLabel(res: Resources, link: LinkedFabric): String =
-    fabricLabel(res, link.name, link.type, link.material, link.colour, link.print, link.notionKind, link.size)
+fun fabricLabel(res: Resources, f: FabricEntity): String =
+    fabricLabel(res, f.name, f.type, f.material, f.colour, f.print, f.notionKind, f.size)
 
 /** "1.8 m left" or "8 pcs left" (SPEC 4.4, 4.5), never below 0; null while no amount is known. */
 fun leftLabel(res: Resources, remainingCm: Int?, kind: NotionKind?): String? =
     remainingCm?.let { res.getString(R.string.fabric_left, formatAmount(res, maxOf(it, 0), kind)) }
 
-/** What the search of the stash and of a project's picker finds a fabric or notion by (SPEC 2, 4.4, 4.5). */
-fun fabricWords(res: Resources, f: FabricEntity): List<String> = listOfNotNull(
+/** What the search on home finds a project's fabric or notion by (SPEC 3.1); [string] reads a text in the app's language. */
+fun linkedFabricWords(string: (Int) -> String, f: FabricEntity): List<String> = listOfNotNull(
     f.type?.label, f.material?.label, f.notionKind?.label, enumOrNull<FabricPattern>(f.print)?.label,
-).plus(coloursOf(f.colour).map { it.label }).map(res::getString) + listOf(f.name, f.size, f.composition, f.location)
+).plus(coloursOf(f.colour).map { it.label }).map(string) + listOf(f.name, f.size)
+
+/** What the search of the stash and of a project's picker finds a fabric or notion by (SPEC 2, 4.4, 4.5). */
+fun fabricWords(res: Resources, f: FabricEntity): List<String> = linkedFabricWords(res::getString, f) + listOf(f.composition, f.location)
 
 /** A linked fabric or notion on a project (SPEC 3.2, 3.6): named "Name · Type · Material" or "Name · Kind", else its label, which says it already. */
-fun linkedFabricTitle(res: Resources, link: LinkedFabric): String =
-    if (link.name.isBlank()) fabricLabel(res, link)
-    else typedLabel(link.name, kindWords(res, link.type, link.material, link.notionKind))
+fun linkedFabricTitle(res: Resources, f: FabricEntity): String =
+    if (f.name.isBlank()) fabricLabel(res, f)
+    else typedLabel(f.name, kindWords(res, f.type, f.material, f.notionKind))
 
 /** What a swatch or tile shows for a fabric's colours (SPEC 4.4): equal vertical stripes, or the rainbow with multicolour among them; null = none. */
 internal fun coloursFill(colours: List<FabricColour>): (DrawScope.() -> Unit)? = when {
@@ -407,7 +409,7 @@ private fun KindDialog(selected: NotionKind, sameUnitOnly: Boolean, onPick: (Not
 }
 
 @Composable
-fun fabricLabel(f: FabricEntity): String = fabricLabel(LocalResources.current, f.name, f.type, f.material, f.colour, f.print, f.notionKind, f.size)
+fun fabricLabel(f: FabricEntity): String = fabricLabel(LocalResources.current, f)
 
 /** "1.5 m left" while an amount is known, then type and material, or the kind, beside a name (an unnamed one's label already says them): a tile's line. */
 @Composable

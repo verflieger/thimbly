@@ -163,7 +163,7 @@ internal fun FabricSection(
     onRemove: (String) -> Unit, onOpenFabric: (String) -> Unit,
 ) {
     val choices by viewModel.choices.collectAsStateWithLifecycle()
-    val links = state.fabrics.filter { Stash.of(it.notionKind) == stash }
+    val links = state.fabrics.filter { Stash.of(it.fabric.notionKind) == stash }
     val inStash = choices.fabrics.filter { Stash.of(it.fabric.notionKind) == stash }
     val addTag = if (stash == Stash.NOTIONS) "addNotion" else "addFabric"
     var dialog by rememberSaveable { mutableStateOf<FabricDialog?>(null) }
@@ -173,18 +173,18 @@ internal fun FabricSection(
             SectionLabel(stringResource(stash.section))
             links.forEach { link ->
                 LinkRow(
-                    linkedFabricTitle(res, link),
+                    linkedFabricTitle(res, link.fabric),
                     link.usedCm?.let { used ->
                         // Without "left": beside "planned" it would be unclear whether that is already taken off (SPEC 3.2).
-                        if (link.planned) stringResource(R.string.fabric_link_planned, formatAmount(used, link.notionKind))
+                        if (link.planned) stringResource(R.string.fabric_link_planned, formatAmount(used, link.fabric.notionKind))
                         else listOfNotNull(
-                            stringResource(R.string.fabric_link_used, formatAmount(used, link.notionKind)),
-                            leftLabel(res, link.remainingCm, link.notionKind),
+                            stringResource(R.string.fabric_link_used, formatAmount(used, link.fabric.notionKind)),
+                            leftLabel(res, link.stock.remainingCm, link.fabric.notionKind),
                         ).joinToString(" · ")
                         // Not for thread: its amount normally stays empty (SPEC 3.2, 4.5).
-                    } ?: stringResource(R.string.fabric_link_add_used).takeIf { link.notionKind != NotionKind.THREAD },
+                    } ?: stringResource(R.string.fabric_link_add_used).takeIf { link.fabric.notionKind != NotionKind.THREAD },
                     "fabric-${link.linkId}", "removeFabric-${link.linkId}",
-                    onEdit = { dialog = FabricDialog.Used(link.fabricId) }, onRemove = { onRemove(link.linkId) },
+                    onEdit = { dialog = FabricDialog.Used(link.fabric.id) }, onRemove = { onRemove(link.linkId) },
                 )
             }
             AddChip(stringResource(stash.one), addTag) { dialog = FabricDialog.Picker }
@@ -202,7 +202,7 @@ internal fun FabricSection(
                     CoverThumbnail(choices.fabricCovers[f.fabric.id], stash.icon, 40.dp, coloursFill(coloursOf(f.fabric.colour)))
                 }
             },
-            linked = links.map { it.fabricId }.toSet(),
+            linked = links.map { it.fabric.id }.toSet(),
             // Unnamed fabrics show their label, but only a typed name can clash.
             existingNames = inStash.map { it.fabric.name },
             onPick = { id ->
@@ -215,14 +215,14 @@ internal fun FabricSection(
             onDismiss = { dialog = null },
             emptyText = stringResource(stash.pickerEmpty),
         )
-        is FabricDialog.Used -> links.firstOrNull { it.fabricId == d.fabricId }?.let { link ->
+        is FabricDialog.Used -> links.firstOrNull { it.fabric.id == d.fabricId }?.let { link ->
             FabricUsedDialog(
                 link, justPicked = d.justPicked,
                 onSave = { used -> viewModel.setFabricUsed(link.linkId, used); dialog = null },
                 onOpenFabric = { used ->
                     viewModel.setFabricUsed(link.linkId, used)
                     dialog = null
-                    onOpenFabric(link.fabricId)
+                    onOpenFabric(link.fabric.id)
                 },
                 onDismiss = { dialog = null },
             )
@@ -241,28 +241,28 @@ internal fun FabricSection(
 private fun FabricUsedDialog(
     link: LinkedFabric, justPicked: Boolean, onSave: (usedCm: Int?) -> Unit, onOpenFabric: (usedCm: Int?) -> Unit, onDismiss: () -> Unit,
 ) {
-    val used = rememberAmountField(link.usedCm, link.notionKind)
+    val used = rememberAmountField(link.usedCm, link.fabric.notionKind)
     FormDialog(
-        fabricLabel(LocalResources.current, link), listOf(used), onSave = { onSave(used.read) }, onDismiss = onDismiss, backSaves = true,
+        fabricLabel(link.fabric), listOf(used), onSave = { onSave(used.read) }, onDismiss = onDismiss, backSaves = true,
         dismissLabel = stringResource(if (justPicked) R.string.action_skip else R.string.action_cancel),
     ) {
-        AmountField(used, stringResource(if (link.planned) R.string.fabric_link_planned_field else R.string.fabric_link_used_field), link.notionKind, "field-used", autoFocus = true)
+        AmountField(used, stringResource(if (link.planned) R.string.fabric_link_planned_field else R.string.fabric_link_used_field), link.fabric.notionKind, "field-used", autoFocus = true)
         // Follows the typing; an invalid entry counts as this link's saved amount (SPEC 3.2).
         val left = link.remainingWith(if (used.ok) used.read else link.usedCm)
         // Thread is counted in spools but used by the metre, so an empty amount is the normal case (SPEC 4.5).
-        if (link.notionKind == NotionKind.THREAD && used.value.isBlank()) {
+        if (link.fabric.notionKind == NotionKind.THREAD && used.value.isBlank()) {
             Text(stringResource(R.string.notion_thread_used_hint), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else if (left != null) {
             Text(
-                if (left >= 0) stringResource(R.string.fabric_link_leaves, formatAmount(left, link.notionKind))
-                else stringResource(R.string.fabric_link_over, formatAmount(-left, link.notionKind)),
+                if (left >= 0) stringResource(R.string.fabric_link_leaves, formatAmount(left, link.fabric.notionKind))
+                else stringResource(R.string.fabric_link_over, formatAmount(-left, link.fabric.notionKind)),
                 style = MaterialTheme.typography.bodySmall,
                 color = if (left >= 0) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.error,
             )
         }
         if (!justPicked) {
             TextButton(onClick = { save { onOpenFabric(used.read) } }, contentPadding = PaddingValues(0.dp), modifier = Modifier.testTag("openFabric")) {
-                Text(stringResource(Stash.of(link.notionKind).open))
+                Text(stringResource(Stash.of(link.fabric.notionKind).open))
             }
         }
     }

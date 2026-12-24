@@ -19,14 +19,15 @@ import androidx.compose.ui.test.performScrollToNode
 import androidx.test.core.app.ApplicationProvider
 import at.mtr.sewfar.data.db.FabricEntity
 import at.mtr.sewfar.data.db.FabricWithUse
-import at.mtr.sewfar.data.db.LinkedFabric
 import at.mtr.sewfar.domain.FabricMaterial
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.ui.library.FabricGrid
 import at.mtr.sewfar.ui.library.FabricItem
 import at.mtr.sewfar.ui.library.Stash
+import at.mtr.sewfar.ui.library.fabricWords
 import at.mtr.sewfar.ui.library.linkedFabricTitle
+import at.mtr.sewfar.ui.library.linkedFabricWords
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -45,7 +46,7 @@ class FabricGridTest {
 
     private fun title(name: String, type: FabricType? = null, material: FabricMaterial? = null, kind: NotionKind? = null, colour: String = "BLUE") = linkedFabricTitle(
         ApplicationProvider.getApplicationContext<Context>().resources,
-        LinkedFabric("l", "f", name, type, material, colour, "", null, false, null, 0, 0, notionKind = kind),
+        FabricEntity("f", name, type, material = material, colour = colour, notionKind = kind, createdAt = 1, updatedAt = 1),
     )
 
     /** SPEC 3.2, 3.6: a project's row and its PDF. */
@@ -71,6 +72,19 @@ class FabricGridTest {
     @Test
     @Config(qualifiers = "de")
     fun severalColoursInGerman() = assertEquals("Webware · Leinen · Blau/Weiß/Rot", title("", FabricType.WOVEN, FabricMaterial.LINEN, colour = "BLUE,WHITE,RED"))
+
+    /** SPEC 3.1, 4.4: home finds a project by its fabric's words, but only the stash and the pickers by composition and location. */
+    @Test
+    fun homeLeavesOutCompositionAndLocation() {
+        val res = ApplicationProvider.getApplicationContext<Context>().resources
+        val f = FabricEntity(
+            "f", "Dino", FabricType.JERSEY, "95% cotton", colour = "BLUE,RED", print = "DOTS", location = "Box 3", notes = "Prewashed",
+            size = "20 cm", material = FabricMaterial.WOOL, createdAt = 1, updatedAt = 1,
+        )
+        val home = setOf("Dino", "Jersey", "Wool", "Blue", "Red", "Dots", "20 cm")
+        assertEquals(home, linkedFabricWords(res::getString, f).toSet())
+        assertEquals(home + "95% cotton" + "Box 3", fabricWords(res, f).toSet())
+    }
 
     /** SPEC 4.4, 4.5: the filter and the search find a fabric or notion by each of its colours. */
     @Test

@@ -185,7 +185,7 @@ class FabricRepositoryTest {
         assertEquals(12 to 4, fabric(buttons).let { it.remainingCm to it.plannedTotalCm })
         t.projects.setStatus(project, ProjectStatus.IN_PROGRESS)
         assertEquals(8 to 0, fabric(buttons).let { it.remainingCm to it.plannedTotalCm })
-        val link = t.projects.observeFabrics(project).first().single()
+        val link = t.projects.observeFabrics(project).first().single().fabric
         assertEquals(listOf(NotionKind.BUTTONS, "11.5 mm"), listOf(link.notionKind, link.size))
     }
 

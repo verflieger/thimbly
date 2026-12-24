@@ -9,10 +9,7 @@ import at.mtr.sewfar.domain.Durations
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.ProjectStatus
 import at.mtr.sewfar.domain.SearchText
-import at.mtr.sewfar.domain.FabricPattern
-import at.mtr.sewfar.domain.coloursOf
-import at.mtr.sewfar.domain.enumOrNull
-import at.mtr.sewfar.ui.common.label
+import at.mtr.sewfar.ui.library.linkedFabricWords
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.flow.SharingStarted
@@ -69,10 +66,10 @@ class ProjectListViewModel(private val container: AppContainer) : ViewModel() {
         container.persons.observeAll(),
         container.projects.observeAllTime(),
         container.photos.observeAllOfType(PhotoOwner.PROJECT),
-        combine(container.projects.observeAllPatternNames(), container.projects.observeAllTags(), container.projects.observeAllFabricNames()) { p, t, f ->
+        combine(container.projects.observeAllPatternNames(), container.projects.observeAllTags(), container.projects.observeAllFabrics()) { p, t, f ->
             Triple(p, t, f)
         },
-    ) { projects, persons, time, photos, (patternNames, tags, fabricNames) ->
+    ) { projects, persons, time, photos, (patternNames, tags, fabrics) ->
         val personById = persons.associateBy { it.id }
         val timeByProject = time.groupBy { it.projectId }
         val photosByProject = photos.groupBy { it.ownerId }
@@ -93,12 +90,7 @@ class ProjectListViewModel(private val container: AppContainer) : ViewModel() {
                 searchFields = listOfNotNull(p.name, personName, p.size.takeIf { patternNames[p.id].isNullOrEmpty() }, p.notes) + projectTags +
                     patternNames[p.id].orEmpty().flatMap { listOf(it.name, it.size, it.adjustments) } +
                     // Translated here, in the app's language when the data last changed (a language switch catches up then).
-                    fabricNames[p.id].orEmpty().flatMap { f ->
-                        listOfNotNull(
-                            f.name, f.type?.let { container.string(it.label) }, f.material?.let { container.string(it.label) }, f.notionKind?.let { container.string(it.label) }, f.size,
-                            enumOrNull<FabricPattern>(f.print)?.let { container.string(it.label) },
-                        ) + coloursOf(f.colour).map { container.string(it.label) }
-                    },
+                    fabrics[p.id].orEmpty().flatMap { linkedFabricWords(container::string, it.fabric) },
             )
         }
     }

@@ -17,6 +17,7 @@ import android.text.TextPaint
 import android.text.TextUtils
 import at.mtr.sewfar.R
 import at.mtr.sewfar.data.ProjectDetailState
+import at.mtr.sewfar.data.db.FabricEntity
 import at.mtr.sewfar.data.db.LinkedFabric
 import at.mtr.sewfar.data.db.doneOn
 import at.mtr.sewfar.domain.Durations
@@ -165,10 +166,11 @@ object ProjectPdf {
             lines(layout(project.size, body, ContentW))
         }
         Stash.entries.forEach { stash ->
-            val links = state.fabrics.filter { Stash.of(it.notionKind) == stash }
+            val links = state.fabrics.filter { Stash.of(it.fabric.notionKind) == stash }
             if (links.isNotEmpty()) section(stash.section)
-            links.forEach { f ->
-                val used = usedText(res, f)?.let { layout(it, body, 40 * Mm, Layout.Alignment.ALIGN_OPPOSITE) }
+            links.forEach { link ->
+                val f = link.fabric
+                val used = usedText(res, link)?.let { layout(it, body, 40 * Mm, Layout.Alignment.ALIGN_OPPOSITE) }
                 val name = linkedFabricTitle(res, f)
                 val bold = if (f.name.isNotBlank()) f.name.length else name.length
                 val details = detailsText(res, f)
@@ -241,7 +243,7 @@ object ProjectPdf {
      * "95% cotton, 5% elastane · 220 g/m² · 150 cm wide" below a fabric, only what is set. Below a named notion its size and
      * colours; without a name they are in its label (SPEC 4.5).
      */
-    internal fun detailsText(res: Resources, f: LinkedFabric): String = if (f.notionKind != null) listOfNotNull(
+    internal fun detailsText(res: Resources, f: FabricEntity): String = if (f.notionKind != null) listOfNotNull(
         f.size.takeIf { it.isNotEmpty() }, colourWords(res, f.colour).ifEmpty { null },
     ).takeIf { f.name.isNotBlank() }.orEmpty().joinToString(" · ") else listOfNotNull(
         f.composition.trim().takeIf { it.isNotEmpty() },
@@ -251,7 +253,7 @@ object ProjectPdf {
 
     /** "4 pcs used", "1.5 m used"; null without an amount. */
     internal fun usedText(res: Resources, link: LinkedFabric): String? =
-        link.usedCm?.let { res.getString(if (link.planned) R.string.fabric_link_planned else R.string.fabric_link_used, formatAmount(res, it, link.notionKind)) }
+        link.usedCm?.let { res.getString(if (link.planned) R.string.fabric_link_planned else R.string.fabric_link_used, formatAmount(res, it, link.fabric.notionKind)) }
 
     /**
      * Places blocks of the given heights on pages between [top] and [bottom]: index and y of each, page by page. A

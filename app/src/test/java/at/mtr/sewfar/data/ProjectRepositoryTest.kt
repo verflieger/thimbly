@@ -356,7 +356,7 @@ class ProjectRepositoryTest {
         val jersey = t.fabrics.create(NewFabric("Jersey", amountCm = 300))
         val id = t.projects.create(" Dress ", jersey)
         assertEquals("Dress" to ProjectStatus.PLANNED, t.projects.get(id)!!.let { it.name to it.status })
-        assertEquals(listOf(jersey to null), t.projects.observeFabrics(id).first().map { it.fabricId to it.usedCm })
+        assertEquals(listOf(jersey to null), t.projects.observeFabrics(id).first().map { it.fabric.id to it.usedCm })
         val stash = t.fabrics.observeAll().first().single()
         assertEquals(300 to 300, stash.fabric.amountCm to stash.remainingCm)
     }
