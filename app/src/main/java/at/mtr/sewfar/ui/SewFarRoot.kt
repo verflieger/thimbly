@@ -75,6 +75,8 @@ import at.mtr.sewfar.ui.projects.ProjectListViewModel
 import at.mtr.sewfar.ui.projects.ProjectsScreen
 import at.mtr.sewfar.ui.projects.TimeDialog
 import at.mtr.sewfar.ui.settings.SettingsScreen
+import at.mtr.sewfar.ui.tools.Tool
+import at.mtr.sewfar.ui.tools.ToolScreen
 import at.mtr.sewfar.ui.tools.ToolsScreen
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -93,6 +95,8 @@ import java.time.ZoneId
 @Serializable object ProjectsRoute
 @Serializable object SettingsRoute
 @Serializable object ToolsRoute
+/** One tool's page; [tool] is a [Tool] name. */
+@Serializable data class ToolRoute(val tool: String)
 /** The Sewing room overview (SPEC 2). */
 @Serializable object SewingRoomRoute
 /** One Sewing room list; [tab] is a [LibraryTab] name. */
@@ -348,7 +352,15 @@ fun SewFarRoot(container: AppContainer) {
                         )
                     }
                 }
-                composable<ToolsRoute> { entry -> ToolsScreen(onBack = { nav.popFrom(entry) }) }
+                composable<ToolsRoute> { entry ->
+                    ToolsScreen(
+                        onBack = { nav.popFrom(entry) },
+                        onOpen = { tool -> nav.navigate(ToolRoute(tool.name)) { launchSingleTop = true } },
+                    )
+                }
+                composable<ToolRoute> { entry ->
+                    ToolScreen(Tool.valueOf(entry.toRoute<ToolRoute>().tool), onBack = { nav.popFrom(entry) })
+                }
                 composable<SettingsRoute> { entry ->
                     SettingsScreen(container, onBack = { nav.popFrom(entry) })
                 }

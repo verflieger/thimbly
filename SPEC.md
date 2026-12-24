@@ -886,8 +886,13 @@ automatic backup's folder, §8.1), About
 ## 11. Tools
 
 **Tools** ("Werkzeuge", 2026-11-30): standalone helpers that store nothing, opened from the home top bar (Material's
-"handyman" icon, a screwdriver and a hammer crossed; a long press shows its name). One screen; each tool is a card on it, so later tools are added
-below without a new screen.
+"handyman" icon, a screwdriver and a hammer crossed; a long press shows its name). A list with one row per tool (2026-12-24;
+before, all tools were cards on one screen): its name and one line on what it works out. A tap opens the tool on its own
+page, titled with its name; back returns to the list. Later tools get a row.
+
+- **Band calculator** · "Length of a neckband" / **Bündchenrechner** · "Länge des Halsbündchens"
+- **Circle skirt** · "Radius for waist and hem" / **Tellerrock** · "Radius für Taille und Saum"
+- **Button spacing** · "Gap between buttons" / **Knopfabstand** · "Gleicher Abstand von Knopf zu Knopf"
 
 ### 11.1 Band calculator ("Bündchenrechner")
 
@@ -904,22 +909,31 @@ How long to cut a neckband, which is sewn on stretched and so is shorter than th
   ("42 cm × 75 % + 2 × 1 cm"). Length = neckline × percentage + 2 × seam allowance, rounded to 0.1 cm.
 - Numbers take a comma or a dot. While the neckline is empty or a value is not a number in range (neckline
   1–300 cm, seam allowance 0–5 cm, percentage 50–100), the result reads "–" and the wrong field is marked.
-- Nothing is remembered: every opening starts with the defaults above.
+- Nothing is remembered: every opening starts with the defaults above, also after going back to the list.
 
 ### 11.2 Circle skirt ("Tellerrock", 2026-12-24)
 
 The two radii to draw the circles of a circle skirt with. Works like the band calculator (updated while typing, comma
 or dot, "–" and a marked field for a wrong value, nothing remembered).
 
-- **Waist** ("Taillenumfang"), in cm, 1–300, empty at the start; below it the hint "Without seam allowance and hem.
-  Elastic waist: enter the hip measurement, as the skirt has to fit over the hips." / "Ohne Nahtzugabe und Saum. Bei
-  Gummibund den Hüftumfang eingeben, denn der Rock muss über die Hüfte passen."
+- **Waist** ("Taillenumfang"), in cm, 1–300, empty at the start; below it the hint "Elastic waist:
+  enter the hip measurement, as the skirt has to fit over the hips." / "Bei Gummibund den Hüftumfang eingeben, denn der
+  Rock muss über die Hüfte passen."
 - **Full circle** / **Half circle** ("Ganzer Teller" / "Halber Teller"): two chips, full at the start.
 - **Skirt length** ("Rocklänge"), in cm, 1–200, empty at the start.
 - Results, each with its calculation below: "Waist radius: 9.5 cm" ("60 cm ÷ (2 × π)", half circle "60 cm ÷ π") and
   "Hem radius: 49.5 cm" ("9.5 cm + 40 cm"); German "Radius Taille" and "Radius Saum", with ":" for "÷". Waist radius =
   waist / 2π, for a half circle waist / π; hem radius = waist radius + length; both rounded to 0.1 cm. The waist radius
   shows as soon as the waist is entered.
+- Below the results a small **drawing** of what is cut, in fixed proportions and without numbers: a ring for the full
+  circle, half a ring for the half circle. Two lines run from the middle: the waist radius (solid) to the inner edge,
+  the hem radius (dashed, another colour) to the outer edge. Each result has a short piece of its line in front of it.
+  TalkBack reads a description of the drawing.
+- Below the drawing how to draw it, for the chosen circle: "Fold the fabric twice and draw both arcs from the corner where
+  the folds meet." / "Den Stoff zweimal falten und beide Bögen von der Ecke aus zeichnen, an der sich die Brüche treffen.";
+  half circle "Fold the fabric once and draw both arcs from a corner on the fold." / "Den Stoff einmal falten und beide Bögen
+  von einer Ecke am Stoffbruch aus zeichnen." Then "Seam allowance and hem are not included." / "Nahtzugabe und Saum sind
+  nicht enthalten." (until 2026-12-24 part of the hint below the waist, where it seemed to be about measuring).
 
 ### 11.3 Button spacing ("Knopfabstand", 2026-12-24)
 
