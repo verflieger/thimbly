@@ -806,6 +806,19 @@ its stored name in the same transaction (2026-12-23: the six fabric types in §4
 older app rejects a backup that holds it instead of crashing on the unknown name (2026-12-02). Schema version 1 is frozen since v0.1
 (`SchemaFreezeTest`); every change needs a new version, a migration and a migration test (`MigrationTest`).
 
+**A damaged database (2026-12-24):** when SQLite reports the file as damaged, nothing is deleted. The database and the files beside it
+(`-wal`, `-shm`, `-journal`) are renamed to `sewfar2.db.damaged-<time>…`, and the app goes on with a new, empty `sewfar2.db`. A second
+damage gets its own name and overwrites nothing. While any such file exists:
+
+- Photo files without a row stay (§3.5, §6), also those of an unfinished photo swap (§8.2).
+- While the app is still empty, each start says "The database was damaged. Please restore your last backup." / "Die Datenbank war
+  beschädigt. Bitte die letzte Sicherung wiederherstellen." Once anything is entered, the user has gone on and the message stops.
+- While the app is still empty, the automatic backup makes none, so the last one is never an empty one, and Settings gives the reason
+  "the database was damaged" / "die Datenbank war beschädigt". After that it runs as usual, but never deletes backups from before the damage.
+
+A restore that worked, also "Undo last restore", ends this: the damaged files go, and with the replaced data the old photos. Without a
+restore they stay for good.
+
 ## 8. Backup
 
 ### 8.1 Format

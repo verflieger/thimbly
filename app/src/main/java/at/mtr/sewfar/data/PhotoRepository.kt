@@ -7,6 +7,7 @@ import at.mtr.sewfar.data.db.PatternEntity
 import at.mtr.sewfar.data.db.PhotoEntity
 import at.mtr.sewfar.data.db.SewFarDatabase
 import at.mtr.sewfar.data.db.SoftDeleter
+import at.mtr.sewfar.data.db.damagedFiles
 import at.mtr.sewfar.data.photos.ImageProcessor
 import at.mtr.sewfar.data.photos.PhotoEdit
 import at.mtr.sewfar.data.photos.PhotoFiles
@@ -119,11 +120,13 @@ class PhotoRepository(
 
     /**
      * Removes photo files without a row (SPEC 3.5): photos purged after the Undo window, and files a crash left before
-     * their row was inserted. Files younger than the Undo window stay, as their row may still be on its way.
+     * their row was inserted. Files younger than the Undo window stay, as their row may still be on its way. All stay
+     * while a damaged database is kept, as it may hold their rows (SPEC 7).
      */
     suspend fun purgeFiles() = withContext(Dispatchers.IO) {
         val cutoff = time.nowMillis() - SoftDeleter.UndoWindowMillis
         val known = dao.allIds().toSet()
+        if (db.damagedFiles().isNotEmpty()) return@withContext // asked after the IDs, which may come from a new, empty database
         files.stored().forEach { (id, modified) -> if (id !in known && modified < cutoff) files.delete(id) }
     }
 

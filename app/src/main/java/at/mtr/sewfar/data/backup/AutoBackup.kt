@@ -37,6 +37,7 @@ class AutoBackup(private val backups: BackupRepository, private val settings: Se
     /** Runs one backup into [folder]; throws [IOException] with a user-facing reason on failure. */
     suspend fun run(folder: BackupFolder, now: LocalDateTime) {
         if (!folder.isAccessible()) throw IOException(ERROR_FOLDER)
+        if (backups.dataLost) throw IOException(ERROR_DAMAGED) // or the last backup would be an empty one
         val name = BackupRepository.fileName(Prefix, now)
         val unfinished = settings.unfinishedBackups.first() - name
         // Noted before the file exists: if Android kills the app, nothing below runs any more.
@@ -55,11 +56,12 @@ class AutoBackup(private val backups: BackupRepository, private val settings: Se
 
     /**
      * Once the new backup is complete: deletes the [unfinished] auto-backups and those beyond the newest [Keep]; other
-     * files are never touched. What can't be deleted is tried again by the next run.
+     * files are never touched, nor those from before the database was damaged (SPEC 7). What can't be deleted is tried again by the next run.
      */
     private fun prune(folder: BackupFolder, unfinished: Set<String>) {
         val (cutOff, good) = runCatching { folder.list() }.getOrDefault(emptyList()).filter(AutoName::matches).partition { it in unfinished }
-        (good.sortedDescending().drop(Keep) + cutOff).forEach { runCatching { folder.delete(it) } }
+        val damaged = backups.damagedAt?.let { BackupRepository.fileName(Prefix, LocalDateTime.ofInstant(Instant.ofEpochMilli(it), ZoneId.systemDefault())) }.orEmpty()
+        (good.filter { it > damaged }.sortedDescending().drop(Keep) + cutOff).forEach { runCatching { folder.delete(it) } }
     }
 
     companion object {
@@ -69,11 +71,13 @@ class AutoBackup(private val backups: BackupRepository, private val settings: Se
         /** Stored error codes, shown translated in Settings. */
         const val ERROR_FOLDER = "folder_unavailable"
         const val ERROR_STORAGE_FULL = "storage_full"
+        const val ERROR_DAMAGED = "damaged"
         const val ERROR_FAILED = "failed"
 
         /** The code to store for a failed [run]. */
         fun errorCode(e: Exception): String = when {
             e.message == ERROR_FOLDER -> ERROR_FOLDER
+            e.message == ERROR_DAMAGED -> ERROR_DAMAGED
             e.isStorageFull() -> ERROR_STORAGE_FULL
             else -> ERROR_FAILED
         }

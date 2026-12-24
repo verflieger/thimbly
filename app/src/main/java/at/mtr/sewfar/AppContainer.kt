@@ -119,7 +119,7 @@ class AppContainer(private val context: Context) {
     }.onFailure { Log.w("SewFar", "Could not use the backup folder", it) }.isSuccess
 
     /**
-     * Once per start: says that "Save backup" was cut off (SPEC 8.2). Started by the first screen, as a start in the
+     * Once per start: says that "Save backup" was cut off (SPEC 8.2) or the database was damaged (SPEC 7). Started by the first screen, as a start in the
      * background may end before anyone reads the message.
      */
     val cutOffSaveCheck = appScope.launch(start = CoroutineStart.LAZY) {
@@ -129,6 +129,8 @@ class AppContainer(private val context: Context) {
                 settings.noteBackupUnfinished(SettingsRepository.ManualBackup, false)
             }
         }.onFailure { Log.w("SewFar", "Could not check for a cut-off backup", it) }
+        runCatching { if (backup.dataLost) messages.show(string(R.string.database_damaged)) }
+            .onFailure { Log.w("SewFar", "Could not check for a damaged database", it) }
     }
 
     /** Runs a manual [save], noted as unfinished until it is saved or has failed (SPEC 8.2). */

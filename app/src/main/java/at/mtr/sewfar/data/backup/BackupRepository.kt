@@ -10,6 +10,9 @@ import at.mtr.sewfar.data.SettingsRepository
 import at.mtr.sewfar.data.TimeSource
 import at.mtr.sewfar.data.db.SewFarDatabase
 import at.mtr.sewfar.data.db.SoftDeleter
+import at.mtr.sewfar.data.db.damagedAt
+import at.mtr.sewfar.data.db.damagedFiles
+import at.mtr.sewfar.data.db.isLost
 import at.mtr.sewfar.data.photos.PhotoFiles
 import at.mtr.sewfar.data.syncToStorage
 import at.mtr.sewfar.domain.ProjectStatus
@@ -320,6 +323,7 @@ class BackupRepository(
         syncDatabase() // or a power loss could undo the import but not the move
         if (safetyTemp.exists()) Files.move(safetyTemp.toPath(), safetyExport.toPath(), StandardCopyOption.ATOMIC_MOVE)
         filesDir.syncToStorage() // before the database forgets that the move was due
+        db.damagedFiles().forEach { it.delete() } // the restore worked (SPEC 7)
         db.withTransaction { db.openHelper.writableDatabase.execSQL("PRAGMA application_id = 0") }
     }
 
@@ -348,6 +352,12 @@ class BackupRepository(
         while (!exclusive(remove)) busy.first { !it }
     }
 
+    /** The database was damaged and the app is still empty (SPEC 7). */
+    val dataLost: Boolean get() = db.isLost()
+
+    /** When the database was damaged, while its files are kept (SPEC 7). */
+    val damagedAt: Long? get() = db.damagedAt()
+
     /** A photo swap is not finished, so photo files without a row may still be needed (SPEC 8.2). */
     val photoSwapPending: Boolean get() = swapMarker.exists()
 
@@ -364,7 +374,9 @@ class BackupRepository(
             val ids = db.openHelper.readableDatabase.query("SELECT id FROM photo").use { c ->
                 buildList { while (c.moveToNext()) add(c.getString(0)) }
             }
-            for (file in ids.map(photoFiles::file)) {
+            // A damaged database may hold the rows of the others, so they are kept too (SPEC 7).
+            val others = if (db.damagedFiles().isEmpty()) emptyList() else listOf(photosNew, photosOld).flatMap { it.list().orEmpty().toList() }.map { it.removeSuffix(".jpg") }
+            for (file in (ids + others).map(photoFiles::file)) {
                 val source = File(photosNew, file.name).takeIf { it.exists() }
                     ?: File(photosOld, file.name).takeIf { it.exists() && !file.exists() } ?: continue
                 if (!source.renameTo(file)) throw IOException("Could not move a photo in place")

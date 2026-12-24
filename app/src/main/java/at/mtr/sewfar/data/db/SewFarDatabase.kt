@@ -136,6 +136,7 @@ abstract class SewFarDatabase : RoomDatabase() {
         fun create(context: Context): SewFarDatabase =
             Room.databaseBuilder(context, SewFarDatabase::class.java, FILE)
                 .addMigrations(*MIGRATIONS)
+                .openHelperFactory(KeepDamaged)
                 .build()
     }
 }

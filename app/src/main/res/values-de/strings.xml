@@ -80,6 +80,7 @@
     <string name="backup_restore_safety_summary">Stellt die Daten von vor der letzten Wiederherstellung her</string>
     <string name="backup_saved">Sicherung gespeichert</string>
     <string name="backup_unfinished">Die letzte Sicherung wurde nicht fertig. Bitte noch einmal sichern.</string>
+    <string name="database_damaged">Die Datenbank war beschädigt. Bitte die letzte Sicherung wiederherstellen.</string>
     <string name="backup_restored">Sicherung wiederhergestellt</string>
     <string name="backup_restoring">Sicherung wird wiederhergestellt …</string>
     <string name="backup_restoring_hint">Das kann eine Minute dauern. Lass Thimbly geöffnet.</string>
@@ -106,6 +107,7 @@
     <string name="auto_backup_choose_folder">Ordner neu wählen</string>
     <string name="auto_backup_now">Jetzt sichern</string>
     <string name="auto_backup_error_folder">der Ordner ist nicht mehr verfügbar</string>
+    <string name="auto_backup_error_damaged">die Datenbank war beschädigt</string>
     <string name="auto_backup_error_failed">die Sicherung konnte nicht geschrieben werden</string>
     <string name="field_stitch">Stich</string>
     <string name="field_stitch_length">Stichlänge</string>

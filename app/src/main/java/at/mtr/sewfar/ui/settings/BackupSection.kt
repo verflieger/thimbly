@@ -192,6 +192,7 @@ fun BackupSection(container: AppContainer) {
                         val reason = when (code) {
                             AutoBackup.ERROR_FOLDER -> errorFolderText
                             AutoBackup.ERROR_STORAGE_FULL -> storageFullText
+                            AutoBackup.ERROR_DAMAGED -> stringResource(R.string.auto_backup_error_damaged)
                             else -> errorFailedText
                         }
                         Text(stringResource(R.string.auto_backup_error, reason), color = MaterialTheme.colorScheme.error)

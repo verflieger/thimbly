@@ -82,6 +82,7 @@
     <string name="backup_restore_safety_summary">Restores the data from before the last restore</string>
     <string name="backup_saved">Backup saved</string>
     <string name="backup_unfinished">The last backup was not finished. Please save it again.</string>
+    <string name="database_damaged">The database was damaged. Please restore your last backup.</string>
     <string name="backup_restored">Backup restored</string>
     <string name="backup_restoring">Restoring backup…</string>
     <string name="backup_restoring_hint">This may take a minute. Keep Thimbly open.</string>
@@ -108,6 +109,7 @@
     <string name="auto_backup_choose_folder">Choose folder again</string>
     <string name="auto_backup_now">Back up now</string>
     <string name="auto_backup_error_folder">the folder is no longer available</string>
+    <string name="auto_backup_error_damaged">the database was damaged</string>
     <string name="auto_backup_error_failed">the backup could not be written</string>
     <string name="field_stitch">Stitch</string>
     <string name="field_stitch_length">Stitch length</string>

@@ -3,6 +3,7 @@ package at.mtr.sewfar.data
 import androidx.room.Room
 import androidx.sqlite.db.SimpleSQLiteQuery
 import androidx.test.core.app.ApplicationProvider
+import at.mtr.sewfar.data.db.KeepDamaged
 import at.mtr.sewfar.data.db.SewFarDatabase
 import at.mtr.sewfar.data.db.SoftDeleter
 import at.mtr.sewfar.data.photos.PhotoFiles
@@ -27,6 +28,7 @@ class TestDb(name: String? = null) {
     @Volatile var onQuery: (String) -> Unit = {}
     val db: SewFarDatabase = (if (name == null) Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), SewFarDatabase::class.java)
         else Room.databaseBuilder(ApplicationProvider.getApplicationContext(), SewFarDatabase::class.java, name)
+            .openHelperFactory(KeepDamaged)
             .setJournalMode(androidx.room.RoomDatabase.JournalMode.WRITE_AHEAD_LOGGING))
         .allowMainThreadQueries()
         .setQueryCallback({ sql, _ -> onQuery(sql) }, { it.run() })
