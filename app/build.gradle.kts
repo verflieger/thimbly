@@ -141,7 +141,6 @@ dependencies {
     debugImplementation(libs.compose.ui.test.manifest)
 
     implementation(libs.room.runtime)
-    implementation(libs.room.ktx)
     ksp(libs.room.compiler)
     implementation(libs.datastore.preferences)
     implementation(libs.work.runtime.ktx)

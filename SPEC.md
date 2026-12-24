@@ -799,7 +799,7 @@ Exception: `deletion_log` (rowId, tableName, deletedAt), see §6.
   counted by the piece, `amountCm` and `project_fabric.usedCm` hold whole pieces.
 - `project_fabric` (projectId, fabricId, sortOrder, usedCm?; unique pair — schema 7)
 
-The database file is `sewfar2.db`; the incompatible `sewfar.db` of the 1.0 prototype is deleted on start.
+The database file is `sewfar2.db` and never renamed (`sewfar.db` was the incompatible 1.0 prototype's).
 Enums are stored by name; never rename an entry. An entry may be removed only if the migration and every restore replace
 its stored name in the same transaction (2026-12-23: the six fabric types in §4.4). A new entry raises the backup format (§8.1), so an
 older app rejects a backup that holds it instead of crashing on the unknown name (2026-12-02). Schema version 1 is frozen since v0.1

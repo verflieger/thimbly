@@ -130,18 +130,12 @@ abstract class SewFarDatabase : RoomDatabase() {
             },
         )
 
-        /**
-         * The 1.0 prototype used `sewfar.db` with an incompatible schema that also had version 1; its data is not
-         * carried over (decided 2026-11-24), so this database has its own file and the old one is removed.
-         */
+        /** Never rename it: it holds the real data. `sewfar.db` was the prototype's, with an incompatible schema. */
         private const val FILE = "sewfar2.db"
-        private const val OLD_FILE = "sewfar.db"
 
-        fun create(context: Context): SewFarDatabase {
-            context.deleteDatabase(OLD_FILE)
-            return Room.databaseBuilder(context, SewFarDatabase::class.java, FILE)
+        fun create(context: Context): SewFarDatabase =
+            Room.databaseBuilder(context, SewFarDatabase::class.java, FILE)
                 .addMigrations(*MIGRATIONS)
                 .build()
-        }
     }
 }

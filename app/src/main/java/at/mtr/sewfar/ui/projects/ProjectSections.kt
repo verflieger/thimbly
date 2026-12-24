@@ -206,7 +206,7 @@ internal fun FabricSection(
             // Unnamed fabrics show their label, but only a typed name can clash.
             existingNames = inStash.map { it.fabric.name },
             onPick = { id ->
-                id?.let(viewModel::addFabric)
+                viewModel.addFabric(id)
                 // Thread is used by the metre, so its amount normally stays empty (SPEC 4.5).
                 dialog = inStash.firstOrNull { it.fabric.id == id && it.fabric.notionKind != NotionKind.THREAD }
                     ?.let { FabricDialog.Used(it.fabric.id, justPicked = true) }

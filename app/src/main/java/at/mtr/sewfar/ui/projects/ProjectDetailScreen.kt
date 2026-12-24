@@ -321,7 +321,7 @@ private fun PatternSection(
                 PickerItem(p.id, p.name, p.designer, listOfNotNull(p.designer, p.garmentType?.let { stringResource(it.label) })) { CoverThumbnail(choices.patternCovers[p.id], Icons.Outlined.ContentCut, 40.dp) }
             },
             linked = state.patterns.map { it.patternId }.toSet(),
-            onPick = { id -> id?.let(viewModel::addPattern); dialog = null },
+            onPick = { id -> viewModel.addPattern(id); dialog = null },
             onCreate = { name -> dialog = PatternDialog.New(name) },
             onDismiss = { dialog = null },
             emptyText = stringResource(R.string.picker_empty_pattern),
@@ -431,7 +431,7 @@ private fun SetupSection(
             title = stringResource(R.string.picker_choose_setup),
             items = choices.setups.map { PickerItem(it.id, setupLabel(it.title, ""), it.machineName, listOf(it.machineName)) },
             linked = state.setups.map { it.setupId }.toSet(),
-            onPick = { id -> id?.let(viewModel::addSetup); dialog = null },
+            onPick = { id -> viewModel.addSetup(id); dialog = null },
             // Preselected only when there is exactly one machine; it stays visible and changeable (SPEC 5.2).
             onCreate = { title -> dialog = SetupSectionDialog.New(SetupDraft(title, machineId = choices.machines.singleOrNull()?.id)) },
             onDismiss = { dialog = null },
@@ -496,8 +496,8 @@ private fun TagSection(
                 items = names.map { PickerItem(it, it) },
                 selected = names.filter { SearchText.fold(it) in own }.toSet(),
                 onPick = { name ->
-                    val link = state.tags.firstOrNull { SearchText.fold(it.name) == SearchText.fold(name.orEmpty()) }
-                    if (link != null) viewModel.untickTag(link.linkId) else name?.let(viewModel::addTag)
+                    val link = state.tags.firstOrNull { SearchText.fold(it.name) == SearchText.fold(name) }
+                    if (link != null) viewModel.untickTag(link.linkId) else viewModel.addTag(name)
                 },
                 onCreate = { name -> dialog = d.copy(atOpen = d.atOpen + name); viewModel.addTag(name) },
                 onDismiss = { dialog = null },

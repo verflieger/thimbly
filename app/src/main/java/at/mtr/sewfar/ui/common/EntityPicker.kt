@@ -43,7 +43,7 @@ data class PickerItem(val id: String, val title: String, val subtitle: String? =
 
 /**
  * Searchable single-choice picker with a "Create …" row (SPEC 2): typing a name that doesn't exist
- * offers to create it, so an empty library never blocks. [noneLabel] adds a "none" choice (selects null).
+ * offers to create it, so an empty library never blocks.
  * [linked] items (already on the project) aren't listed, but their names still count as existing, so no duplicate is
  * offered; with every item linked, the general empty text replaces [emptyText].
  * With [selected] it picks several (tags, SPEC 3.2): each row shows a checkbox, the ticked ones come first above a
@@ -53,11 +53,10 @@ data class PickerItem(val id: String, val title: String, val subtitle: String? =
 fun EntityPicker(
     title: String,
     items: List<PickerItem>,
-    onPick: (String?) -> Unit,
+    onPick: (String) -> Unit,
     /** Null: no "Create …" row (items that can't be created from a name). */
     onCreate: ((String) -> Unit)?,
     onDismiss: () -> Unit,
-    noneLabel: String? = null,
     /** IDs of [items] that are already linked: hidden from the list. */
     linked: Set<String> = emptySet(),
     /** Names that count as existing for the create row; null = the titles of [items], linked ones included. */
@@ -101,11 +100,6 @@ fun EntityPicker(
                                 leadingContent = { Icon(Icons.Outlined.Add, null) },
                                 modifier = Modifier.clickable { onCreate(query.trim()); if (selected != null) query = "" },
                             )
-                        }
-                    }
-                    if (noneLabel != null && query.isBlank()) {
-                        item {
-                            ListItem(headlineContent = { Text(noneLabel) }, modifier = Modifier.clickable { onPick(null) })
                         }
                     }
                     val (first, rest) = matches.partition { selected != null && it.id in selected }
