@@ -1,17 +1,22 @@
 package at.mtr.sewfar.ui
 
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertContentDescriptionContains
+import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.hasImeAction
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performImeAction
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
+import androidx.compose.ui.text.input.ImeAction
 import at.mtr.sewfar.MainActivity
 import at.mtr.sewfar.ui.tools.Tool
 import org.junit.Rule
@@ -96,6 +101,26 @@ class ToolsFlowTest {
         compose.onNodeWithText("40 cm ÷ (5 − 1)").assertExists()
         compose.onNodeWithTag("buttonsCount").performTextReplacement("1")
         compose.onNodeWithTag("buttonsResult").assertTextEquals("Middle to middle: –")
+    }
+
+    /** SPEC 11: Next goes from field to field, past the skirt's chips; the last one has Done. */
+    @Test
+    fun nextGoesThroughTheFields() {
+        for ((tool, fields) in listOf(
+            Tool.BAND to listOf("bandNeckline", "bandPercent", "bandSeam"),
+            Tool.SKIRT to listOf("skirtWaist", "skirtLength"),
+            Tool.BUTTONS to listOf("buttonsDistance", "buttonsCount"),
+        )) {
+            if (tool == Tool.BAND) open(tool, fields[0]) else {
+                compose.onNodeWithContentDescription("Back").performClick()
+                waitFor("tool-$tool")
+                compose.onNodeWithTag("tool-$tool").performClick()
+                waitFor(fields[0])
+            }
+            compose.onNodeWithTag(fields[0]).performScrollTo().performClick()
+            for (field in fields.dropLast(1)) compose.onNodeWithTag(field).assertIsFocused().assert(hasImeAction(ImeAction.Next)).performImeAction()
+            compose.onNodeWithTag(fields.last()).assertIsFocused().assert(hasImeAction(ImeAction.Done))
+        }
     }
 
     /** SPEC 2: the filled-in percentage and seam allowance have plain digits, so they can be read on any phone. */

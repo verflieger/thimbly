@@ -909,6 +909,7 @@ automatic backup's folder, §8.1), About
 "handyman" icon, a screwdriver and a hammer crossed; a long press shows its name). A list with one row per tool (2026-12-24;
 before, all tools were cards on one screen): its name and one line on what it works out. A tap opens the tool on its own
 page, titled with its name; back returns to the list. Later tools get a row.
+The keyboard's Next goes to the tool's next field, past chips and buttons; Done on the last one closes the keyboard.
 
 - **Band calculator** · "Length of a neckband" / **Bündchenrechner** · "Länge des Halsbündchens"
 - **Circle skirt** · "Radius for waist and hem" / **Tellerrock** · "Radius für Taille und Saum"

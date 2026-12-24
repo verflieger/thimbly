@@ -30,12 +30,15 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -49,6 +52,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
@@ -141,7 +145,7 @@ private fun BandCalculator() {
     }
     LabeledTextField(
         seam, { seam = it }, stringResource(R.string.band_seam_allowance),
-        fieldModifier = Modifier.testTag("bandSeam"), suffix = cm, keyboardOptions = Decimal, isError = s == null,
+        fieldModifier = Modifier.testTag("bandSeam"), suffix = cm, keyboardOptions = LastDecimal, isError = s == null,
     )
     val length = if (n != null && p != null && s != null) Bands.cutLength(n, p, s) else null
     Result(R.string.band_result, length, "bandResult") { stringResource(R.string.band_formula, input(n!!), input(p!!), input(s!!)) }
@@ -161,11 +165,12 @@ private fun CircleSkirtCalculator() {
     var waist by rememberSaveable { mutableStateOf("") }
     var circle by rememberSaveable { mutableStateOf(CircleSkirt.FULL) }
     var length by rememberSaveable { mutableStateOf("") }
+    val lengthFocus = remember { FocusRequester() } // "down" would be a chip
     val w = Bands.parse(waist, CircleSkirt.WaistRange)
     val l = Bands.parse(length, CircleSkirt.LengthRange)
-    CmField(waist, { waist = it }, R.string.skirt_waist, "skirtWaist", w, R.string.skirt_hint)
+    CmField(waist, { waist = it }, R.string.skirt_waist, "skirtWaist", w, R.string.skirt_hint, onNext = { lengthFocus.requestFocus() })
     ChipChoice(null, CircleSkirt.entries, circle, { if (it == CircleSkirt.FULL) R.string.skirt_full else R.string.skirt_half }, "skirt") { circle = it }
-    CmField(length, { length = it }, R.string.skirt_length, "skirtLength", l)
+    CmField(length, { length = it }, R.string.skirt_length, "skirtLength", l, keyboardOptions = LastDecimal, modifier = Modifier.focusRequester(lengthFocus))
     val radius = w?.let(circle::waistRadius)
     val waistLine = SkirtLine(MaterialTheme.colorScheme.primary, dashed = false)
     val hemLine = SkirtLine(MaterialTheme.colorScheme.secondary, dashed = true)
@@ -249,24 +254,30 @@ private fun ButtonSpacingCalculator() {
     CmField(distance, { distance = it }, R.string.buttons_distance, "buttonsDistance", d, R.string.buttons_hint)
     LabeledTextField(
         count, { count = it }, stringResource(R.string.buttons_count), fieldModifier = Modifier.testTag("buttonsCount"),
-        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), isError = count.isNotBlank() && c == null,
+        keyboardOptions = LastDecimal.copy(keyboardType = KeyboardType.Number), isError = count.isNotBlank() && c == null,
     )
     Result(R.string.buttons_result, if (d != null && c != null) ButtonSpacing.gap(d, c) else null, "buttonsResult") {
         stringResource(R.string.buttons_formula, input(d!!), c!!)
     }
 }
 
-private val Decimal = KeyboardOptions(keyboardType = KeyboardType.Decimal)
+/** SPEC 11: Next goes to the field below, Done on a tool's last field closes the keyboard. */
+private val Decimal = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next)
+private val LastDecimal = Decimal.copy(imeAction = ImeAction.Done)
 
 /** A length that starts empty; [parsed] is [value] read, null = not a number in range. */
 @Composable
-private fun CmField(value: String, onChange: (String) -> Unit, @StringRes label: Int, tag: String, parsed: Double?, @StringRes hint: Int? = null) {
+private fun CmField(
+    value: String, onChange: (String) -> Unit, @StringRes label: Int, tag: String, parsed: Double?, @StringRes hint: Int? = null,
+    keyboardOptions: KeyboardOptions = Decimal, modifier: Modifier = Modifier, onNext: (() -> Unit)? = null,
+) {
     LabeledTextField(
         value, onChange, stringResource(label),
-        fieldModifier = Modifier.testTag(tag), suffix = stringResource(R.string.unit_cm), keyboardOptions = Decimal,
+        fieldModifier = modifier.testTag(tag), suffix = stringResource(R.string.unit_cm), keyboardOptions = keyboardOptions,
         supportingText = hint?.let { stringResource(it) },
         // Empty is not wrong yet, only unfinished.
         isError = value.isNotBlank() && parsed == null,
+        onNext = onNext,
     )
 }
 
