@@ -258,6 +258,7 @@ fun SewFarRoot(container: AppContainer) {
                         onOpenPerson = { nav.open(PersonRoute(it)) },
                         onOpenSetup = { nav.open(SetupRoute(it)) },
                         onOpenFabric = { nav.open(FabricRoute(it)) },
+                        onOpenProject = openProject,
                     )
                 }
                 composable<SewingRoomRoute> { entry ->

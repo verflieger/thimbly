@@ -16,16 +16,12 @@ Size where noted: S = a small change, M = a feature of its own, L = several feat
 
 ### Projects and patterns
 
-- **Sew again** (builds on what only Thimbly records: settings, size and measurements per project). A Done
-  project's page offers "Sew again": asks for the name (pre-filled), creates a Planned project with the same
-  patterns (with their size and adjustments), size, fabric text, person, machine settings and labels (not photos,
-  time or notes) and opens it.
-  Size hint: wherever a project links a pattern and a person, the Size section shows the last Done project of that
-  pattern for that person ("Last time: 122, height 118 cm (March 2026); now 127 cm") with a link to it. It is
-  computed from existing links and measurements, so it needs no schema or backup change. It only shows the
-  numbers and does not suggest a size (that is "Size suggestion" below).
-  With it, a Done project without patterns or settings shows one hint above the "Add details" row ("Add the pattern
-  and settings you used, so you can sew it again"; decided 2026-11-29).
+- **Size hint** (what "Sew again" on a Done project, SPEC 3.2, still lacks): wherever a project links a pattern and a
+  person, the Size section shows the last Done project of that pattern for that person ("Last time: 122, height 118 cm
+  (March 2026); now 127 cm") with a link to it. It is computed from existing links and measurements, so it needs no
+  schema or backup change. It only shows the numbers and does not suggest a size (that is "Size suggestion" below).
+- **Hint for Done projects:** one without patterns or settings shows one hint above the "Add details" row ("Add the
+  pattern and settings you used, so you can sew it again"; decided 2026-11-29).
 - **Many similar projects** (brainstormed 2026-12-12: several shirts from one pattern, and people who sew a lot or for
   a living). Suggested order; each part works alone, and none should need a schema change:
   1. Optional project names: "New project" asks for pattern, fabric and person, the name is optional. Without one the

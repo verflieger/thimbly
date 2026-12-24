@@ -1,5 +1,7 @@
 package at.mtr.sewfar.data
 
+import at.mtr.sewfar.data.db.ProjectEntity
+import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.ProjectStatus
 import java.time.LocalDate
 import java.time.ZoneOffset
@@ -283,5 +285,68 @@ class ProjectRepositoryTest {
         assertTrue(t.machines.observeValues(setup).first().isEmpty())
         t.machines.setValue(setup, "differential_feed", "1.5")
         assertEquals(1, t.count("setup_value", live = false))
+    }
+
+    /** SPEC 3.2: how it was sewn is copied, what belongs to the old piece is not. */
+    @Test
+    fun sewAgainCopiesHowItWasSewnAndNothingElse() = runTest {
+        val lena = t.persons.create("Lena")
+        val dress = t.patterns.create("Dress")
+        val collar = t.patterns.create("Collar")
+        val hat = t.patterns.create("Hat")
+        val machine = t.machines.create("Overlock")
+        val (seam, hem, zip) = listOf("Seam", "Hem", "Zip").map { t.machines.createSetup(machine, it) }
+        val jersey = t.fabrics.create(NewFabric("Jersey", amountCm = 300))
+        val old = t.projects.create("Twirl dress")
+        // Added in another order than created, one of each removed again.
+        for (id in listOf(hat, collar, dress)) t.projects.addPattern(old, id)
+        for (id in listOf(zip, hem, seam)) t.projects.addSetup(old, id)
+        for (tag in listOf("Summer", "Gift", "Alteration")) t.projects.addTag(old, tag)
+        val links = t.projects.observePatterns(old).first()
+        t.projects.setPatternDetails(links.single { it.patternId == dress }.linkId, "122", "lengthened 3 cm")
+        t.projects.removePattern(links.single { it.patternId == hat }.linkId)
+        t.projects.removeSetup(t.projects.observeSetups(old).first().single { it.setupId == zip }.linkId)
+        t.projects.removeTag(t.projects.observeTags(old).first().single { it.name == "Summer" }.linkId)
+        t.projects.addFabric(old, jersey)
+        t.projects.setFabricUsed(t.projects.observeFabrics(old).first().single().linkId, 120)
+        t.projects.addTime(old, t.time.day, 90)
+        val photo = t.photos.add(PhotoOwner.PROJECT, old) { TestDb.jpeg(40, 30).inputStream() }
+        t.photos.setCover(PhotoOwner.PROJECT, old, photo)
+        t.projects.setStatus(old, ProjectStatus.DONE)
+        t.projects.edit(old) { it.copy(personId = lena, size = "116", notes = "Fits", fabric = "Old text", learned = "Pre-wash", rating = 5) }
+        val before = t.projects.get(old)!!
+        val stash = t.fabrics.observeAll().first()
+        t.time.advance()
+
+        val new = t.projects.sewAgain(old)!!
+
+        val now = t.time.now
+        assertEquals(
+            ProjectEntity(id = new, name = "Twirl dress", personId = lena, size = "116", lastActivityAt = now, createdAt = now, updatedAt = now),
+            t.projects.get(new),
+        )
+        // The collar's empty size stays empty, unlike a newly linked first pattern's.
+        assertEquals(
+            listOf(Triple(collar, "", ""), Triple(dress, "122", "lengthened 3 cm")),
+            t.projects.observePatterns(new).first().map { Triple(it.patternId, it.size, it.adjustments) },
+        )
+        assertEquals(listOf(hem, seam), t.projects.observeSetups(new).first().map { it.setupId })
+        assertEquals(listOf("Gift", "Alteration"), t.projects.observeTags(new).first().map { it.name })
+        for (table in listOf("project_fabric", "time_entry")) assertEquals(table, 0, t.count(table, "projectId = '$new'", live = false))
+        assertEquals(0, t.count("photo", "ownerId = '$new'", live = false))
+
+        assertEquals(before, t.projects.get(old)) // also its place in the list
+        assertEquals(2, t.projects.observePatterns(old).first().size)
+        assertEquals(stash, t.fabrics.observeAll().first())
+        assertEquals(180, stash.single().remainingCm)
+        assertEquals(1, t.count("project_fabric"))
+    }
+
+    @Test
+    fun sewAgainOfADeletedProjectCreatesNothing() = runTest {
+        val id = t.projects.create("Shirt")
+        t.projects.delete(id)
+        assertNull(t.projects.sewAgain(id))
+        assertEquals(0, t.count("project"))
     }
 }

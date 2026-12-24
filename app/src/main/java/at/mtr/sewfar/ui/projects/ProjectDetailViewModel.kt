@@ -80,6 +80,9 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
 
     fun rename(name: String) = write { projects.edit(id) { it.copy(name = name.trim()) } }
 
+    /** Gives the new project's ID, null if it could not be stored (SPEC 3.2). */
+    fun sewAgain(): Deferred<String?> = container.saving.save { projects.sewAgain(id) }
+
     fun setStatus(status: ProjectStatus) = write { projects.setStatus(id, status) }
     fun setNotes(text: String) = write { projects.edit(id) { it.copy(notes = text) } }
     fun setSize(text: String) = write { projects.edit(id) { it.copy(size = text) } }

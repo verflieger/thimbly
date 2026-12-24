@@ -54,6 +54,21 @@ class ProjectRepository(
     }
 
     /**
+     * "Sew again" (SPEC 3.2): a new Planned project with the name, size, person, patterns, machine settings and labels of
+     * [id]; null if that is gone. Built field by field, so nothing else slips in.
+     */
+    suspend fun sewAgain(id: String): String? = db.withTransaction {
+        val old = dao.get(id) ?: return@withTransaction null
+        val new = Ids.random()
+        val now = time.nowMillis()
+        dao.insert(ProjectEntity(id = new, name = old.name, personId = old.personId, size = old.size, lastActivityAt = now, createdAt = now, updatedAt = now))
+        for (l in dao.patterns(id)) dao.insertPattern(ProjectPatternEntity(Ids.random(), new, l.patternId, l.sortOrder, l.size, l.adjustments, createdAt = now, updatedAt = now))
+        for (l in dao.setups(id)) dao.insertSetup(ProjectSetupEntity(Ids.random(), new, l.setupId, l.sortOrder, createdAt = now, updatedAt = now))
+        for (l in dao.tagsAny(id)) if (l.deletedAt == null) dao.insertTag(ProjectTagEntity(Ids.random(), new, l.name, l.sortOrder, createdAt = now, updatedAt = now))
+        new
+    }
+
+    /**
      * Applies [change] to the current row in one transaction, so concurrent edits of different fields don't overwrite
      * each other. Nothing happens if the project is gone. The status changes only through [setStatus].
      */

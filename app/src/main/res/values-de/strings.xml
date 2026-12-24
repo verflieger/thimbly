@@ -15,6 +15,7 @@
     <string name="status_planned">Geplant</string>
     <string name="status_in_progress">In Arbeit</string>
     <string name="status_done">Fertig</string>
+    <string name="project_sew_again">Nochmal nähen</string>
     <string name="project_new">Neues Projekt</string>
     <string name="project_name">Name</string>
     <string name="project_photos">Fotos</string>

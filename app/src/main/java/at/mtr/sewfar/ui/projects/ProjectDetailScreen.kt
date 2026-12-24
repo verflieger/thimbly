@@ -37,6 +37,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.InputChip
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
@@ -118,12 +119,15 @@ fun ProjectDetailScreen(
     onOpenPerson: (String) -> Unit,
     onOpenSetup: (String) -> Unit,
     onOpenFabric: (String) -> Unit,
+    onOpenProject: (String) -> Unit,
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val messages = LocalMessages.current
     val scope = rememberCoroutineScope()
     var dialog by rememberSaveable { mutableStateOf<PageDialog?>(null) }
     var sharing by remember { mutableStateOf(false) }
+    // "Sew again" is storing and opening the new project: stays set once stored, as this page then closes (SPEC 3.2).
+    var sewingAgain by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val resources = LocalResources.current
     val untitled = stringResource(R.string.project_untitled)
@@ -185,6 +189,22 @@ fun ProjectDetailScreen(
                         modifier = Modifier.testTag("status-$status"),
                     ) { Text(stringResource(status.label), maxLines = 1) }
                 }
+            }
+
+            if (project.status == ProjectStatus.DONE) {
+                OutlinedButton(
+                    onClick = {
+                        if (!sewingAgain) {
+                            sewingAgain = true
+                            val created = viewModel.sewAgain()
+                            scope.launch {
+                                val id = created.await()
+                                if (id == null) sewingAgain = false else withContext(Dispatchers.Main) { onOpenProject(id) }
+                            }
+                        }
+                    },
+                    modifier = Modifier.testTag("sewAgain"),
+                ) { Text(stringResource(R.string.project_sew_again)) }
             }
 
             if (trackTime || state.running != null) TimeSection(state, viewModel, onRemove = viewModel::deleteTime)

@@ -77,6 +77,7 @@ screens, fields and tabs).
   (2026-12-02: "Add details" in every "New …" form with more than a name). From "+", the new record's page opens; from a project's
   picker the new record is linked and the project stays open; a setting created on its machine's page leaves that
   page open. Every record is edited on its page, the same way everywhere.
+  The one exception is "Sew again" on a Done project (§3.2): it creates the project at once, without a dialog.
 - **Values on a record's page (2026-12-02):** the label with its ✎ and the value below are one tap target, so a tap
   anywhere on it edits it (not only on the text or ✎). **Every page shows only what is filled (2026-12-02; before,
   only projects and fabrics did, other pages showed "Tap to add" under each empty field):** its empty optional
@@ -220,6 +221,7 @@ screens, fields and tabs).
   the tags and people of the projects as chips ("Labels", "People"); a tap searches for one, so filtering is the search
   (no separate filter row, 2026-11-27). No match shows "Nothing found."; back closes the search.
 - "New project" asks for the name, creates a Planned project and opens it.
+- "Sew again" on a Done project's page creates a Planned one from it (§3.2).
 
 ### 3.2 Project page
 
@@ -228,7 +230,8 @@ One scrolling page. The top bar shows the name with ✎ (rename dialog), share a
 Above the sections, the cover photo (§3.5) fills the content width at 4:3 (cropped) once the project has a photo
 (2026-11-28); a tap opens it in the viewer. A project without photos starts with the status.
 
-1. Status: Planned · In progress · Done (segmented buttons).
+1. Status: Planned · In progress · Done (segmented buttons). While Done, below it an outlined button **"Sew again" /
+   "Nochmal nähen"** (2026-12-24).
 2. Time (§3.3).
 3. Photos (§3.5).
 4. Patterns, one row each (2026-12-01; before chips): "Pattern · Type" (§4.1) with × (removes, with Undo) and below
@@ -302,6 +305,17 @@ Removing a link, the person, a tag or a time entry offers Undo.
 and stops a running timer. Leaving Done keeps the finish date (2026-11-29; it used to be cleared without Undo): it is
 hidden and unused (measurements, gallery) until the project is Done again, which brings it back, unless the start
 was moved after it in the meantime (then today).
+
+**Sew again (2026-12-24):** creates a Planned project from this Done one and opens it (§2: one back returns home). Nothing
+is asked.
+- Copied: name, size, person, and the links to patterns (with size and adjustments), machine settings and labels, in
+  their order. Links that were removed are not.
+- Not copied: fabrics and notions with their amounts, photos and cover, time, notes, start and finish date. So the stash
+  doesn't change; picking a fabric asks for its amount as always. The person's measurements aren't stored with a project.
+- The Done project doesn't change, nor does its place in the list.
+- All rows are stored in one transaction. If that fails, the page stays open with §2's message.
+- The button does nothing while the new project is being stored and opened, so a double tap creates one.
+- No Undo bar, as for "New project"; the new project is deleted like any other (§6).
 
 ### 3.3 Time tracking
 
@@ -875,7 +889,8 @@ automatic backup's folder, §8.1), About
   left, deleting a project before and after the purge, with Undo, and in a backup made in between), measurements (correcting, redating and deleting with Undo, and
   what a finished project then shows; two on one day), fabric types and materials (every old type through the migration and through a restore,
   also from a format 12 backup), several photos at once (rows and amounts, the way back to one photo, discarding, rotating, failed
-  photos, order, Undo), changes, deletions and Undo that can't be stored, Undo after turning the phone, adding photos (failed ones, full storage, recreation while preparing), several colours (adding, removing, order, unknown names), duration and price parsing, search, purchases.
+  photos, order, Undo), changes, deletions and Undo that can't be stored, Undo after turning the phone, adding photos (failed ones, full storage, recreation while preparing), several colours (adding, removing, order, unknown names), duration and price parsing, search, purchases,
+  sewing again (what is copied and what is not, the stash and the old project unchanged, a double tap, a failure).
 - Compose UI tests: navigation, creating a project with a pattern (New pattern dialog with type) and a machine
   setting (New machine dialog) inline, a tag from the suggestions filtering the search, a pattern type grouping the
   Sewing room (picked, changed, deselected), adding a purchase, filtering the totals by category and editing and deleting

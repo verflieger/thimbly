@@ -220,6 +220,9 @@ interface ProjectDao {
     @Query("SELECT * FROM project_pattern WHERE projectId = :projectId AND patternId = :patternId")
     suspend fun getPatternAny(projectId: String, patternId: String): ProjectPatternEntity?
 
+    @Query("SELECT * FROM project_pattern WHERE projectId = :projectId AND deletedAt IS NULL")
+    suspend fun patterns(projectId: String): List<ProjectPatternEntity>
+
     @Query("SELECT COALESCE(MAX(sortOrder) + 1, 0) FROM project_pattern WHERE projectId = :projectId")
     suspend fun nextPatternOrder(projectId: String): Int
 
@@ -302,6 +305,9 @@ interface ProjectDao {
 
     @Query("SELECT * FROM project_setup WHERE projectId = :projectId AND setupId = :setupId")
     suspend fun getSetupAny(projectId: String, setupId: String): ProjectSetupEntity?
+
+    @Query("SELECT * FROM project_setup WHERE projectId = :projectId AND deletedAt IS NULL")
+    suspend fun setups(projectId: String): List<ProjectSetupEntity>
 
     @Query("SELECT COALESCE(MAX(sortOrder) + 1, 0) FROM project_setup WHERE projectId = :projectId")
     suspend fun nextSetupOrder(projectId: String): Int

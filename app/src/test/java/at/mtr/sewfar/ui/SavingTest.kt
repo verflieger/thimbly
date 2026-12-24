@@ -15,6 +15,7 @@ import androidx.room.withTransaction
 import at.mtr.sewfar.MainActivity
 import at.mtr.sewfar.SewFarApp
 import at.mtr.sewfar.data.NewFabric
+import at.mtr.sewfar.domain.ProjectStatus
 import at.mtr.sewfar.ui.common.Messages
 import at.mtr.sewfar.ui.common.Saving
 import java.io.File
@@ -144,6 +145,23 @@ class SavingTest {
         waitFor(NotSaved)
         compose.onNodeWithTag("newProject").assertExists()
         assertEquals(emptyList<String>(), projects())
+    }
+
+    /** SPEC 3.2: the last row fails, so nothing half-copied stays, the page stays open and the button works again. */
+    @Test
+    fun sewingAgainThatCannotBeStoredLeavesNothing() {
+        val id = openProject("Coat")
+        runBlocking { c.projects.addTag(id, "Winter"); c.projects.setStatus(id, ProjectStatus.DONE) }
+        waitForTag("sewAgain")
+        failWrites("INSERT ON project_tag")
+        compose.onNodeWithTag("sewAgain").performScrollTo().performClick()
+        waitFor(NotSaved)
+        compose.onNodeWithTag("sewAgain").assertExists()
+        assertEquals(listOf("Coat"), projects())
+
+        runBlocking { c.database.withTransaction { c.database.openHelper.writableDatabase.execSQL("DROP TRIGGER broken") } }
+        compose.onNodeWithTag("sewAgain").performScrollTo().performClick()
+        compose.waitUntil(5_000) { projects() == listOf("Coat", "Coat") }
     }
 
     /** The fabric's expense fails: neither stays (SPEC 4.4). */

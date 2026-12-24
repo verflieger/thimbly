@@ -29,6 +29,7 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import kotlinx.coroutines.flow.first
 import at.mtr.sewfar.domain.MachineType
+import at.mtr.sewfar.domain.ProjectStatus
 import org.junit.After
 import androidx.compose.ui.semantics.SemanticsActions
 import org.junit.Rule
@@ -655,5 +656,36 @@ class ProjectFlowTest {
         compose.waitForIdle()
         val projects = (compose.activity.application as SewFarApp).container.projects
         assertEquals(1, runBlocking { projects.observeAll().first().size })
+    }
+
+    /** SPEC 3.2: only a Done project offers it; the new one opens with only home below it, and a double tap creates one. */
+    @Test
+    fun sewAgainOpensOneNewPlannedProject() {
+        val projects = (compose.activity.application as SewFarApp).container.projects
+        val old = runBlocking { projects.create("Twirl dress").also { projects.edit(it) { p -> p.copy(notes = "Lined bodice") } } }
+        waitFor("Twirl dress")
+        compose.onNodeWithText("Twirl dress").performClick()
+        pageOpen()
+        for (status in listOf("PLANNED", "IN_PROGRESS")) {
+            compose.onNodeWithTag("status-$status").performScrollTo().performClick()
+            compose.waitUntil(5_000) { runBlocking { projects.get(old)!!.status.name } == status }
+            compose.waitForIdle()
+            compose.onNodeWithTag("sewAgain").assertDoesNotExist()
+        }
+        compose.onNodeWithTag("status-DONE").performClick()
+        waitForTag("sewAgain")
+        compose.onNodeWithText("Sew again").assertExists()
+
+        val tap = compose.onNodeWithTag("sewAgain").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
+        compose.runOnUiThread { repeat(2) { tap() } }
+        compose.waitUntil(5_000) { compose.onAllNodesWithText("Lined bodice").fetchSemanticsNodes().isEmpty() }
+        pageOpen()
+        compose.onNodeWithTag("sewAgain").assertDoesNotExist()
+        compose.onNodeWithText("Twirl dress").assertExists()
+        assertEquals(listOf(ProjectStatus.PLANNED, ProjectStatus.DONE), runBlocking { projects.observeAll().first().map { it.status } })
+        back()
+        waitForTag("newProject")
+        waitFor("Planned (1)")
+        waitFor("Done (1)")
     }
 }
