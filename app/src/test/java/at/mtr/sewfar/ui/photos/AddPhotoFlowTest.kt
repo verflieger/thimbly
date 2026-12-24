@@ -6,6 +6,7 @@ import android.content.Intent
 import android.net.Uri
 import android.provider.MediaStore
 import android.system.OsConstants
+import androidx.compose.ui.test.assertTextContains
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
@@ -16,6 +17,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
+import androidx.core.content.FileProvider
 import androidx.core.content.IntentCompat
 import at.mtr.sewfar.MainActivity
 import at.mtr.sewfar.SewFarApp
@@ -28,6 +30,7 @@ import java.util.concurrent.CountDownLatch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
+import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -44,6 +47,10 @@ class AddPhotoFlowTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
     private val c get() = (compose.activity.application as SewFarApp).container
     private val full = "Not enough storage space. Free some up and try again."
+
+    /** It keeps the folders of the test before, which are gone. */
+    @Before fun forgetFileProviderFolders() =
+        (FileProvider::class.java.getDeclaredField("sCache").apply { isAccessible = true }.get(null) as MutableMap<*, *>).clear()
 
     private fun waitForTag(tag: String) = compose.waitUntil(10_000) { compose.onAllNodesWithTag(tag).fetchSemanticsNodes().isNotEmpty() }
     private fun waitForText(text: String) = compose.waitUntil(10_000) { compose.onAllNodes(hasText(text)).fetchSemanticsNodes().isNotEmpty() }
@@ -116,6 +123,18 @@ class AddPhotoFlowTest {
             }
         }
         assertEquals(0, File(compose.activity.cacheDir, "camera").list().orEmpty().size)
+    }
+
+    @Test
+    fun withoutACameraAppTheFormSaysSoAndKeepsWhatWasTyped() {
+        openForm("PATTERNS")
+        compose.onNodeWithTag("dialogText").performTextInput("Raglan")
+        shadowOf(compose.activity.application).checkActivities(true) // an intent that no app takes throws, as on a phone
+        compose.onNodeWithTag("addPhoto").performScrollTo().performClick()
+        compose.onNodeWithText("Take photo").performClick()
+        waitForTag("batchNotes")
+        compose.onNodeWithTag("batchNotes").assertTextEquals("1 photo could not be added")
+        compose.onNodeWithTag("dialogText").assertTextContains("Raglan")
     }
 
     @Test

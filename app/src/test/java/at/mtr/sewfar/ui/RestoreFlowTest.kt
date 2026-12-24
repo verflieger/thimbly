@@ -118,6 +118,16 @@ class RestoreFlowTest {
         compose.waitUntil(5_000) { !importCopy.exists() }
     }
 
+    /** SPEC 8.2: another app may still be reading a newer one. */
+    @Test
+    fun theAppStartRemovesSharedBackupsOlderThanADay() {
+        val (old, new) = listOf("old.zip", "new.zip").map { File(app.cacheDir, "exports/$it").apply { parentFile!!.mkdirs(); writeText("x") } }
+        old.setLastModified(System.currentTimeMillis() - 86_460_000)
+        app.container.purgeInBackground()
+        compose.waitUntil(5_000) { !old.exists() }
+        assertTrue(new.exists())
+    }
+
     /** SPEC 8.2: while a photo swap is unfinished, the purge on start leaves photo files without a row alone. */
     @Test
     fun theAppStartKeepsPhotoFilesOfAnUnfinishedSwap() {

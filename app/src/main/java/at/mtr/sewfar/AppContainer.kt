@@ -30,6 +30,7 @@ import at.mtr.sewfar.data.photos.PhotoLoader
 import at.mtr.sewfar.data.photos.PhotoResult
 import at.mtr.sewfar.ui.common.Messages
 import at.mtr.sewfar.ui.common.Saving
+import at.mtr.sewfar.ui.common.removeOldShares
 import at.mtr.sewfar.ui.photos.problem
 import androidx.compose.material3.SnackbarHostState
 import kotlinx.coroutines.CoroutineScope
@@ -112,6 +113,7 @@ class AppContainer(private val context: Context) {
             settings.setAutoBackupFolder(folder.toString())
             previous?.let(Uri::parse)?.takeIf { it != folder }?.let { SafBackupFolder.release(context, it) }
             AutoBackupWorker.schedule(context, enabled = true) // in appScope: leaving the screen doesn't skip it
+            if (previous != null) AutoBackupWorker.runNow(context) // the weekly schedule goes on, but the new folder is empty
         }
     }.onFailure { Log.w("SewFar", "Could not use the backup folder", it) }.isSuccess
 
@@ -185,7 +187,7 @@ class AppContainer(private val context: Context) {
 
     /**
      * On start: finish or roll back a photo swap an interrupted import left behind (SPEC 8.2), then purge what was
-     * deleted before the Undo window (SPEC 6), then remove what a killed restore left. Order matters: the
+     * deleted before the Undo window (SPEC 6), then remove old shared files and what a killed restore left. Order matters: the
      * file purge must see the final folder.
      */
     fun purgeInBackground() {
@@ -196,6 +198,7 @@ class AppContainer(private val context: Context) {
             runCatching { database.projectDao().foldFabricIntoNotes(time.nowMillis()) }
                 .onFailure { android.util.Log.e("SewFar", "Moving the fabric notes to notes failed", it) }
             purge()
+            removeOldShares(context)
             runCatching { backup.removeLeftovers() }.onFailure { android.util.Log.e("SewFar", "Removing restore leftovers failed", it) }
         }
     }

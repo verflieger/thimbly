@@ -9,15 +9,20 @@ import java.io.OutputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
+private fun shareDir(context: Context) = File(context.cacheDir, "exports")
+
+/** Deletes shared files older than a day; on start, too, as a shared backup is a second copy of all photos (SPEC 8.2). */
+fun removeOldShares(context: Context) =
+    shareDir(context).listFiles().orEmpty().filter { it.lastModified() < System.currentTimeMillis() - 86_400_000L }.forEach { it.delete() }
+
 /**
  * Writes [name] into the cache's share folder and opens the share sheet for it (backups SPEC 8.2, photos SPEC 3.5).
  * Older shares are removed after a day; a share still being read by another app stays intact.
  */
 suspend fun shareFile(context: Context, name: String, mimeType: String, write: suspend (OutputStream) -> Unit) {
     val file = withContext(Dispatchers.IO) {
-        val dir = File(context.cacheDir, "exports").apply { mkdirs() }
-        dir.listFiles().orEmpty().filter { it.lastModified() < System.currentTimeMillis() - 86_400_000L }.forEach { it.delete() }
-        File(dir, name).also { f ->
+        removeOldShares(context)
+        File(shareDir(context).apply { mkdirs() }, name).also { f ->
             try {
                 f.outputStream().use { write(it) }
             } catch (e: Throwable) {

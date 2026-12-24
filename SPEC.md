@@ -360,7 +360,8 @@ from an imported older backup) is appended to the notes.
 - **Photos that can't be added (2026-12-23):** wherever photos are added (the photo row, the "New …" forms, several at
   once), the good ones are kept and the app says how many failed: "2 photos could not be added" / "2 Fotos konnten nicht
   hinzugefügt werden", with §8.2's message about the storage space below it if that was full. The photo row says it in the
-  snackbar; a form says it below its photo tile until the next photo is chosen.
+  snackbar; a form says it below its photo tile until the next photo is chosen. "Take photo" on a phone without a camera app
+  counts as one failed photo (2026-12-24).
   - A form keeps a photo that is still being prepared when the phone is rotated, from the gallery and the camera; Save
     waits for it. A photo that can no longer be read after Android closed the app counts as not added.
   - A form's photo is prepared once, in its final size, and only moved into place on Save; "Fine photos" (§9) counts when it
@@ -837,7 +838,9 @@ are rejected with their own message.
 
 ### 8.2 Export, import, automatic backup
 
-- **Export:** save via the system dialog (`thimbly-backup-YYYY-MM-DD-HHmmss.zip`) or share.
+- **Export:** save via the system dialog (`thimbly-backup-YYYY-MM-DD-HHmmss.zip`) or share. The photos go into the zip without
+  compressing them again, as JPEGs hardly get smaller; `backup.json` is compressed (2026-12-24). The copy made for sharing is deleted
+  after a day, on the next start or share (2026-12-24).
 - **Import replaces all data:** reject newer formats; only flat `photos/<id>.jpg` entries are
   extracted, other entries are ignored (no zip slip); validate one `backup.json`; confirm with counts;
   write a safety export (restorable via "Undo last restore"); extract photos to `photos.new`; replace all tables in
@@ -856,7 +859,7 @@ are rejected with their own message.
   nothing else touched; an old one that can't be deleted is no error, the next run tries again, 2026-12-22). One that Android
   cut off by killing the app never counts as one of the 5, and the next run deletes it once the new backup is complete: the phone notes a backup's name before writing
   it and clears it once the backup is complete; a note that can't be written doesn't stop the backup (2026-12-23). While it is off, Settings suggests a Google Drive folder or one that a sync app copies to the cloud or a
-  computer, so the backups survive losing the phone (2026-12-15). Errors (e.g. folder gone) are shown in Settings with "Choose folder again". If "Back up now" can't even store its job
+  computer, so the backups survive losing the phone (2026-12-15). Errors (e.g. folder gone) are shown in Settings with "Choose folder again", which also makes a backup at once, as the new folder has none (2026-12-24). If "Back up now" can't even store its job
   (storage full), a message says so, with the words of the other backup jobs (2026-12-23).
 - **One backup job at a time (2026-11-29):** export, share, restore and the automatic backup never run at once (they
   share temp files and the photo folders). Settings shows a progress bar and disables its buttons while one runs, also

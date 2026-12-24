@@ -1,6 +1,7 @@
 package at.mtr.sewfar.ui
 
 import android.annotation.SuppressLint
+import android.net.Uri
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -30,6 +31,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -85,6 +87,28 @@ class SettingsScreenTest {
             compose.waitUntil(5_000) { compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty() }
         } finally {
             runBlocking { container.settings.recordAutoBackup(success = true, error = null, at = 0) }
+        }
+    }
+
+    /** SPEC 8.2: the weekly schedule goes on, so without this the new folder could stay empty for a week. */
+    @SuppressLint("RestrictedApi")
+    @Test
+    fun choosingTheBackupFolderAgainBacksUpAtOnce() {
+        val work = WorkManagerImpl(ApplicationProvider.getApplicationContext(), Configuration.Builder().setExecutor { }.build()) // stores jobs, runs none
+        WorkManagerImpl.setDelegate(work)
+        val folder = Uri.parse("content://folder/tree/1")
+        fun jobs() = work.getWorkInfosForUniqueWork("auto-backup-now").get().size
+        try {
+            runBlocking {
+                assertTrue(container.useAutoBackupFolder(folder))
+                assertEquals("the weekly job itself starts at once", 0, jobs())
+                assertTrue(container.useAutoBackupFolder(folder))
+                assertEquals(1, jobs())
+            }
+        } finally {
+            WorkManagerImpl.setDelegate(null)
+            work.closeDatabase()
+            runBlocking { container.settings.setAutoBackupFolder(null) }
         }
     }
 

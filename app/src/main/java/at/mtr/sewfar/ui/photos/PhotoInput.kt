@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui.photos
 
+import android.content.ActivityNotFoundException
 import android.content.res.Resources
 import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
@@ -76,7 +77,12 @@ fun rememberTakePhoto(onPhoto: (PickedPhoto) -> Unit): () -> Unit {
     return {
         val file = (context.applicationContext as SewFarApp).container.photoIntake.cameraFile()
         pendingPath = file.path
-        launcher.launch(FileProvider.getUriForFile(context, "${context.packageName}.camera", file))
+        try {
+            launcher.launch(FileProvider.getUriForFile(context, "${context.packageName}.camera", file))
+        } catch (_: ActivityNotFoundException) { // no camera app: like a photo that can't be read, so each place says so in its way
+            pendingPath = null
+            onPhoto(PickedPhoto.temp(file))
+        }
     }
 }
 
