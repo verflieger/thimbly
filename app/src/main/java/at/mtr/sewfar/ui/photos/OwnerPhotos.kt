@@ -7,7 +7,6 @@ import at.mtr.sewfar.data.db.PhotoEntity
 import at.mtr.sewfar.data.oldestCovers
 import at.mtr.sewfar.data.photos.PhotoEdit
 import at.mtr.sewfar.data.photos.PhotoImportException
-import at.mtr.sewfar.data.photos.PhotoResult
 import at.mtr.sewfar.data.photos.PickedPhoto
 import at.mtr.sewfar.domain.PhotoOwner
 import kotlinx.coroutines.CoroutineScope
@@ -35,11 +34,11 @@ class OwnerPhotos(private val container: AppContainer, private val owner: PhotoO
         if (owner == PhotoOwner.PROJECT) coverOf(list, pin) else oldestCovers(mapOf(ownerId to pin), list)[ownerId]
     }.stateIn(scope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /** Adds photos and then tells [onDone], also when the page was left or recreated meanwhile. */
-    fun add(picked: List<PickedPhoto>, onDone: (PhotoResult<String>) -> Unit) {
+    /** Adds photos and says which failed, or calls [onAdded] if none did, also when the page was left or recreated meanwhile. */
+    fun add(picked: List<PickedPhoto>, onAdded: () -> Unit = {}) {
         container.appScope.launch {
             val result = container.photoIntake.addTo(owner, ownerId, picked)
-            withContext(Dispatchers.Main) { onDone(result) }
+            if (result.failed > 0) container.showPhotoProblem(result) else withContext(Dispatchers.Main) { onAdded() }
         }
     }
 

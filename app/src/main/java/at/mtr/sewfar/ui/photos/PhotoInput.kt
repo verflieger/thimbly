@@ -35,7 +35,6 @@ import at.mtr.sewfar.SewFarApp
 import at.mtr.sewfar.data.photos.ImageProcessor
 import at.mtr.sewfar.data.photos.PhotoResult
 import at.mtr.sewfar.data.photos.PickedPhoto
-import at.mtr.sewfar.ui.common.LocalMessages
 import kotlinx.coroutines.Dispatchers
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -100,14 +99,6 @@ fun PhotoResult<*>.problem(res: Resources): String? = if (failed == 0) null else
     res.getQuantityString(R.plurals.photos_failed, failed, failed),
     if (storageFull) res.getString(R.string.backup_error_storage_full) else null,
 ).joinToString("\n")
-
-/** Shows a result's [problem], if any, in the message bar; may be called after the screen is gone. */
-@Composable
-fun photoProblemMessage(): (PhotoResult<*>) -> Unit {
-    val messages = LocalMessages.current
-    val res = LocalResources.current
-    return { result -> result.problem(res)?.let(messages::show) }
-}
 
 /**
  * The photos of a "New …" form (SPEC 3.5), from [rememberFormPhotos]: [add] what was chosen, wait while [preparing], then take the prepared

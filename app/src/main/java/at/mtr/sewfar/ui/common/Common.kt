@@ -298,7 +298,8 @@ fun DeleteButton(name: String, note: String? = null, onDelete: () -> Unit) {
 
 /**
  * Closes a page whose record is [gone]. Waits until the page is ready, as [onBack] ignores one that is still opening: the
- * deletion may finish just while the phone is turned.
+ * deletion may finish just while the phone is turned. The delete button also closes its page itself: by the time the
+ * record is [gone] the page is already empty, and it would stay on screen blank for a moment.
  */
 @Composable
 fun CloseWhen(gone: Boolean, onBack: () -> Unit) {

@@ -63,7 +63,6 @@ fun PhotoStrip(photos: OwnerPhotos, onOpen: (String) -> Unit) {
     val messages = LocalMessages.current
     val addedText = stringResource(R.string.photo_added)
     val anotherText = stringResource(R.string.photo_another)
-    val showProblem = photoProblemMessage()
     // The snackbar outlives this row; its action may only reopen the camera while this row's launcher is registered.
     // shortcut: after a rotation the old bar's action does nothing; tap "Add photo" again.
     val alive = remember { AtomicBoolean(true) }
@@ -71,12 +70,9 @@ fun PhotoStrip(photos: OwnerPhotos, onOpen: (String) -> Unit) {
     lateinit var takePhoto: () -> Unit
     // The system camera returns one photo per launch, so offer the next one (SPEC 3.5).
     takePhoto = rememberTakePhoto { photo ->
-        photos.add(listOf(photo)) {
-            if (it.failed > 0) showProblem(it)
-            else messages.showAction(addedText, anotherText) { if (alive.get()) takePhoto() }
-        }
+        photos.add(listOf(photo)) { messages.showAction(addedText, anotherText) { if (alive.get()) takePhoto() } }
     }
-    val pickPhotos = rememberPickPhotos(max = null) { photos.add(it, showProblem) }
+    val pickPhotos = rememberPickPhotos(max = null) { photos.add(it) }
     val px = with(LocalDensity.current) { 192.dp.roundToPx() }
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         SectionLabel(stringResource(R.string.project_photos))
