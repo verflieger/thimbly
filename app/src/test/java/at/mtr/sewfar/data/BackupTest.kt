@@ -33,7 +33,6 @@ import java.io.OutputStream
 import java.nio.file.Files
 import java.time.LocalDateTime
 import java.util.zip.ZipEntry
-import java.util.zip.ZipFile
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlinx.coroutines.flow.first
@@ -109,21 +108,6 @@ class BackupTest {
         val file = File(base, "custom-${entries.size}-${System.nanoTime()}.zip")
         ZipOutputStream(file.outputStream()).use { zip -> entries.forEach { (name, bytes) -> zip.putNextEntry(ZipEntry(name)); zip.write(bytes); zip.closeEntry() } }
         return file
-    }
-
-    /** SPEC 8.2: a JPEG hardly gets smaller, and trying takes most of the time. */
-    @Test
-    fun onlyTheTablesAreCompressed() = runTest {
-        val (_, photo) = sampleData()
-        t.photoFiles.file(photo).writeBytes(ByteArray(100_000)) // would shrink to almost nothing
-        val zip = File(base, "sizes.zip").apply { writeBytes(exportBytes()) }
-        ZipFile(zip).use { z ->
-            val (json, jpeg) = listOf("backup.json", "photos/$photo.jpg").map(z::getEntry)
-            assertTrue(json.compressedSize < json.size)
-            assertTrue(jpeg.compressedSize >= jpeg.size)
-        }
-        backup.import(backup.prepareImport(zip.inputStream()))
-        assertEquals(100_000, t.photoFiles.file(photo).length())
     }
 
     @Test

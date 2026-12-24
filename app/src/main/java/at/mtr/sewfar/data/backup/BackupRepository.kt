@@ -20,7 +20,6 @@ import java.io.OutputStream
 import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.time.Instant
-import java.util.zip.Deflater
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
@@ -149,7 +148,7 @@ class BackupRepository(
             zip.putNextEntry(ZipEntry(JSON_ENTRY))
             zip.write(json.encodeToString(JsonObject.serializer(), root).toByteArray())
             zip.closeEntry()
-            zip.setLevel(Deflater.NO_COMPRESSION) // JPEGs hardly get smaller, and trying takes most of the time
+            // Never change the compression level in here: on Android 11 to 13 (zlib 1.2.11) that corrupts the next photo.
             livePhotoIds.forEach { id ->
                 val file = photoFiles.file(id)
                 if (file.exists()) {

@@ -838,9 +838,8 @@ are rejected with their own message.
 
 ### 8.2 Export, import, automatic backup
 
-- **Export:** save via the system dialog (`thimbly-backup-YYYY-MM-DD-HHmmss.zip`) or share. The photos go into the zip without
-  compressing them again, as JPEGs hardly get smaller; `backup.json` is compressed (2026-12-24). The copy made for sharing is deleted
-  after a day, on the next start or share (2026-12-24).
+- **Export:** save via the system dialog (`thimbly-backup-YYYY-MM-DD-HHmmss.zip`) or share. The copy made for sharing is
+  deleted after a day, on the next start or share (2026-12-24).
 - **Import replaces all data:** reject newer formats; only flat `photos/<id>.jpg` entries are
   extracted, other entries are ignored (no zip slip); validate one `backup.json`; confirm with counts;
   write a safety export (restorable via "Undo last restore"); extract photos to `photos.new`; replace all tables in
