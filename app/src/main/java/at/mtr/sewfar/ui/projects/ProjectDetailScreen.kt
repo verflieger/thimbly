@@ -131,6 +131,7 @@ fun ProjectDetailScreen(
     val resources = LocalResources.current
     val untitled = stringResource(R.string.project_untitled)
     val pdfFailed = stringResource(R.string.pdf_failed)
+    val createdText = stringResource(R.string.project_created)
 
     // Deleted elsewhere: nothing to show.
     CloseWhen(state.loaded && state.project == null, onBack)
@@ -198,7 +199,10 @@ fun ProjectDetailScreen(
                             val created = viewModel.sewAgain()
                             scope.launch {
                                 val id = created.await()
-                                if (id == null) sewingAgain = false else withContext(Dispatchers.Main) { onOpenProject(id) }
+                                if (id == null) sewingAgain = false else withContext(Dispatchers.Main) {
+                                    onOpenProject(id)
+                                    messages.show(createdText)
+                                }
                             }
                         }
                     }

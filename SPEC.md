@@ -311,6 +311,8 @@ is asked.
 - The Done project doesn't change, nor does its place in the list.
 - All rows are stored in one transaction. If that fails, the page stays open with §2's message.
 - The chip does nothing while the new project is being stored and opened, so a double tap creates one.
+- Once it is stored, the new page shows the message "New project created" / "Neues Projekt angelegt", as it looks much like
+  the old one; an Undo bar still on screen stays, and the message follows it (§6). "New project" shows none.
 - No Undo bar, as for "New project"; the new project is deleted like any other (§6).
 
 ### 3.3 Time tracking

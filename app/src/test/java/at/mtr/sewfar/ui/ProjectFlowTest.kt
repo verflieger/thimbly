@@ -597,6 +597,7 @@ class ProjectFlowTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithText("Lined bodice").fetchSemanticsNodes().isEmpty() }
         pageOpen()
         compose.onNodeWithTag("sewAgain").assertDoesNotExist()
+        waitFor("New project created")
         compose.onNodeWithText("Twirl dress").assertExists()
         assertEquals(listOf(ProjectStatus.PLANNED, ProjectStatus.DONE), runBlocking { projects.observeAll().first().map { it.status } })
         back()
