@@ -4,13 +4,13 @@ import androidx.annotation.StringRes
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
@@ -32,22 +32,25 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.AbsoluteAlignment
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import at.mtr.sewfar.R
 import at.mtr.sewfar.domain.Bands
@@ -60,7 +63,6 @@ import at.mtr.sewfar.ui.common.currentLocale
 import at.mtr.sewfar.ui.common.formatCm
 import at.mtr.sewfar.ui.common.numberInput
 import java.text.DecimalFormat
-import kotlin.math.sqrt
 
 /** One tool: its name and, in the list, one line on what it works out (SPEC 11). */
 enum class Tool(@param:StringRes val title: Int, @param:StringRes val line: Int) {
@@ -185,36 +187,55 @@ private class SkirtLine(private val color: Color, private val dashed: Boolean) {
     }
 }
 
-/** SPEC 11.2: the fabric to cut, a ring or half a ring, with both radii from the middle; the proportions are fixed. */
+/**
+ * SPEC 11.2: the folded fabric with the quarter ring to cut and both radii from its corner, in fixed proportions. The
+ * top edge is always a fold, the left edge only for the full circle.
+ */
 @Composable
 private fun SkirtDrawing(circle: CircleSkirt, waistLine: SkirtLine, hemLine: SkirtLine) {
     val full = circle == CircleSkirt.FULL
     val description = stringResource(if (full) R.string.skirt_drawing_full else R.string.skirt_drawing_half)
-    val fabric = MaterialTheme.colorScheme.surfaceContainerHighest
-    val edge = MaterialTheme.colorScheme.outline
-    Canvas(
-        Modifier.fillMaxWidth().wrapContentWidth().padding(vertical = 4.dp).size(200.dp, if (full) 200.dp else 102.dp)
-            .testTag("skirtDrawing").semantics { contentDescription = description; role = Role.Image },
+    val colors = MaterialTheme.colorScheme
+    val label = MaterialTheme.typography.labelLarge
+    Column(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp).testTag("skirtDrawing")
+            .clearAndSetSemantics { contentDescription = description; role = Role.Image },
+        horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val stroke = 2.dp.toPx()
-        val outer = size.width / 2 - stroke
-        val inner = outer / 3
-        val middle = Offset(size.width / 2, if (full) size.height / 2 else stroke)
-        val sweep = if (full) 360f else 180f
-        val ring = Path().apply {
-            arcTo(Rect(middle, outer), 0f, sweep / 2, forceMoveTo = true)
-            arcTo(Rect(middle, outer), sweep / 2, sweep / 2, forceMoveTo = false)
-            if (full) close()
-            arcTo(Rect(middle, inner), sweep, -sweep / 2, forceMoveTo = full)
-            arcTo(Rect(middle, inner), sweep / 2, -sweep / 2, forceMoveTo = false)
-            close()
+        Text(stringResource(R.string.skirt_edge_fold), style = label)
+        Box {
+            Canvas(Modifier.size(170.dp)) {
+                val thin = 2.dp.toPx()
+                val fold = 6.dp.toPx()
+                val corner = Offset.Zero
+                val outer = size.width * 0.92f
+                val inner = outer / 3
+                drawRect(colors.surfaceContainerLow)
+                clipRect {
+                    drawCircle(colors.surfaceContainerHighest, outer, corner)
+                    drawCircle(colors.surfaceContainerLow, inner, corner)
+                    for (radius in listOf(inner, outer)) drawCircle(colors.outline, radius, corner, style = Stroke(thin))
+                }
+                drawRect(colors.outline, style = Stroke(thin))
+                drawLine(colors.onSurfaceVariant, corner, Offset(size.width, 0f), fold)
+                if (full) drawLine(colors.onSurfaceVariant, corner, Offset(0f, size.height), fold)
+                // 65° and 35° below the top edge, well away from both edges and from each other.
+                waistLine.draw(this, corner, Offset(0.423f, 0.906f) * inner)
+                hemLine.draw(this, corner, Offset(0.819f, 0.574f) * outer)
+                // Wider than a fold, so it stands out where two of them meet.
+                drawCircle(colors.onSurface, 7.dp.toPx(), corner)
+            }
+            // Reads upwards, left of the edge; it takes no width, so the square stays in the middle.
+            Text(
+                stringResource(if (full) R.string.skirt_edge_fold else R.string.skirt_edge_open), style = label,
+                modifier = Modifier.align(AbsoluteAlignment.CenterLeft).layout { text, _ ->
+                    val placed = text.measure(Constraints())
+                    layout(0, placed.width) {
+                        placed.place(-(placed.width + placed.height) / 2 - 8.dp.roundToPx(), (placed.width - placed.height) / 2)
+                    }
+                }.rotate(-90f),
+            )
         }
-        drawPath(ring, fabric)
-        drawPath(ring, edge, style = Stroke(stroke))
-        // Down to the left and to the right, which is on the fabric in both drawings.
-        waistLine.draw(this, middle, middle + Offset(-inner, inner) * sqrt(0.5f))
-        hemLine.draw(this, middle, middle + Offset(outer, outer) * sqrt(0.5f))
-        drawCircle(edge, 4.dp.toPx(), middle)
     }
 }
 

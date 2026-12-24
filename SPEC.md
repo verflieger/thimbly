@@ -930,15 +930,18 @@ or dot, "–" and a marked field for a wrong value, nothing remembered).
   "Hem radius: 49.5 cm" ("9.5 cm + 40 cm"); German "Radius Taille" and "Radius Saum", with ":" for "÷". Waist radius =
   waist / 2π, for a half circle waist / π; hem radius = waist radius + length; both rounded to 0.1 cm. The waist radius
   shows as soon as the waist is entered.
-- Below the results a small **drawing** of what is cut, in fixed proportions and without numbers: a ring for the full
-  circle, half a ring for the half circle. Two lines run from the middle: the waist radius (solid) to the inner edge,
-  the hem radius (dashed, another colour) to the outer edge. Each result has a short piece of its line in front of it.
-  TalkBack reads a description of the drawing.
-- Below the drawing how to draw it, for the chosen circle: "Fold the fabric twice and draw both arcs from the corner where
-  the folds meet." / "Den Stoff zweimal falten und beide Bögen von der Ecke aus zeichnen, an der sich die Stoffbrüche treffen.";
-  half circle "Fold the fabric once and draw both arcs from a corner on the fold." / "Den Stoff einmal falten und beide Bögen
-  von einer Ecke am Stoffbruch aus zeichnen." Then "Seam allowance and hem are not included." / "Nahtzugabe und Saum sind
-  nicht enthalten." (until 2026-12-24 part of the hint below the waist, where it seemed to be about measuring).
+- Below the results a small **drawing** of what lies on the table, in fixed proportions and without numbers: a pale
+  square, the folded fabric, and in it the quarter ring to cut, the same shape for both choices. A dot marks the top left
+  corner, the middle of both arcs. The top edge is always a fold; the left edge is a fold for the full circle and open for
+  the half circle. A fold is a thick line, an open edge the thin outline; outside the square stands "Fold" / "Stoffbruch"
+  above the top edge and "Fold" / "Stoffbruch" or "Open" / "offen" along the left one, reading upwards as on paper
+  patterns. Two lines run from the dot: the waist radius (solid) to the inner arc, the hem radius (dashed, another colour)
+  to the outer arc. Each result has a short piece of its line in front of it. TalkBack reads a description of the
+  drawing, which also says where the dot is.
+- Below the drawing what to do, for the chosen circle: "Fold the fabric twice and draw both arcs from the dot." / "Den
+  Stoff zweimal falten und beide Bögen vom Punkt aus zeichnen."; half circle "Fold the fabric once and draw both arcs from
+  the dot. The open edges become the seam." / "Den Stoff einmal falten und beide Bögen vom Punkt aus zeichnen. Die offenen
+  Kanten werden zur Naht." Then "Seam allowance and hem are not included." / "Nahtzugabe und Saum sind nicht enthalten."
 
 ### 11.3 Button spacing ("Knopfabstand", 2026-12-24)
 

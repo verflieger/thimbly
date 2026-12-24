@@ -302,10 +302,12 @@
     <string name="skirt_length">Skirt length</string>
     <string name="skirt_waist_radius">Waist radius: %1$s</string>
     <string name="skirt_hem_radius">Hem radius: %1$s</string>
-    <string name="skirt_drawing_full">Drawing: the skirt is a ring. The waist radius goes from the middle to the inner edge, the hem radius from the middle to the outer edge.</string>
-    <string name="skirt_drawing_half">Drawing: the skirt is half a ring. The waist radius goes from the middle to the inner edge, the hem radius from the middle to the outer edge.</string>
-    <string name="skirt_fold_full">Fold the fabric twice and draw both arcs from the corner where the folds meet. Seam allowance and hem are not included.</string>
-    <string name="skirt_fold_half">Fold the fabric once and draw both arcs from a corner on the fold. Seam allowance and hem are not included.</string>
+    <string name="skirt_edge_fold">Fold</string>
+    <string name="skirt_edge_open">Open</string>
+    <string name="skirt_drawing_full">Drawing: a quarter ring on the folded fabric. The dot is at the top left, in the corner where both folds meet. The waist radius goes from the dot to the inner arc, the hem radius from the dot to the outer arc.</string>
+    <string name="skirt_drawing_half">Drawing: a quarter ring on the folded fabric. The dot is at the top left, in the corner between the fold and the open edges. The waist radius goes from the dot to the inner arc, the hem radius from the dot to the outer arc.</string>
+    <string name="skirt_fold_full">Fold the fabric twice and draw both arcs from the dot. Seam allowance and hem are not included.</string>
+    <string name="skirt_fold_half">Fold the fabric once and draw both arcs from the dot. The open edges become the seam. Seam allowance and hem are not included.</string>
     <string name="skirt_formula_full">%1$s cm ÷ (2 × π)</string>
     <string name="skirt_formula_half">%1$s cm ÷ π</string>
     <string name="skirt_formula_hem">%1$s cm + %2$s cm</string>

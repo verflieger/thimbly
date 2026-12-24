@@ -300,10 +300,12 @@
     <string name="skirt_length">Rocklänge</string>
     <string name="skirt_waist_radius">Radius Taille: %1$s</string>
     <string name="skirt_hem_radius">Radius Saum: %1$s</string>
-    <string name="skirt_drawing_full">Zeichnung: Der Rock ist ein Ring. Der Radius Taille geht von der Mitte bis zum inneren Rand, der Radius Saum von der Mitte bis zum äußeren Rand.</string>
-    <string name="skirt_drawing_half">Zeichnung: Der Rock ist ein halber Ring. Der Radius Taille geht von der Mitte bis zum inneren Rand, der Radius Saum von der Mitte bis zum äußeren Rand.</string>
-    <string name="skirt_fold_full">Den Stoff zweimal falten und beide Bögen von der Ecke aus zeichnen, an der sich die Stoffbrüche treffen. Nahtzugabe und Saum sind nicht enthalten.</string>
-    <string name="skirt_fold_half">Den Stoff einmal falten und beide Bögen von einer Ecke am Stoffbruch aus zeichnen. Nahtzugabe und Saum sind nicht enthalten.</string>
+    <string name="skirt_edge_fold">Stoffbruch</string>
+    <string name="skirt_edge_open">offen</string>
+    <string name="skirt_drawing_full">Zeichnung: ein Viertelring auf dem gefalteten Stoff. Der Punkt ist oben links, in der Ecke, an der sich beide Stoffbrüche treffen. Der Radius Taille geht vom Punkt bis zum inneren Bogen, der Radius Saum vom Punkt bis zum äußeren Bogen.</string>
+    <string name="skirt_drawing_half">Zeichnung: ein Viertelring auf dem gefalteten Stoff. Der Punkt ist oben links, in der Ecke zwischen dem Stoffbruch und den offenen Kanten. Der Radius Taille geht vom Punkt bis zum inneren Bogen, der Radius Saum vom Punkt bis zum äußeren Bogen.</string>
+    <string name="skirt_fold_full">Den Stoff zweimal falten und beide Bögen vom Punkt aus zeichnen. Nahtzugabe und Saum sind nicht enthalten.</string>
+    <string name="skirt_fold_half">Den Stoff einmal falten und beide Bögen vom Punkt aus zeichnen. Die offenen Kanten werden zur Naht. Nahtzugabe und Saum sind nicht enthalten.</string>
     <string name="skirt_formula_full">%1$s cm : (2 × π)</string>
     <string name="skirt_formula_half">%1$s cm : π</string>
     <string name="skirt_formula_hem">%1$s cm + %2$s cm</string>
