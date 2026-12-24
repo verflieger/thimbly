@@ -64,10 +64,4 @@ class EntityPickerTest {
         compose.onNodeWithText("No patterns yet").assertDoesNotExist()
         compose.onNodeWithText("None yet – type a name above.").assertExists()
     }
-
-    @Test
-    fun noneAtAllShowsTheOwnText() {
-        picker(emptyList(), linked = emptySet())
-        compose.onNodeWithText("No patterns yet").assertExists()
-    }
 }

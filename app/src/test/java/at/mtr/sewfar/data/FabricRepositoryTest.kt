@@ -62,34 +62,6 @@ class FabricRepositoryTest {
     }
 
     @Test
-    fun onlyProjectsInProgressAndDoneUseTheirAmount() = runTest {
-        val jersey = t.fabrics.create(NewFabric("Jersey", amountCm = 400))
-        assertEquals(400, fabric(jersey).remainingCm)
-        linkUsing(jersey, 120, ProjectStatus.DONE)
-        linkUsing(jersey, 60, ProjectStatus.IN_PROGRESS)
-        linkUsing(jersey, 40, ProjectStatus.PLANNED)
-        linkUsing(jersey, null, ProjectStatus.DONE) // no amount: counts 0
-        assertEquals(220 to 40, fabric(jersey).let { it.remainingCm to it.plannedTotalCm })
-        val deleted = linkUsing(jersey, 50, ProjectStatus.IN_PROGRESS)
-        assertEquals(170, fabric(jersey).remainingCm)
-        t.projects.delete(deleted) // what a deleted project used stays used
-        assertEquals(170, fabric(jersey).remainingCm)
-        assertFalse(fabric(jersey).usedUp)
-    }
-
-    @Test
-    fun theDialogHintPutsTheTypedAmountInPlaceOfTheSavedOne() = runTest {
-        val jersey = t.fabrics.create(NewFabric("Jersey", amountCm = 300))
-        linkUsing(jersey, 100, ProjectStatus.DONE)
-        val project = linkUsing(jersey, 50, ProjectStatus.IN_PROGRESS)
-        val link = t.projects.observeFabrics(project).first().single()
-        assertEquals(150, link.remainingCm)
-        assertEquals(120, link.remainingWith(80))
-        assertEquals(200, link.remainingWith(null))
-        assertEquals(-50, link.remainingWith(250))
-    }
-
-    @Test
     fun usedUpAtZeroAndNeverWithoutAmount() = runTest {
         val rest = t.fabrics.create(NewFabric("Rest", amountCm = 100))
         linkUsing(rest, 120, ProjectStatus.DONE)

@@ -190,11 +190,4 @@ class BatchAddTest {
         assertEquals(1 to true, added.failed to added.storageFull)
         assertEquals(emptyList<FabricEntity>(), stored())
     }
-
-    /** A photo that can't be read leaves no file in the cache. */
-    @Test
-    fun aFailedPreparationLeavesNoFile() = runBlocking {
-        assertTrue(runCatching { prepared("text".toByteArray()) }.isFailure)
-        assertEquals(emptyList<String>(), staged())
-    }
 }

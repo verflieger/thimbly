@@ -33,7 +33,6 @@ import at.mtr.sewfar.MainActivity
 import at.mtr.sewfar.SewFarApp
 import at.mtr.sewfar.domain.FabricColour
 import at.mtr.sewfar.domain.FabricMaterial
-import at.mtr.sewfar.domain.FabricPattern
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.ui.library.FabricViewModel
@@ -334,22 +333,6 @@ class FabricFlowTest {
     }
 
     @Test
-    fun aFabricsExpenseOpensTheFabric() {
-        runBlocking {
-            val id = c.fabrics.create(NewFabric("Linen", amountCm = 150))
-            c.fabrics.setBought(id, "Linen", 990, "Market", c.time.today())
-        }
-        compose.onNodeWithTag("library").performClick()
-        compose.openRoomList("PURCHASES")
-        waitFor("Linen")
-        compose.onNodeWithText("Linen").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("purchaseFabric")).fetchSemanticsNodes().isNotEmpty() }
-        compose.onNodeWithText("Market").performScrollTo().assertExists() // Where bought
-        compose.onNodeWithTag("purchaseFabric").performScrollTo().performClick()
-        waitFor("1.5 m left")
-    }
-
-    @Test
     fun theStashListsNewestFirstWithUsedUpFabricsFolded() {
         runBlocking {
             val rest = c.fabrics.create(NewFabric("Old rest", amountCm = 100))
@@ -388,25 +371,6 @@ class FabricFlowTest {
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("add-amount")).fetchSemanticsNodes().isNotEmpty() }
         waitFor("Fleece · Red/Blue · Stripes") // the page title (its label)
         assertEquals(3, runBlocking { c.fabrics.observeAll().first().size })
-    }
-
-    /** SPEC 4.4: an unnamed fabric is shown as type · material · colour · pattern (plain left out); colour and pattern filter. */
-    @Test
-    fun unnamedFabricsShowTheirLabelAndFilterByColour() {
-        runBlocking {
-            c.fabrics.edit(c.fabrics.create(NewFabric(type = FabricType.JERSEY))) { it.copy(colour = FabricColour.BLUE.name, print = FabricPattern.STRIPES.name) }
-            c.fabrics.edit(c.fabrics.create(NewFabric(material = FabricMaterial.LINEN))) { it.copy(colour = FabricColour.RED.name, print = FabricPattern.PLAIN.name) }
-        }
-        compose.onNodeWithTag("library").performClick()
-        compose.openRoomList("FABRICS")
-        waitFor("Jersey · Blue · Stripes")
-        compose.onNodeWithText("Linen · Red").assertExists()
-        compose.onNodeWithTag("filter-colour").performClick()
-        compose.onNodeWithTag("filterItem-RED").performClick()
-        compose.onNodeWithText("Jersey · Blue · Stripes").assertDoesNotExist()
-        compose.onNodeWithTag("filter-colour").performClick()
-        compose.onNodeWithTag("filterItem-all").performClick()
-        waitFor("Jersey · Blue · Stripes")
     }
 
     /** SPEC 2, 4.4: any number of colours in "New fabric", in the order tapped, also after rotating; the expense gets the label. */

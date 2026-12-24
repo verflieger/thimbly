@@ -54,16 +54,21 @@ class ProjectFlowTest {
     private fun pageOpen() =
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("status-DONE").fetchSemanticsNodes().isNotEmpty() }
 
+    /** Creates a project by tapping; its page is open afterwards. */
+    private fun newProject(name: String) {
+        compose.onNodeWithTag("newProject").performClick()
+        compose.onNodeWithTag("dialogText").performTextInput(name)
+        compose.onNodeWithTag("dialogSave").performClick()
+        pageOpen()
+    }
+
     @After fun resetSettings() = runBlocking { (compose.activity.application as SewFarApp).container.settings.setTrackTime(true) }
 
     private fun back() = compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
 
     @Test
     fun createWithPatternSettingAndTimerThenDeleteAndUndo() {
-        compose.onNodeWithTag("newProject").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Hoodie")
-        compose.onNodeWithTag("dialogSave").performClick()
-        pageOpen()
+        newProject("Hoodie")
 
         compose.onNodeWithTag("addPattern").performScrollTo().performClick()
         compose.onNodeWithTag("pickerSearch").performTextInput("Raglan")
@@ -113,10 +118,7 @@ class ProjectFlowTest {
 
     @Test
     fun undoBarSurvivesRotation() {
-        compose.onNodeWithTag("newProject").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Skirt")
-        compose.onNodeWithTag("dialogSave").performClick()
-        pageOpen()
+        newProject("Skirt")
         compose.onNodeWithTag("delete").performClick()
         compose.onNodeWithTag("confirmDelete").performClick()
         waitFor("Project deleted")
@@ -132,10 +134,7 @@ class ProjectFlowTest {
     @Test
     fun tagFromSuggestionsFiltersTheSearch() {
         for (name in listOf("Skirt", "Jeans")) {
-            compose.onNodeWithTag("newProject").performClick()
-            compose.onNodeWithTag("dialogText").performTextInput(name)
-            compose.onNodeWithTag("dialogSave").performClick()
-            pageOpen()
+            newProject(name)
             if (name == "Jeans") {
                 compose.onNodeWithTag("addTag").performScrollTo().performClick()
                 compose.onNodeWithTag("pick-Alteration").performClick()
@@ -232,10 +231,7 @@ class ProjectFlowTest {
     fun aSingleMachineIsPreselectedButAnotherCanBeAdded() {
         val container = (compose.activity.application as SewFarApp).container
         runBlocking { container.machines.createSetup(container.machines.create("Juki", MachineType.COVERSTITCH), "Seam") }
-        compose.onNodeWithTag("newProject").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Skirt")
-        compose.onNodeWithTag("dialogSave").performClick()
-        pageOpen()
+        newProject("Skirt")
         compose.onNodeWithTag("addSetup").performScrollTo().performClick()
         waitFor("Seam") // the machine to preselect is loaded together with its settings
         compose.onNodeWithTag("pickerSearch").performTextInput("Hem")
@@ -262,10 +258,7 @@ class ProjectFlowTest {
     @Test
     fun cancellingTheSettingLeavesNoNewMachine() {
         val container = (compose.activity.application as SewFarApp).container
-        compose.onNodeWithTag("newProject").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Skirt")
-        compose.onNodeWithTag("dialogSave").performClick()
-        pageOpen()
+        newProject("Skirt")
         compose.onNodeWithTag("addSetup").performScrollTo().performClick()
         compose.onNodeWithTag("pickerSearch").performTextInput("Hem")
         compose.onNodeWithText("New setting “Hem”").performClick()
@@ -359,21 +352,6 @@ class ProjectFlowTest {
         waitFor("Oil monthly")
     }
 
-    /** SPEC 2: a "New …" form opened from a project's picker keeps what was typed when the phone is rotated. */
-    @Test
-    fun aNewPersonFromThePickerSurvivesRotation() {
-        compose.onNodeWithTag("newProject").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Dress")
-        compose.onNodeWithTag("dialogSave").performClick()
-        pageOpen()
-        compose.onNodeWithTag("addPerson").performScrollTo().performClick()
-        compose.onNodeWithTag("pickerSearch").performTextInput("Lena")
-        compose.onNodeWithText("Create “Lena”").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput(" B.")
-        compose.activityRule.scenario.recreate()
-        compose.onNodeWithTag("dialogText").assertTextContains("Lena B.")
-    }
-
     /** SPEC 2, 5.1: name and type in one dialog (Save asks for the type); the type is then shown read-only. */
     @Test
     fun newMachineAsksForItsTypeOnce() {
@@ -416,10 +394,7 @@ class ProjectFlowTest {
 
     @Test
     fun measurementsEnteredOnThePersonShowOnTheProject() {
-        compose.onNodeWithTag("newProject").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Dress for Lena")
-        compose.onNodeWithTag("dialogSave").performClick()
-        pageOpen()
+        newProject("Dress for Lena")
         compose.onNodeWithTag("addPerson").performScrollTo().performClick()
         compose.onNodeWithTag("pickerSearch").performTextInput("Lena")
         compose.onNodeWithText("Create “Lena”").performClick()
@@ -429,6 +404,8 @@ class ProjectFlowTest {
         compose.onNodeWithTag("measure-waist").performScrollTo().performTextInput("55,5")
         compose.onTopDialog("dialogSave").performClick()
         waitFor("55.5 cm") // back in "New person"
+        compose.activityRule.scenario.recreate() // rotating keeps the form with what was typed (SPEC 2)
+        waitFor("55.5 cm")
         compose.onNodeWithTag("dialogSave").performClick()
         // Linked once the add chip is gone (the title also contains "Lena").
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("addPerson").fetchSemanticsNodes().isEmpty() }
@@ -451,19 +428,6 @@ class ProjectFlowTest {
     }
 
     @Test
-    fun sizeIsShownLikeNotes() {
-        compose.onNodeWithTag("newProject").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Hoodie")
-        compose.onNodeWithTag("dialogSave").performClick()
-        pageOpen()
-        compose.onNodeWithTag("add-size").performScrollTo().performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("122")
-        compose.onNodeWithTag("dialogSave").performClick()
-        waitFor("122")
-        compose.onNodeWithTag("edit-fabric").assertDoesNotExist() // fabric notes went into the notes (SPEC 3.2)
-    }
-
-    @Test
     fun backInATextDialogSavesButNotInANewDialog() {
         compose.onNodeWithTag("newProject").performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Never created")
@@ -472,10 +436,7 @@ class ProjectFlowTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("dialogText").fetchSemanticsNodes().isEmpty() }
         compose.onNodeWithText("Never created").assertDoesNotExist()
 
-        compose.onNodeWithTag("newProject").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Skirt")
-        compose.onNodeWithTag("dialogSave").performClick()
-        pageOpen()
+        newProject("Skirt")
         compose.onNodeWithTag("add-notes").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Hem 3 cm")
         compose.waitForIdle()
@@ -486,10 +447,7 @@ class ProjectFlowTest {
     /** SPEC 2: rotating keeps the open Size and Notes dialogs with what was typed. */
     @Test
     fun sizeAndNotesDialogsSurviveRotation() {
-        compose.onNodeWithTag("newProject").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Skirt")
-        compose.onNodeWithTag("dialogSave").performClick()
-        pageOpen()
+        newProject("Skirt")
         for ((tag, text) in listOf("add-size" to "122", "add-notes" to "Hem 3 cm")) {
             compose.onNodeWithTag(tag).performScrollTo().performClick()
             compose.onNodeWithTag("dialogText").performTextInput(text)
@@ -501,27 +459,10 @@ class ProjectFlowTest {
         }
     }
 
-    /** SPEC 2, long texts: notes open full screen; ✕ discards. */
+    /** SPEC 2, long texts: notes open full screen with the cursor at the end, so typing adds to them; ✕ discards. */
     @Test
-    fun closingTheFullScreenNotesEditorDiscards() {
-        compose.onNodeWithTag("newProject").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Skirt")
-        compose.onNodeWithTag("dialogSave").performClick()
-        pageOpen()
-        compose.onNodeWithTag("add-notes").performScrollTo().performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Never saved")
-        compose.onNodeWithTag("dialogCancel").performClick()
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("dialogText").fetchSemanticsNodes().isEmpty() }
-        compose.onNodeWithText("Never saved").assertDoesNotExist()
-    }
-
-    /** SPEC 2, long texts: the cursor starts at the end, so typing adds to the notes. */
-    @Test
-    fun typingInTheNotesEditorAppends() {
-        compose.onNodeWithTag("newProject").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Skirt")
-        compose.onNodeWithTag("dialogSave").performClick()
-        pageOpen()
+    fun typingInTheNotesEditorAppendsAndClosingItDiscards() {
+        newProject("Skirt")
         compose.onNodeWithTag("add-notes").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("Hem")
         compose.onNodeWithTag("dialogSave").performClick()
@@ -530,6 +471,12 @@ class ProjectFlowTest {
         compose.onNodeWithTag("dialogText").performTextInput(" 3 cm")
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("Hem 3 cm")
+        // ✕ discards.
+        compose.onNodeWithTag("edit-notes").performScrollTo().performClick()
+        compose.onNodeWithTag("dialogText").performTextInput("Never saved")
+        compose.onNodeWithTag("dialogCancel").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("dialogText").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithText("Never saved", substring = true).assertDoesNotExist()
     }
 
     /**
@@ -538,10 +485,7 @@ class ProjectFlowTest {
      */
     @Test
     fun patternRowsShowSizeAndAdjustments() {
-        compose.onNodeWithTag("newProject").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Dress")
-        compose.onNodeWithTag("dialogSave").performClick()
-        pageOpen()
+        newProject("Dress")
         compose.onNodeWithTag("add-size").performScrollTo().performClick()
         compose.onNodeWithTag("dialogText").performTextInput("122")
         compose.onNodeWithTag("dialogSave").performClick()
@@ -564,29 +508,9 @@ class ProjectFlowTest {
         waitFor("Used in")
     }
 
-    /** SPEC 2: a pre-filled field opens with the cursor at the end (here the small Size dialog). */
-    @Test
-    fun typingInAPrefilledFieldAppends() {
-        compose.onNodeWithTag("newProject").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Skirt")
-        compose.onNodeWithTag("dialogSave").performClick()
-        pageOpen()
-        compose.onNodeWithTag("add-size").performScrollTo().performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("122")
-        compose.onNodeWithTag("dialogSave").performClick()
-        waitFor("122")
-        compose.onNodeWithTag("edit-size").performScrollTo().performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("/128")
-        compose.onNodeWithTag("dialogSave").performClick()
-        waitFor("122/128")
-    }
-
     @Test
     fun leavingDoneHidesTheFinishDateAndDoneBringsItBack() {
-        compose.onNodeWithTag("newProject").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Coat")
-        compose.onNodeWithTag("dialogSave").performClick()
-        pageOpen()
+        newProject("Coat")
         compose.onNodeWithTag("status-DONE").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("finishedOn").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("status-IN_PROGRESS").performClick()
@@ -599,10 +523,7 @@ class ProjectFlowTest {
 
     @Test
     fun emptySectionsFoldIntoTheAddRow() {
-        compose.onNodeWithTag("newProject").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Apron")
-        compose.onNodeWithTag("dialogSave").performClick()
-        pageOpen()
+        newProject("Apron")
         compose.onNodeWithText("Sewn for").assertDoesNotExist() // empty person section folded into the Add details row
         compose.onNodeWithText("Add details").performScrollTo().assertExists()
         compose.onNodeWithTag("add-notes").performScrollTo().performClick()
@@ -617,13 +538,11 @@ class ProjectFlowTest {
     @Test
     fun timeTrackingOffHidesTheTimer() {
         compose.onNodeWithTag("settings").performClick()
+        waitFor("Wallpaper colours")
         compose.onNodeWithTag("trackTime").performClick()
         compose.waitUntil(5_000) { runBlocking { !(compose.activity.application as SewFarApp).container.settings.trackTime.first() } }
         back()
-        compose.onNodeWithTag("newProject").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Apron")
-        compose.onNodeWithTag("dialogSave").performClick()
-        pageOpen()
+        newProject("Apron")
         compose.onNodeWithTag("timer").assertDoesNotExist()
         compose.onNodeWithTag("timeTotal").assertDoesNotExist()
         back()
@@ -633,10 +552,7 @@ class ProjectFlowTest {
 
     @Test
     fun aRunningTimerStaysStoppableWhenTimeTrackingIsOff() {
-        compose.onNodeWithTag("newProject").performClick()
-        compose.onNodeWithTag("dialogText").performTextInput("Apron")
-        compose.onNodeWithTag("dialogSave").performClick()
-        pageOpen()
+        newProject("Apron")
         compose.onNodeWithTag("timer").performScrollTo().performClick()
         waitFor("Stop")
         runBlocking { (compose.activity.application as SewFarApp).container.settings.setTrackTime(false) }

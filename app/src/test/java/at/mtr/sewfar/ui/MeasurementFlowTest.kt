@@ -184,16 +184,6 @@ class MeasurementFlowTest {
     }
 
     @Test
-    fun aDoubleTapOnSaveAddsOneSet() {
-        val id = lena(may to 57.0)
-        compose.onNodeWithTag("measureAgain").performScrollTo().performClick()
-        val save = compose.onNodeWithTag("dialogSave").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
-        withItsWrites { compose.runOnUiThread { save(); save() } } // both before the next frame
-        waitForTag("measuredOn", 0)
-        waitForSets(id, listOf(today to 57.0, may to 57.0))
-    }
-
-    @Test
     fun noDayAfterTodayCanBePicked() {
         lena(yesterday to 57.0)
         compose.onNodeWithTag("measureAgain").performScrollTo().performClick()

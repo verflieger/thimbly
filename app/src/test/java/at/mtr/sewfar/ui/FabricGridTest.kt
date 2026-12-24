@@ -70,7 +70,7 @@ class FabricGridTest {
 
     @Test
     @Config(qualifiers = "de")
-    fun severalColoursInGerman() = assertEquals("Jersey · Blau/Weiß/Rot", title("", FabricType.JERSEY, colour = "BLUE,WHITE,RED"))
+    fun severalColoursInGerman() = assertEquals("Webware · Leinen · Blau/Weiß/Rot", title("", FabricType.WOVEN, FabricMaterial.LINEN, colour = "BLUE,WHITE,RED"))
 
     /** SPEC 4.4, 4.5: the filter and the search find a fabric or notion by each of its colours. */
     @Test
@@ -101,12 +101,12 @@ class FabricGridTest {
     @Test
     fun tilesSayTypeAndMaterial() {
         val fabrics = listOf(
-            fabric("1", "Dino", FabricType.JERSEY, FabricMaterial.COTTON, amount = 150), fabric("2", type = FabricType.WOVEN, material = FabricMaterial.LINEN, amount = 200),
+            fabric("1", "Dino", FabricType.JERSEY, FabricMaterial.COTTON, amount = 150), fabric("2", type = FabricType.WOVEN, material = FabricMaterial.LINEN, amount = 200, colour = "RED", print = "PLAIN"),
             fabric("3", "Dots", material = FabricMaterial.SILK), fabric("4"),
         )
         compose.setContent { FabricGrid(Stash.FABRICS, fabrics, PaddingValues(), "") {} }
         compose.onNodeWithText("1.5 m left · Jersey · Cotton").assertExists()
-        compose.onNodeWithText("Woven · Linen").assertExists()
+        compose.onNodeWithText("Woven · Linen · Red").assertExists() // plain is left out
         compose.onNodeWithText("2 m left").assertExists() // the label says the rest already
         compose.onNodeWithText("Silk").assertExists()
         compose.onNodeWithText("Fabric").assertExists()
@@ -124,15 +124,6 @@ class FabricGridTest {
         compose.onNodeWithText("Dino").assertExists()
         compose.onNodeWithText("Meadow").assertDoesNotExist()
         compose.onNodeWithText("Stars").assertDoesNotExist()
-    }
-
-    @Test
-    @Config(qualifiers = "de")
-    fun theSearchFindsTheMaterialInGerman() {
-        val fabrics = listOf(fabric("1", "Dino", FabricType.JERSEY, FabricMaterial.COTTON), fabric("2", type = FabricType.WOVEN, material = FabricMaterial.LINEN))
-        compose.setContent { FabricGrid(Stash.FABRICS, fabrics, PaddingValues(), "leinen") {} }
-        compose.onNodeWithText("Webware · Leinen").assertExists()
-        compose.onNodeWithText("Dino").assertDoesNotExist()
     }
 
     /** SPEC 4.4: used-up fabrics are shown while searching or filtering, else a hit among them looks like none. */

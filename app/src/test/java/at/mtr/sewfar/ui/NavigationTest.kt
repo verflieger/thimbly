@@ -195,12 +195,6 @@ class NavigationTest {
         compose.onNode(hasScrollAction()).performScrollToIndex(8)
         compose.waitUntil(5_000) { compose.onAllNodesWithContentDescription("New project").fetchSemanticsNodes().isNotEmpty() }
     }
-
-    @Test
-    fun settingsFromHome() {
-        compose.onNodeWithTag("settings").performClick()
-        compose.waitFor("Wallpaper colours")
-    }
 }
 
 /** The German UI uses the German strings. */

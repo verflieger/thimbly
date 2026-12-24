@@ -65,6 +65,7 @@ class AmountsTest {
         val jersey = t.fabrics.create(NewFabric("Jersey", amountCm = 300))
         project(jersey, 50)
         project(jersey, 100, ProjectStatus.PLANNED)
+        project(jersey, null) // no amount: counts 0
         val planned = link(project(jersey, 80, ProjectStatus.PLANNED))
         assertEquals(listOf(70, 50, 150, -50), listOf(80, 100, null, 200).map(planned::remainingWith))
         // In progress the hint is the number the row and the fabric's page show: plans don't count.

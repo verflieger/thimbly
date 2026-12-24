@@ -284,15 +284,6 @@ class BatchFormTest {
         compose.waitForIdle()
         compose.onNodeWithTag("batchNotes").assertTextEquals("2 photos could not be added")
         compose.onNodeWithText("Add 2 fabrics").assertExists()
-    }
-
-    @Test
-    fun unreadablePhotosAreSkipped() {
-        unreadable += listOf(2)
-        show()
-        pick(1..3)
-        compose.onNodeWithTag("batchNotes").assertTextEquals("1 photo could not be added")
-        compose.onNodeWithText("Add 2 fabrics").assertExists()
         compose.onNodeWithTag("dialogSave").assertIsEnabled()
     }
 

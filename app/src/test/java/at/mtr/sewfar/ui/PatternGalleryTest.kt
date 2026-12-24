@@ -48,6 +48,7 @@ class PatternGalleryTest {
         compose.onAllNodesWithContentDescription("Photo").onLast().performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("photoCaption")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("photoDelete").assertDoesNotExist()
+        compose.onNodeWithTag("photoCover").assertDoesNotExist()
         compose.onNodeWithTag("photoCaption").performClick()
         compose.waitUntil(5_000) { compose.onAllNodes(hasTestTag("status-DONE")).fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithText("Shirt for Lena").assertExists()

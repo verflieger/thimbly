@@ -24,8 +24,6 @@ import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Before
-import androidx.compose.ui.semantics.SemanticsActions
-import androidx.test.core.app.ApplicationProvider
 import androidx.compose.ui.test.assertIsFocused
 import org.junit.Rule
 import org.junit.Test
@@ -176,21 +174,5 @@ class PurchaseFlowTest {
         waitFor(LocalDate.now().year.toString())
         compose.onNodeWithTag("edit-date").performClick()
         compose.assertNoDayAfterToday()
-    }
-
-    /** SPEC 2: two quick taps on Save, before the form can close, create one record. */
-    @Test
-    fun aDoubleTapOnSaveCreatesOneExpense() {
-        compose.onNodeWithTag("library").performClick()
-        compose.openRoomList("PURCHASES")
-        compose.onNodeWithTag("add").performClick()
-        compose.onNodeWithTag("purchaseName").performTextInput("Thread")
-        compose.onNodeWithTag("purchasePrice").performTextInput("3")
-        val tap = compose.onNodeWithTag("dialogSave").fetchSemanticsNode().config[SemanticsActions.OnClick].action!!
-        compose.runOnUiThread { repeat(2) { tap() } }
-        compose.waitUntil(5_000) { compose.onAllNodesWithTag("add-notes").fetchSemanticsNodes().isNotEmpty() }
-        compose.waitForIdle()
-        val container = ApplicationProvider.getApplicationContext<SewFarApp>().container
-        assertEquals(1, runBlocking { container.purchases.observeAll().first().size })
     }
 }

@@ -97,29 +97,17 @@ class PhotoViewerTest {
     }
 
     @Test
-    fun galleryIsReadOnlyAndCaptionOpensTheProject() {
+    fun sharesTheShownPhotoAndItsCaptionIsTapped() {
+        var shared: String? = null
         var opened: String? = null
         compose.setContent {
             CompositionLocalProvider(LocalPhotoLoader provides PhotoLoader(files)) {
-                PhotoViewerScreen(ids, "p2", onClose = {}, captionOf = { "Project of $it" }, onCaption = { opened = it })
-            }
-        }
-        compose.onNodeWithTag("photoDelete").assertDoesNotExist()
-        compose.onNodeWithTag("photoCover").assertDoesNotExist()
-        compose.onNodeWithText("Project of p2").performClick()
-        assertEquals("p2", opened)
-    }
-
-    @Test
-    fun sharesTheShownPhoto() {
-        var shared: String? = null
-        compose.setContent {
-            CompositionLocalProvider(LocalPhotoLoader provides PhotoLoader(files)) {
-                PhotoViewerScreen(ids, "p3", onClose = {}, onShare = { shared = it })
+                PhotoViewerScreen(ids, "p3", onClose = {}, captionOf = { "Project of $it" }, onCaption = { opened = it }, onShare = { shared = it })
             }
         }
         compose.onNodeWithContentDescription("Share photo").performClick()
-        assertEquals("p3", shared)
+        compose.onNodeWithText("Project of p3").performClick()
+        assertEquals("p3" to "p3", shared to opened)
     }
 
     @Test
