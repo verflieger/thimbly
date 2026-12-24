@@ -9,8 +9,8 @@ import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
 
 /**
- * SPEC 7. Schema version 1 is frozen since v0.1, version 2 adds `pattern.coverPhotoId`, version 3 `pattern.garmentType` and `project_tag`, version 4 `purchase`, version 5 `purchase.notes`, version 6 `photo.caption` and `project_pattern.size`/`adjustments`, version 7 `fabric` and `project_fabric`, version 10 `fabric.notionKind`, `fabric.size` and `fabric.material` (`SchemaFreezeTest` pins v1's identity hash). Every schema change raises
- * the version, ships a migration in [MIGRATIONS] and a migration test; the database is never dropped.
+ * SPEC 7. Version 1 is frozen since v0.1 (`SchemaFreezeTest` pins its identity hash); [MIGRATIONS] say what each later one adds. Every
+ * schema change raises the version and ships a migration and a migration test; the database is never dropped.
  */
 @Database(
     version = SewFarDatabase.VERSION,

@@ -96,7 +96,7 @@ data class ProjectEntity(
     val notes: String = "",
     val startedOn: LocalDate? = null,
     val finishedOn: LocalDate? = null,
-    /** 1–5 stars, set when done (SPEC 3.4). */
+    /** Unused since 2026-11-25, like [learned] (SPEC 3.4); older backups still carry both. */
     val rating: Int? = null,
     val learned: String = "",
     /** Null = newest photo (SPEC 3.5). */

@@ -38,7 +38,7 @@ screens, fields and tabs).
 
 - **Home = project list** (§3.1). No bottom bar.
 - Top bar: search, **Sewing room** (a dress form; a long press shows its name), **Tools** (§11, since 2026-11-30) and **Settings** icons. At the bottom right one **+ New project** button, which shrinks to "+" once the
-  list is scrolled down (2026-11-28; before, two full-width buttons "New project" and "Library" covered the list).
+  list is scrolled down (2026-11-28).
 - **Sewing room** ("Nähzimmer"; "Library" until 2026-11-28, renamed because it also holds people and
   expenses): an overview page (2026-12-02; before, one screen with four tabs, which had no room for a fifth) titled
   "Sewing room", with the back arrow to home. It lists the record types in groups under small headings, each a row
@@ -79,8 +79,7 @@ screens, fields and tabs).
   page open. Every record is edited on its page, the same way everywhere.
   The one exception is "Sew again" on a Done project (§3.2): it creates the project at once, without a dialog.
 - **Values on a record's page (2026-12-02):** the label with its ✎ and the value below are one tap target, so a tap
-  anywhere on it edits it (not only on the text or ✎). **Every page shows only what is filled (2026-12-02; before,
-  only projects and fabrics did, other pages showed "Tap to add" under each empty field):** its empty optional
+  anywhere on it edits it (not only on the text or ✎). **Every page shows only what is filled (2026-12-02):** its empty optional
   fields are chips in one "Add details" row below the filled ones (a tap opens the field's dialog; once filled it
   becomes a row), the same row as in its "New …" form. A pattern's photos come first, as on a fabric and in "New
   pattern". Required values (an expense's price, category, date; a machine's type) and groups with their own empty
@@ -144,8 +143,7 @@ screens, fields and tabs).
     that a tap edits. Back in the form, the keyboard stays closed until a field is tapped. Cancel also drops a chosen
     photo.
   - Texts (names, notes, size, fabric, a pattern's designer) are shown read-only. Tapping one or its ✎ opens a text
-    dialog; ✎ in the top bar renames. **Two ways to edit (2026-12-03; before, machines and settings edited name and
-    notes in one big form, and a person's page turned itself into a form):** a single field (name, notes, a type) is
+    dialog; ✎ in the top bar renames. **Two ways to edit (2026-12-03):** a single field (name, notes, a type) is
     edited alone, on every page; only a group of values (a person's measurements, a setting's values, a fabric's
     "Bought") opens one full-screen form, which a tap on the group or its ✎ opens.
   - **Long texts (2026-12-01; before, they used the small text dialog and long notes were cramped):** the notes of
@@ -156,12 +154,11 @@ screens, fields and tabs).
   - **A setting's values (2026-11-30; before, each value was edited one by one, which was slow, and empty values
     were hidden):** one full-screen form "Values" with all fields of the machine's type, empty ones too; a tap on the
     values opens it. Back saves, like in a text dialog; ✕ discards. A machine's and a setting's name (✎ in the top bar)
-    and notes are edited alone like on every page (2026-12-03; before, "Edit machine" and "Edit setting" held them too).
-  - **Dates in a form (2026-12-03; before, an outlined button with or without a label):** a date looks like a
+    and notes are edited alone like on every page (2026-12-03).
+  - **Dates in a form (2026-12-03):** a date looks like a
     field: its label above ("Date", "Bought on" …), the date in an outlined box with a calendar icon; a tap opens
     the date picker. On a page a date is a value row like any other (label with ✎, a tap opens the picker).
-    The picker offers no day after today, in forms and on pages (2026-12-23; before, expenses, "Bought" and time entries
-    accepted one). A date already in the future stays until another day is picked.
+    The picker offers no day after today, in forms and on pages (2026-12-23). A date already in the future stays until another day is picked.
   - Nothing asks "Discard changes?", with one exception (2026-12-23): ✕ or back in a "New fabric" or "New notion" form with
     several photos asks "Discard 8 fabrics?" (§4.4), because many photos and amounts would be lost at once. Otherwise a tap
     outside a dialog does nothing and Cancel discards. Back in a text dialog
@@ -187,10 +184,9 @@ screens, fields and tabs).
     from a project's picker. "New setting" also keeps it when Android closes Thimbly in the background, on a machine's
     page as on a project (2026-12-23).
   - Status, timer, photos, linking or unlinking patterns, person, settings and tags, and a machine's or pattern's
-    type (on its page) apply immediately. **A fixed list looks the same everywhere (2026-12-02; before, a "New …" form
-    showed chips and the page a list of text buttons):** chips (colours: swatches) in the form, and the
+    type (on its page) apply immediately. **A fixed list looks the same everywhere (2026-12-02):** chips (colours: swatches) in the form, and the
     same chips in a small dialog when the value is tapped on the page, the chosen one ticked; a tap picks and saves.
-    **Colours (2026-12-23; before, one):** any number, for fabrics and notions; a tap adds one or removes a ticked one and
+    **Colours (2026-12-23):** any number, for fabrics and notions; a tap adds one or removes a ticked one and
     is saved at once, and the dialog on the page stays open until Done.
     Where the value may be empty (a pattern's type, a fabric's type, material, colours and pattern), a tap on the ticked one clears it,
     in the form and on the page; there is no "Remove" button.
@@ -199,7 +195,7 @@ screens, fields and tabs).
 - Pickers (pattern, person, machine setting, machine, tag) have a search field and a "Create “…”" row that creates the
   item from the typed name, or opens its "New …" dialog (§2) with the name filled in when it has more fields (pattern,
   person since 2026-12-03, machine, machine setting). The keyboard starts the search with a capital, as in the name fields (2026-12-23). A tap picks and closes; the tag picker picks several (checkboxes, Done).
-  Typing finds a pattern, fabric or notion by the same words as its list in the Sewing room, e.g. its type (2026-12-12; before, only by what its row shows), a machine setting by its name and machine; a fabric's "1.5 m left" isn't searched (2026-12-22).
+  Typing finds a pattern, fabric or notion by the same words as its list in the Sewing room, e.g. its type (2026-12-12), a machine setting by its name and machine; a fabric's "1.5 m left" isn't searched (2026-12-22).
 - Back: the system back gesture or the arrow in the top bar.
   Links between pages keep the way back short (2026-12-02; costs → fabric → project needed five backs to get home):
   opening a project from anywhere leaves only home below it, so one back returns to the project list; opening any
@@ -235,7 +231,7 @@ Above the sections, the cover photo (§3.5) fills the content width at 4:3 (crop
    "Nochmal nähen"** (2026-12-24).
 2. Time (§3.3).
 3. Photos (§3.5).
-4. Patterns, one row each (2026-12-01; before chips): "Pattern · Type" (§4.1) with × (removes, with Undo) and below
+4. Patterns, one row each (2026-12-01): "Pattern · Type" (§4.1) with × (removes, with Undo) and below
    it the pattern's **Size** and **Adjustments** (German "Änderungen") for this project, e.g. "Size 122 · FBA 2 cm, lengthened 3 cm"
    ("Add size and adjustments" while both are empty). A tap on the row opens a dialog titled with the pattern's name:
    Size (one line, e.g. "122", "M", "38/40"), Adjustments (several lines), and "Open pattern" (saves, then opens the
@@ -245,8 +241,7 @@ Above the sections, the cover photo (§3.5) fills the content width at 4:3 (crop
    text dialog.
    **Fabric** (2026-12-02), below the patterns: the fabrics linked from the stash (§4.4), one row each: "Name ·
    Type · Material", of the last two what is set (2026-12-23), or the fabric's label without a name (§4.4), with × (removes, with Undo) and below it "1.2 m used · 1.8 m
-   left" (without "left" while the fabric has no amount; "Add amount" while empty; 2026-12-05, before "Used 1.2 m" /
-   "Add amount used", and what was left wasn't shown). **In a Planned project (2026-12-22) it reads "1 m planned" /
+   left" (without "left" while the fabric has no amount; "Add amount" while empty; 2026-12-05). **In a Planned project (2026-12-22) it reads "1 m planned" /
    "1 m geplant"**, without "left". A tap on the row opens a dialog titled with the fabric's label: "Used (m)", in a
    Planned project "Planned (m)" / "Geplant (m)" (numbers with comma or dot, at most two decimals; empty = not known).
    Below it a hint follows the typing (2026-12-05): "Leaves 1.8 m" / "Danach übrig: 1,8 m", what would be left (§4.4)
@@ -258,7 +253,7 @@ Above the sections, the cover photo (§3.5) fills the content width at 4:3 (crop
    below the rows picks or creates one (§2). Fabric that isn't in the stash goes into the notes: the separate free-text
    "Fabric" field was dropped (2026-12-02, redundant with the notes); its text is appended to the notes on start and
    when restoring a backup that still has it, like "What I learned" (§3.4).
-   **Amount right after the pick (2026-12-22; before, linking asked for nothing):** picking an existing fabric or
+   **Amount right after the pick (2026-12-22):** picking an existing fabric or
    notion links it at once and then opens this dialog by itself, whatever the project's status and with or without a
    stock amount. Here "Skip" / "Überspringen" stands in place of Cancel: it drops what was typed; "Open fabric" /
    "Open notion" is left out. No way of closing the dialog removes the link; without an amount the row shows "Add
@@ -327,8 +322,7 @@ is asked.
   Starting the timer moves a Planned project to In progress. Deleting a project stops its timer first, so
   Undo never brings back a second running timer.
 - "+" adds time by hand: duration (`45`, `1:30`, `1.5h`, `1,5 h`, `20 min`) and a day (stored as starting at noon).
-  The time dialog follows the rules of §2 (2026-12-03; before, back discarded a correction and the button said
-  "Add"): the day is a date field labelled "Date", the button says Save, Done on the duration saves; back in "Add
+  The time dialog follows the rules of §2 (2026-12-03): the day is a date field labelled "Date", the button says Save, Done on the duration saves; back in "Add
   time" discards like a "New …" dialog, back in a correction saves.
 - Total = all entries, the running one counted up to now. "Show entries" lists them (day, duration) for deletion;
   the running entry has no remove button (stop the timer first), for the same Undo reason.
@@ -370,7 +364,7 @@ from an imported older backup) is appended to the notes.
   - A form keeps a photo that is still being prepared when the phone is rotated, from the gallery and the camera; Save
     waits for it. A photo that can no longer be read after Android closed the app counts as not added.
   - A form's photo is prepared once, in its final size, and only moved into place on Save; "Fine photos" (§9) counts when it
-    is chosen (2026-12-24; before, a single photo was processed again on Save).
+    is chosen (2026-12-24).
   - If only the photo can't be stored when a new record is saved, the record is saved with everything typed and the
     snackbar says so. (Several at once: no record without its photo, §4.4.)
 - **Rotate and crop (2026-12-09):** the viewer's top bar has "Edit photo" wherever it has delete. It opens a
@@ -492,8 +486,7 @@ in "New person" stores them with the person.
 ### 4.3 Expenses
 
 **(2026-11-28)** A log of what sewing costs ("what does my hobby roughly cost?"): fabric, notions, patterns, tools,
-machines. Not linked to projects. Shown as "Expenses" / "Ausgaben" since 2026-11-29 (before: "Purchases" /
-"Einkäufe"); one entry is "an expense" / "eine Ausgabe", its name is asked as "What for?" / "Wofür?" and
+machines. Not linked to projects. Shown as "Expenses" / "Ausgaben" since 2026-11-29; one entry is "an expense" / "eine Ausgabe", its name is asked as "What for?" / "Wofür?" and
 its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backup keep the name purchase.
 
 - A purchase has a name ("Jersey 2 m"), a price, a category, a date, notes (optional, 2026-11-28, schema 5) and
@@ -529,7 +522,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   clears), amount (m, numbers with comma or dot, at most two decimals) and width (cm, whole numbers) side by side,
   a "+ Price" chip (step 2, in "Add details") that opens the same "Bought" form as the page (below) on top of this one, and once
   filled shows "€24.90 · Stoffkiste · 3 Mar 2026" (a tap edits it, "Remove price" clears it), then the name ("Name (optional)"), showing the label of what is chosen as its placeholder, and last
-  "Add details" with composition, weight, location and notes (2026-12-02; before, they were added on the page). All are optional, but Save needs
+  "Add details" with composition, weight, location and notes (2026-12-02). All are optional, but Save needs
   a photo, a type, a material or a name, so no empty tile lands in the stash; then the fabric's page opens (from a project:
   the fabric is linked, the project stays open). The photo becomes the fabric's first photo (if it can't be added: §3.5); a price creates the
   fabric's expense (below).
@@ -589,7 +582,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   A material that is already set stays. A stored type or material the app doesn't know reads as none.
 
 - **Colour and pattern (2026-12-02)** are fixed choices, not text, so they label and filter the stash (the exact shade
-  is in the photo; anything else goes into the notes). Colours, any number (2026-12-23; before, one), picked
+  is in the photo; anything else goes into the notes). Colours, any number (2026-12-23), picked
   from round swatches with their names ("Which colours?" / "Welche Farben?"): white, beige, brown, grey, black, blue, green, yellow, orange, red, pink, purple, multicolour
   ("Weiß", "Beige", "Braun", "Grau", "Schwarz", "Blau", "Grün", "Gelb", "Orange", "Rot", "Rosa", "Lila", "Bunt").
   A tap adds one, a tap on a chosen one removes it; no tap changes another. They are listed in the order tapped. Where a
@@ -603,7 +596,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
 - **Page:** top bar with the name (✎ renames) and delete (with Undo; the fabric also leaves its projects). Photos
   (§3.5) first. Below them the amount left, large: "1.8 m left", and under it "1 m planned" / "1 m geplant", the sum of its
   Planned projects, only if there is any. **A tap on it or its ✎ (at the right edge, like width and colours) asks
-  "How much is left now?" / "Wie viel ist jetzt noch da?" (2026-12-22; before, the dialog asked for the total ever bought, and the width):** one number, filled in with what is
+  "How much is left now?" / "Wie viel ist jetzt noch da?" (2026-12-22):** one number, filled in with what is
   left. The same question serves counting and buying more. Empty = not known. Without an amount "+ Amount" leads the
   "Add details" chips and asks the same. Then the filled details read-only, a tap or ✎ edits one: width (cm, whole
   numbers; a detail of its own since 2026-12-22), bought (above), type, material, composition ("95 % cotton, 5 % elastane"), weight (g/m², whole numbers), colours (with their
@@ -616,7 +609,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   nothing.
   - The amount isn't asked, unlike after a pick in a project (§3.2): the fabric's row there shows "Add amount".
   - Project and link are stored in one transaction. If that fails, the fabric's page stays open with §2's message.
-- **Left (2026-12-22; before, planned amounts counted as used):** the amount minus what its projects used. An amount
+- **Left (2026-12-22):** the amount minus what its projects used. An amount
   counts as **used** while its project is In progress or Done, and as **planned** while it is Planned; links without an
   amount count 0. So setting the status or starting the timer (§3.3) is what uses the fabric, and going back to Planned
   frees it. Left is computed, never stored, so finishing a project opens no dialog (§3.4) and a later sync has nothing
@@ -740,8 +733,7 @@ stays open). Deleting a machine deletes its settings and their project links (wi
 - The setting page shows its machine as "Name · Type" (tap opens the machine). The type belongs to the machine and is
   changed only on the machine page.
 - Plus notes and "Used in".
-- **"New setting" dialog (2026-11-29; before, the name was asked alone, the machine silently taken when there was
-  only one, and the values filled in on a second screen):** name, machine and the values in one dialog.
+- **"New setting" dialog (2026-11-29):** name, machine and the values in one dialog.
   - Name (required). From a project's picker ("+ Machine setting" → type a name → "New setting “…”") it is filled in;
     from the machine page it is empty and focused.
   - Machine (required), "Which machine?": chips of all machines plus "+ New machine"; preselected only when there is
@@ -765,7 +757,7 @@ stays open). Deleting a machine deletes its settings and their project links (wi
   exactly the rows of that deletion.
   The Undo snackbar shows for 6 s (longer with an accessibility timeout, at most 50 s, before the purge); a new one
   replaces the one on screen instead of queueing behind it. It stands above Android's navigation buttons and above "+" on
-  the project list and the Sewing room's lists (2026-12-23; before, it covered both). It also appears if the phone is turned
+  the project list and the Sewing room's lists (2026-12-23). It also appears if the phone is turned
   or the page left while the deletion is being stored (2026-12-24). Other messages wait until it is gone, and one already on
   screen or waiting is not repeated, so failed saves (§2) never hide it (2026-12-24). "Photo added" (§3.5) is left out while it shows (2026-12-24). If the deletion fails there is no Undo, only the message (§2).
   The Undo after adding several fabrics or notions at once (§4.4) deletes all of them the same way.
@@ -812,10 +804,6 @@ Enums are stored by name; never rename an entry. An entry may be removed only if
 its stored name in the same transaction (2026-12-23: the six fabric types in §4.4). A new entry raises the backup format (§8.1), so an
 older app rejects a backup that holds it instead of crashing on the unknown name (2026-12-02). Schema version 1 is frozen since v0.1
 (`SchemaFreezeTest`); every change needs a new version, a migration and a migration test (`MigrationTest`).
-Version 2 adds `pattern.coverPhotoId`, version 3 `pattern.garmentType` and `project_tag`, version 4 `purchase`, version 5 `purchase.notes`, version 6 `photo.caption`,
-`project_pattern.size` and `.adjustments` (the migration copies each project's size onto its pattern links; `project.size`
-stays as it was), version 7 `fabric` and `project_fabric`, version 8 `purchase.shop`, version 9 `pattern.url`, version 10 `fabric.notionKind`, `fabric.size`
-(their defaults keep every existing row a fabric) and `fabric.material`, and converts the fabric types (§4.4).
 
 ## 8. Backup
 
@@ -890,19 +878,6 @@ automatic backup's folder, §8.1), About
 
 ## 10. Quality
 
-- Unit tests (JVM + Robolectric): status dates, timer (one running, Done stops it), manual time, link and tag revival,
-  cascade and undo, purge, photo pipeline and cleanup, backup round trip / every format's fixture / rejections /
-  interrupted swaps, schema migrations, auto-backup pruning, amounts (planned and used by status, typing what is
-  left, deleting a project before and after the purge, with Undo, and in a backup made in between), measurements (correcting, redating and deleting with Undo, and
-  what a finished project then shows; two on one day), fabric types and materials (every old type through the migration and through a restore,
-  also from a format 12 backup), several photos at once (rows and amounts, the way back to one photo, discarding, rotating, failed
-  photos, order, Undo), changes, deletions and Undo that can't be stored, Undo after turning the phone, adding photos (failed ones, full storage, recreation while preparing), several colours (adding, removing, order, unknown names), duration and price parsing, search, purchases,
-  sewing again (what is copied and what is not, the stash and the old project unchanged, a double tap, a failure),
-  a project from a fabric (linked without an amount, a double tap, a failure leaves neither).
-- Compose UI tests: navigation, creating a project with a pattern (New pattern dialog with type) and a machine
-  setting (New machine dialog) inline, a tag from the suggestions filtering the search, a pattern type grouping the
-  Sewing room (picked, changed, deselected), adding a purchase, filtering the totals by category and editing and deleting
-  it on its page, timer, delete and undo, German strings.
 - Every string exists in both languages (`StringsCompletenessTest`).
 - Accessibility (2026-11-25, `AccessibilityTest`): text follows the system font size; at 200 % the "New project"
   button keeps its whole label; a link chip's × is a

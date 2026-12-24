@@ -25,7 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** SPEC 2, 3.1, 3.2 (2026-11-28): Library search, Done as a gallery, the cover on top of the project page. */
+/** SPEC 2, 3.1, 3.2 (2026-11-28): Sewing room search, Done as a gallery, the cover on top of the project page. */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "en")

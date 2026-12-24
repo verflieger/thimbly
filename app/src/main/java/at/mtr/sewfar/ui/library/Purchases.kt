@@ -89,7 +89,7 @@ fun PurchaseList(purchases: List<PurchaseEntity>, currency: Currency, padding: P
     var filter by rememberSaveable { mutableStateOf<PurchaseCategory?>(null) }
     val locale = currentLocale
     fun money(cents: Long) = formatMoney(cents, currency, locale)
-    // The totals follow the category chips and the Library search (SPEC 2, 4.3).
+    // The totals follow the category chips and the Sewing room's search (SPEC 2, 4.3).
     val shown = purchases.filter { (filter == null || it.category == filter) && SearchText.matches(query, listOf(it.name)) }
     LazyColumn(Modifier.fillMaxSize().padding(padding), rememberSearchListState(query), contentPadding = PaddingValues(bottom = 88.dp)) {
         item(key = "filter") {

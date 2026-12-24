@@ -547,17 +547,7 @@ class BackupRepository(
     }
 
     companion object {
-        /**
-         * Backup format version (SPEC 8.1); newer apps must read every older format. 1: v0.1. 2: `pattern.coverPhotoId`
-         * (older backups restore without a pinned pattern cover, as missing columns keep their default). 3:
-         * `pattern.garmentType` and the `project_tag` table (older backups restore without types and tags). 4: the `purchase` table (older backups restore without purchases). 5: `purchase.notes` (older purchases restore
-         * without notes, from the column default). 6: `settings` (older backups keep the current settings). 7: `photo.caption`,
-         * `project_pattern.size` and `.adjustments` (older backups restore with empty ones, each project's size copied onto its pattern links). 8: `fabric`,
-         * `project_fabric` and fabric photos (older backups restore without fabrics). 9: `purchase.shop` (older expenses
-         * restore without where bought, from the column default). 10: `pattern.url` (older patterns restore without a link). 11: fabric types
-         * `SILK` and `BOILED_WOOL` (older apps would crash on them; nothing else changed). 12: `fabric.notionKind`, `fabric.size`, `fabric.material` and fabric types
-         * `INTERFACING` and `WOVEN` (older backups restore their fabrics as fabrics, from the column defaults).
-         */
+        /** Backup format version; newer apps must read every older format. SPEC 8.1 says what each one added. */
         const val FORMAT = 12
         private const val LogTable = "deletion_log"
 

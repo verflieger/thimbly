@@ -20,7 +20,7 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /**
- * Photos of projects and patterns (SPEC 3.5). The image is processed and stored first, then the
+ * Photos of projects, patterns and fabrics (SPEC 3.5). The image is processed and stored first, then the
  * row is inserted; a crash in between leaves only an orphan file, which [purgeFiles] removes. A deleted photo's
  * row is removed by the purge after the Undo window (SoftDeleter.purge), which makes its file an orphan too.
  */
