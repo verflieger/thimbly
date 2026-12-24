@@ -905,3 +905,18 @@ How long to cut a neckband, which is sewn on stretched and so is shorter than th
 - Numbers take a comma or a dot. While the neckline is empty or a value is not a number in range (neckline
   1–300 cm, seam allowance 0–5 cm, percentage 50–100), the result reads "–" and the wrong field is marked.
 - Nothing is remembered: every opening starts with the defaults above.
+
+### 11.2 Circle skirt ("Tellerrock", 2026-12-24)
+
+The two radii to draw the circles of a circle skirt with. Works like the band calculator (updated while typing, comma
+or dot, "–" and a marked field for a wrong value, nothing remembered).
+
+- **Waist** ("Taillenumfang"), in cm, 1–300, empty at the start; below it the hint "Without seam allowance and hem.
+  Elastic waist: enter the hip measurement, as the skirt has to fit over the hips." / "Ohne Nahtzugabe und Saum. Bei
+  Gummibund den Hüftumfang eingeben, denn der Rock muss über die Hüfte passen."
+- **Full circle** / **Half circle** ("Ganzer Teller" / "Halber Teller"): two chips, full at the start.
+- **Skirt length** ("Rocklänge"), in cm, 1–200, empty at the start.
+- Results, each with its calculation below: "Waist radius: 9.5 cm" ("60 cm ÷ (2 × π)", half circle "60 cm ÷ π") and
+  "Hem radius: 49.5 cm" ("9.5 cm + 40 cm"); German "Radius Taille" and "Radius Saum", with ":" for "÷". Waist radius =
+  waist / 2π, for a half circle waist / π; hem radius = waist radius + length; both rounded to 0.1 cm. The waist radius
+  shows as soon as the waist is entered.

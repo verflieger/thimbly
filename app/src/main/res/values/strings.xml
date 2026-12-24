@@ -291,6 +291,17 @@
     <string name="band_seam_allowance">Seam allowance</string>
     <string name="band_result">Cut length: %1$s</string>
     <string name="band_formula">%1$s cm × %2$s %% + 2 × %3$s cm</string>
+    <string name="skirt_title">Circle skirt</string>
+    <string name="skirt_waist">Waist</string>
+    <string name="skirt_hint">Without seam allowance and hem. Elastic waist: enter the hip measurement, as the skirt has to fit over the hips.</string>
+    <string name="skirt_full">Full circle</string>
+    <string name="skirt_half">Half circle</string>
+    <string name="skirt_length">Skirt length</string>
+    <string name="skirt_waist_radius">Waist radius: %1$s</string>
+    <string name="skirt_hem_radius">Hem radius: %1$s</string>
+    <string name="skirt_formula_full">%1$s cm ÷ (2 × π)</string>
+    <string name="skirt_formula_half">%1$s cm ÷ π</string>
+    <string name="skirt_formula_hem">%1$s cm + %2$s cm</string>
     <string name="room_material">Material</string>
     <string name="room_people_machines">People &amp; machines</string>
     <string name="room_costs">Costs</string>

@@ -6,6 +6,7 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import at.mtr.sewfar.MainActivity
@@ -15,7 +16,7 @@ import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
-/** SPEC 11.1: the band calculator updates while typing and shows "–" for a missing or wrong value. */
+/** SPEC 11: the tools update while typing and show "–" for a missing or wrong value. */
 @RunWith(RobolectricTestRunner::class)
 @Config(qualifiers = "en")
 class ToolsFlowTest {
@@ -37,6 +38,23 @@ class ToolsFlowTest {
         compose.onNodeWithTag("bandInfo").performClick()
         compose.onNodeWithText("Rib knit 70–75 %, jersey 80–85 %. Stretchier fabric: lower value.").assertExists()
         compose.onNodeWithText("Close").performClick()
+    }
+
+    /** SPEC 11.2 */
+    @Test
+    fun cardsBelowTheBandCalculator() {
+        compose.onNodeWithTag("tools").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodes(androidx.compose.ui.test.hasTestTag("skirtWaist")).fetchSemanticsNodes().isNotEmpty() }
+        compose.onNodeWithTag("skirtWaist").performScrollTo().performTextInput("60")
+        compose.onNodeWithTag("skirtWaistRadius").assertTextEquals("Waist radius: 9.5 cm")
+        compose.onNodeWithTag("skirtHemRadius").assertTextEquals("Hem radius: –") // length still empty
+        compose.onNodeWithTag("skirtLength").performScrollTo().performTextInput("40")
+        compose.onNodeWithTag("skirtHemRadius").assertTextEquals("Hem radius: 49.5 cm")
+        compose.onNodeWithText("60 cm ÷ (2 × π)").assertExists()
+        compose.onNodeWithText("9.5 cm + 40 cm").assertExists()
+        compose.onNodeWithTag("skirt-HALF").performScrollTo().performClick()
+        compose.onNodeWithTag("skirtHemRadius").assertTextEquals("Hem radius: 59.1 cm")
+        compose.onNodeWithText("60 cm ÷ π").assertExists()
     }
 
     /** SPEC 2: the filled-in percentage and seam allowance have plain digits, so they can be read on any phone. */

@@ -17,5 +17,8 @@ object Bands {
 
     /** Neckline × percentage + 2 × seam allowance (both ends of the ring), rounded to 0.1 cm. */
     fun cutLength(necklineCm: Double, percent: Double, seamAllowanceCm: Double): Double =
-        ((necklineCm * percent / 100 + 2 * seamAllowanceCm) * 10).roundToLong() / 10.0
+        roundCm(necklineCm * percent / 100 + 2 * seamAllowanceCm)
 }
+
+/** Rounded to 0.1 cm, like every result of the tools (SPEC 11). */
+internal fun roundCm(cm: Double): Double = (cm * 10).roundToLong() / 10.0

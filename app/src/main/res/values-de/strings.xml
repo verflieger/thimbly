@@ -289,6 +289,17 @@
     <string name="band_seam_allowance">Nahtzugabe</string>
     <string name="band_result">Zuschnittlänge: %1$s</string>
     <string name="band_formula">%1$s cm × %2$s %% + 2 × %3$s cm</string>
+    <string name="skirt_title">Tellerrock</string>
+    <string name="skirt_waist">Taillenumfang</string>
+    <string name="skirt_hint">Ohne Nahtzugabe und Saum. Bei Gummibund den Hüftumfang eingeben, denn der Rock muss über die Hüfte passen.</string>
+    <string name="skirt_full">Ganzer Teller</string>
+    <string name="skirt_half">Halber Teller</string>
+    <string name="skirt_length">Rocklänge</string>
+    <string name="skirt_waist_radius">Radius Taille: %1$s</string>
+    <string name="skirt_hem_radius">Radius Saum: %1$s</string>
+    <string name="skirt_formula_full">%1$s cm : (2 × π)</string>
+    <string name="skirt_formula_half">%1$s cm : π</string>
+    <string name="skirt_formula_hem">%1$s cm + %2$s cm</string>
     <string name="room_material">Material</string>
     <string name="room_people_machines">Personen &amp; Maschinen</string>
     <string name="room_costs">Kosten</string>
