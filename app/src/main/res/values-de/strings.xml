@@ -301,7 +301,7 @@
     <string name="skirt_hem_radius">Radius Saum: %1$s</string>
     <string name="skirt_drawing_full">Zeichnung: Der Rock ist ein Ring. Der Radius Taille geht von der Mitte bis zum inneren Rand, der Radius Saum von der Mitte bis zum äußeren Rand.</string>
     <string name="skirt_drawing_half">Zeichnung: Der Rock ist ein halber Ring. Der Radius Taille geht von der Mitte bis zum inneren Rand, der Radius Saum von der Mitte bis zum äußeren Rand.</string>
-    <string name="skirt_fold_full">Den Stoff zweimal falten und beide Bögen von der Ecke aus zeichnen, an der sich die Brüche treffen. Nahtzugabe und Saum sind nicht enthalten.</string>
+    <string name="skirt_fold_full">Den Stoff zweimal falten und beide Bögen von der Ecke aus zeichnen, an der sich die Stoffbrüche treffen. Nahtzugabe und Saum sind nicht enthalten.</string>
     <string name="skirt_fold_half">Den Stoff einmal falten und beide Bögen von einer Ecke am Stoffbruch aus zeichnen. Nahtzugabe und Saum sind nicht enthalten.</string>
     <string name="skirt_formula_full">%1$s cm : (2 × π)</string>
     <string name="skirt_formula_half">%1$s cm : π</string>

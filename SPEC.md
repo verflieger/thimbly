@@ -930,7 +930,7 @@ or dot, "–" and a marked field for a wrong value, nothing remembered).
   the hem radius (dashed, another colour) to the outer edge. Each result has a short piece of its line in front of it.
   TalkBack reads a description of the drawing.
 - Below the drawing how to draw it, for the chosen circle: "Fold the fabric twice and draw both arcs from the corner where
-  the folds meet." / "Den Stoff zweimal falten und beide Bögen von der Ecke aus zeichnen, an der sich die Brüche treffen.";
+  the folds meet." / "Den Stoff zweimal falten und beide Bögen von der Ecke aus zeichnen, an der sich die Stoffbrüche treffen.";
   half circle "Fold the fabric once and draw both arcs from a corner on the fold." / "Den Stoff einmal falten und beide Bögen
   von einer Ecke am Stoffbruch aus zeichnen." Then "Seam allowance and hem are not included." / "Nahtzugabe und Saum sind
   nicht enthalten." (until 2026-12-24 part of the hint below the waist, where it seemed to be about measuring).

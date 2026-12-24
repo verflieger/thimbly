@@ -77,7 +77,7 @@ class ToolsFlowTest {
         compose.onNodeWithTag("skirtHemRadius").assertTextEquals("Hem radius: 49.5 cm")
         compose.onNodeWithText("60 cm ÷ (2 × π)").assertExists()
         compose.onNodeWithText("9.5 cm + 40 cm").assertExists()
-        compose.onNodeWithTag("skirtDrawing").assertContentDescriptionContains("a ring", substring = true)
+        compose.onNodeWithTag("skirtDrawing").assertContentDescriptionContains("is a ring", substring = true)
         compose.onNodeWithText("Fold the fabric twice", substring = true).assertExists()
         compose.onNodeWithTag("skirt-HALF").performScrollTo().performClick()
         compose.onNodeWithTag("skirtHemRadius").assertTextEquals("Hem radius: 59.1 cm")
