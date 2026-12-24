@@ -1,0 +1,6 @@
+Neu: „Nochmal nähen“ bei einem fertigen Projekt plant ein neues mit Schnitt, Größe, Person und Maschineneinstellungen.
+Neu: Wähle mehrere Fotos aus der Galerie, um viele Stoffe oder Kurzwaren auf einmal anzulegen.
+Neu: Plane ein Projekt direkt auf der Seite eines Stoffs.
+Neu unter „Werkzeuge“: Tellerrock und Knopfabstand.
+Fehlt etwas in einem Formular, zeigt „Speichern“, was.
+Kann die App etwas nicht speichern, sagt sie es und stürzt nicht mehr ab.

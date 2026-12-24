@@ -12,10 +12,13 @@
 Found the right tension for that slippery jersey? Save it as a setting and link it to the project. Each setting has the fields of its machine: sewing machine, overlocker, coverstitch or embroidery machine.
 
 <b>Quick to start</b>
-"New project" opens the project at once. Add a pattern, a person or a machine on the project page by typing its name.
+"New project" opens the project at once. Add a pattern, a person or a machine on the project page by typing its name. "Sew again" on a finished project plans the next one with the same pattern, size and settings.
 
 <b>Your sewing room</b>
 All your patterns, with photos of everything you sewed from them. Your fabrics and notions, with what is left. The people you sew for, with their measurements over time. Your machines and their settings. And an expenses log that shows what the hobby costs each year.
+
+<b>Tools</b>
+Calculators for neckbands, circle skirts and button spacing.
 
 <b>Backup</b>
 Save or share a backup at any time, or let Thimbly make one each week in a folder you choose. Updates keep your data and read all older backups.

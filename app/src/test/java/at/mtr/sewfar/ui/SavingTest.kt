@@ -147,7 +147,7 @@ class SavingTest {
         assertEquals(emptyList<String>(), projects())
     }
 
-    /** SPEC 3.2: the last row fails, so nothing half-copied stays, the page stays open and the button works again. */
+    /** SPEC 3.2: the last row fails, so nothing half-copied stays, the page stays open and the chip works again. */
     @Test
     fun sewingAgainThatCannotBeStoredLeavesNothing() {
         val id = openProject("Coat")

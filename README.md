@@ -25,10 +25,12 @@ are in [ROADMAP.md](ROADMAP.md).
   to the project. Each setting has the fields of its machine: sewing machine, overlocker, coverstitch or
   embroidery machine.
 - **Quick to start:** "New project" opens the project at once. Add a pattern, a person or a machine on the project
-  page by typing its name.
+  page by typing its name. "Sew again" on a finished project plans the next one with the same pattern, size and
+  settings.
 - **Your sewing room** (dress-form icon on the project list): all your patterns, with photos of everything you
   sewed from them. Your fabrics and notions, with what is left. The people you sew for, with their measurements
   over time. Your machines and their settings. And an expenses log that shows what the hobby costs each year.
+- **Tools:** calculators for neckbands, circle skirts and button spacing.
 - **Search** in names, people, patterns, labels, size, fabric and notes.
 - **Backup:** save or share a backup at any time, or let Thimbly make one each week in a folder you choose.
   Updates keep your data and read all older backups.

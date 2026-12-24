@@ -310,7 +310,7 @@ is asked.
   doesn't change; picking a fabric asks for its amount as always. The person's measurements aren't stored with a project.
 - The Done project doesn't change, nor does its place in the list.
 - All rows are stored in one transaction. If that fails, the page stays open with §2's message.
-- The button does nothing while the new project is being stored and opened, so a double tap creates one.
+- The chip does nothing while the new project is being stored and opened, so a double tap creates one.
 - No Undo bar, as for "New project"; the new project is deleted like any other (§6).
 
 ### 3.3 Time tracking

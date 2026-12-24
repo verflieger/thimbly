@@ -1,0 +1,6 @@
+New: Tap "Sew again" on a finished project. The app plans a new project with the same pattern, size, person and machine settings.
+New: Pick several gallery photos to add many fabrics or notions at once.
+New: Tap "New project" on the page of a fabric to plan a project with it.
+New in "Tools": circle skirt and button spacing.
+If something is missing in a form, "Save" shows you what.
+If a change cannot be saved, the app tells you and no longer closes.
