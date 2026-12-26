@@ -47,13 +47,13 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
   pieces for kinds counted by the piece: show them with `formatAmount`, read them with `Lengths.parseAmount`.
 - **Data rules** (SPEC 1, 6, 7): UUID string keys. Delete through `SoftDeleter`, which stamps `deletedAt` on the row
   and its cascade (SPEC 6) and returns a `DeletionToken`; `container.saving.delete` shows the Undo bar for it
-  and undoes through `AppContainer.undo` (repositories have no `undo`). After the 60 s Undo window
+  and undoes through `AppContainer.undo` (repositories have no `undo` for deletions). After the 60 s Undo window
   `SoftDeleter.purge` removes the rows for good and logs each in `deletion_log` (for a future sync); the app runs it
   on start and after each deletion. A deletion must never contain a running time entry (SPEC 3.3). Add any new table
   to `AllTables` (parents first) and each of its foreign keys to `Cascade` or `Detach`; `TableRegistryTest` checks
   this against the schema. Re-adding a removed link/value within the Undo window revives its row (unique indexes
   span deleted rows). Child-row changes must call `ProjectDao.touch` (`lastActivityAt`); `SoftDeleter.delete` does it for deletions. Status changes only via
-  `ProjectRepository.setStatus`.
+  `ProjectRepository.setStatus`, or `abandon` (with Undo) for Abandoned; `ProjectStatus.ended` = Done or Abandoned.
 - **Creating and editing** (SPEC 2): "+" opens one "New …" dialog with the most important fields, only some required (`TextDialog` for a name alone; `FormDialog` + `ChipChoice` for a pattern, machine or purchase), creates the row, opens the page (from a project's picker: links it, the project stays open). Every record is edited
   on its page; delete is the trash icon in the page's top bar. Texts are shown read-only and edited in a `TextDialog`
   (library pages: `EditableText`/`EditableValue`/`EditableChoice`, rename via ✎ in `RecordScreen`). Single
@@ -61,7 +61,7 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
   full-screen `FormDialog` (back saves via `backSaves`). A form lists its fields (`rememberField`: required, how it is read, why it is wrong) in the order shown; Save, its reasons, back, Next/Done
   and saving only once follow from that (`ui/common/Form.kt`), so never check them in the caller. Show them with `FormField`/`FormChoice`; a button that saves and does more calls `save { … }`; state changes (status, timer, links, photos) are written at once.
 - **Frozen formats** (SPEC 7, 8): database schemas 1–10 and backup formats 1–12 are released (v0.1, v0.1.3, v0.2.0, v0.3.0,
-  v0.4.0, v0.6.0, v0.7.0, v0.8.0, v0.9.0, v0.13.0; testers use real data). A schema change needs a new `SewFarDatabase.VERSION`, a migration in `SewFarDatabase.MIGRATIONS` and
+  v0.4.0, v0.6.0, v0.7.0, v0.8.0, v0.9.0, v0.13.0; testers use real data); format 13 (status Abandoned) comes with the next release. A schema change needs a new `SewFarDatabase.VERSION`, a migration in `SewFarDatabase.MIGRATIONS` and
   a case in `MigrationTest` (`SchemaFreezeTest` pins the v1 hash and requires an exported schema and a migration for
   every step); never edit a released schema or drop the database. A backup format change needs a new `BackupRepository.FORMAT`, reading
   of all older formats, and a new fixture. A new enum entry (stored by name) is a backup format change too: an

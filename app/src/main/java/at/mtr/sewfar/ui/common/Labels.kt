@@ -18,6 +18,7 @@ val ProjectStatus.label: Int
         ProjectStatus.PLANNED -> R.string.status_planned
         ProjectStatus.IN_PROGRESS -> R.string.status_in_progress
         ProjectStatus.DONE -> R.string.status_done
+        ProjectStatus.ABANDONED -> R.string.status_abandoned
     }
 
 @get:StringRes

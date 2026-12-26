@@ -10,7 +10,7 @@ import at.mtr.sewfar.data.db.PhotoEntity
 import at.mtr.sewfar.data.db.ProjectEntity
 import at.mtr.sewfar.data.db.SewFarDatabase
 import at.mtr.sewfar.data.db.TimeEntryEntity
-import at.mtr.sewfar.data.db.doneOn
+import at.mtr.sewfar.data.db.endedOn
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.MachineType
 import at.mtr.sewfar.domain.Measurements
@@ -34,7 +34,7 @@ data class ProjectDetailState(
     val tags: List<LinkedTag> = emptyList(),
     val time: List<TimeEntryEntity> = emptyList(),
     val photos: List<PhotoEntity> = emptyList(),
-    /** The person's measurements: the newest, or once Done, those valid on the finish date (SPEC 3.2). */
+    /** The person's measurements: the newest, or once Done or Abandoned, those valid on the finish date (SPEC 3.2). */
     val measurements: Measurements? = null,
 ) {
     val coverPhotoId: String? get() = coverOf(photos, project?.coverPhotoId)
@@ -57,7 +57,7 @@ class ProjectPage(
 ) {
     @OptIn(ExperimentalCoroutinesApi::class)
     fun state(id: String): Flow<ProjectDetailState> {
-        val measurements = projects.observe(id).map { it?.personId to it?.doneOn }.distinctUntilChanged()
+        val measurements = projects.observe(id).map { it?.personId to it?.endedOn }.distinctUntilChanged()
             .flatMapLatest { (personId, finishedOn) ->
                 if (personId == null) flowOf(null)
                 else persons.observeMeasurements(personId).map { all -> all.firstOrNull { finishedOn == null || it.measuredOn <= finishedOn } }

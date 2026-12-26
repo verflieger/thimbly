@@ -47,7 +47,7 @@ class AmountsTest {
         suspend fun state() = fabric(jersey).let { Triple(it.remainingCm, it.plannedTotalCm, it.usedUp) }
         assertEquals(Triple(100, 100, false), state()) // all of it planned, but still on the shelf
         assertTrue(link(dress).planned)
-        for (status in listOf(ProjectStatus.IN_PROGRESS, ProjectStatus.DONE, ProjectStatus.IN_PROGRESS)) {
+        for (status in listOf(ProjectStatus.IN_PROGRESS, ProjectStatus.DONE, ProjectStatus.ABANDONED, ProjectStatus.IN_PROGRESS)) {
             t.projects.setStatus(dress, status)
             assertEquals("$status", Triple(0, 0, true), state())
             assertFalse(link(dress).planned)

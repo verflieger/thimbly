@@ -108,8 +108,8 @@ data class ProjectEntity(
     val deletedAt: Long? = null,
 )
 
-/** The finish date while Done; a kept one is hidden and unused otherwise (SPEC 3.2). */
-val ProjectEntity.doneOn: LocalDate? get() = finishedOn?.takeIf { status == ProjectStatus.DONE }
+/** The finish date while Done or Abandoned; a kept one is hidden and unused otherwise (SPEC 3.2). */
+val ProjectEntity.endedOn: LocalDate? get() = finishedOn?.takeIf { status.ended }
 
 @Entity(
     tableName = "project_pattern",

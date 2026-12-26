@@ -1,5 +1,6 @@
 package at.mtr.sewfar.data
 
+import at.mtr.sewfar.data.db.endedOn
 import at.mtr.sewfar.data.db.ProjectEntity
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.ProjectStatus
@@ -120,6 +121,55 @@ class ProjectRepositoryTest {
         t.time.advance(60_000)
         t.projects.setStatus(id, ProjectStatus.DONE)
         assertNotNull(t.projects.observeTime(id).first().single().endedAt)
+    }
+
+    /** SPEC 3.2: abandoning follows Done; Undo brings back the status and the finish date, the timer stays stopped. */
+    @Test
+    fun abandonStopsTheTimerAndUndoRestoresStatusAndDate() = runTest {
+        val id = t.projects.create("T-shirt")
+        assertNull("Planned", t.projects.abandon(id))
+        t.projects.startTimer(id)
+        t.time.advance(LongTimerMillis)
+        val before = t.projects.abandon(id)!!
+        assertEquals(ProjectStatus.ABANDONED to t.time.day, t.projects.get(id)!!.let { it.status to it.endedOn })
+        val entry = t.projects.observeTime(id).first().single()
+        assertNotNull(entry.endedAt)
+        assertEquals(listOf(entry.id), t.longStops)
+        assertNull("already abandoned", t.projects.abandon(id))
+
+        t.projects.undoAbandon(before)
+        val undone = t.projects.get(id)!!
+        assertEquals(listOf(ProjectStatus.IN_PROGRESS, before.startedOn, null), listOf(undone.status, undone.startedOn, undone.finishedOn))
+        assertNotNull(t.projects.observeTime(id).first().single().endedAt)
+
+        // Resumed meanwhile, then Done: a late Undo changes nothing.
+        t.projects.abandon(id)
+        t.projects.setStatus(id, ProjectStatus.IN_PROGRESS)
+        t.projects.setStatus(id, ProjectStatus.DONE)
+        assertNull("Done", t.projects.abandon(id))
+        t.projects.undoAbandon(before)
+        assertEquals(ProjectStatus.DONE, t.projects.get(id)!!.status)
+    }
+
+    /** SPEC 3.2: neither "Abandoned on" nor a later Done shows an older day. */
+    @Test
+    fun abandonSetsTodayAndResumeClearsIt() = runTest {
+        val id = t.projects.create("T-shirt")
+        t.projects.setStatus(id, ProjectStatus.DONE)
+        val done = t.time.day
+        t.projects.setStatus(id, ProjectStatus.IN_PROGRESS)
+        t.time.day = done.plusMonths(1)
+        val before = t.projects.abandon(id)!!
+        assertEquals(done.plusMonths(1), t.projects.get(id)!!.finishedOn)
+        t.projects.undoAbandon(before)
+        assertEquals(done, t.projects.get(id)!!.finishedOn) // the kept one is back
+
+        t.projects.abandon(id)
+        t.projects.setStatus(id, ProjectStatus.IN_PROGRESS)
+        assertNull(t.projects.get(id)!!.finishedOn)
+        t.time.day = done.plusMonths(3)
+        t.projects.setStatus(id, ProjectStatus.DONE)
+        assertEquals(done.plusMonths(3), t.projects.get(id)!!.finishedOn)
     }
 
     @Test

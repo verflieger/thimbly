@@ -46,12 +46,8 @@ Size where noted: S = a small change, M = a feature of its own, L = several feat
   useful before 20 or 30 finished projects?
 - Split a time entry across projects (cutting several at once). Until then: correct the entry to its share and add the
   rest to the others by hand.
-- Status Abandoned and maybe On hold (both left out of the captions release on 2026-12-01; On hold
-  is probably not needed, since In progress is sorted by last activity). UI expert's design:
-  the three status buttons stay; "Abandon project" in a ⋮ menu of the project's top bar (Undo snackbar, no dialog);
-  while abandoned, a line "Abandoned on <date>" with "Resume" replaces the buttons (back to In progress, or Planned
-  without a start date); home gets a collapsed "Abandoned" section after Done (cards, not the gallery); stops the
-  timer and hides Start like Done; the date is stored as the finish date.
+- Status On hold (left out on 2026-12-01 and again with Abandoned, SPEC 3.2): probably not needed, since In progress is
+  sorted by last activity.
 - Deadlines, checklists or step lists on projects; risk: they crowd the project page.
 - Statistics: time and projects per month/year, most-sewn patterns (wanted 2026-12-12, to follow the work over years).
 - "Sew again" mark on patterns (replaces the project rating dropped on 2026-11-25); the pattern list can filter by it.

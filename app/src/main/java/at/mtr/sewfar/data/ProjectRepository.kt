@@ -33,7 +33,7 @@ class ProjectRepository(
     private val time: TimeSource,
     /**
      * Stores the IDs of timers stopped after running [LongTimerMillis] or more, however they were stopped (Stop, another
-     * timer, Done): the app asks whether the time is right, as the timer may have been forgotten (SPEC 3.3).
+     * timer, Done, Abandoned): the app asks whether the time is right, as the timer may have been forgotten (SPEC 3.3).
      */
     private val onLongStops: suspend (List<String>) -> Unit,
 ) {
@@ -83,10 +83,33 @@ class ProjectRepository(
     }
 
     /**
-     * Changes the status (SPEC 3.2): In progress sets the start date if missing, Done sets the finish date if missing
-     * and stops a running timer; leaving Done keeps the finish date for when the project is Done again.
+     * Changes the status (SPEC 3.2): In progress sets the start date if missing, Done sets the finish date if missing;
+     * leaving Done keeps it for when the project is Done again. Abandoned always sets it to today, and leaving Abandoned
+     * clears it. Done and Abandoned stop a running timer.
      */
     suspend fun setStatus(id: String, status: ProjectStatus) = report(db.withTransaction { changeStatus(id, status) })
+
+    /** Abandons an In progress project (SPEC 3.2); gives it as it was, for [undoAbandon], or null if it isn't In progress. */
+    suspend fun abandon(id: String): ProjectEntity? {
+        val (before, longStops) = db.withTransaction {
+            dao.get(id)?.takeIf { it.status == ProjectStatus.IN_PROGRESS }?.let { it to changeStatus(id, ProjectStatus.ABANDONED) }
+        } ?: return null
+        report(longStops)
+        return before
+    }
+
+    /** Back to the status and finish date [before] had, unless it was resumed meanwhile; the timer stays stopped (SPEC 3.2). */
+    suspend fun undoAbandon(before: ProjectEntity) = db.withTransaction {
+        val current = dao.get(before.id)?.takeIf { it.status == ProjectStatus.ABANDONED } ?: return@withTransaction
+        val now = time.nowMillis()
+        dao.update(
+            current.copy(
+                status = before.status, finishedOn = before.finishedOn,
+                startedOn = current.startedOn.takeIf { before.startedOn != null }, // set by abandoning only if it was missing
+                updatedAt = now, lastActivityAt = now,
+            ),
+        )
+    }
 
     /** [setStatus] inside a transaction; returns the long stops to report once it has committed. */
     private suspend fun changeStatus(id: String, status: ProjectStatus): List<TimeEntryEntity> {
@@ -94,17 +117,18 @@ class ProjectRepository(
         if (current.status == status) return emptyList()
         val now = time.nowMillis()
         val today = time.today()
+        val kept = current.finishedOn.takeIf { current.status != ProjectStatus.ABANDONED }
         dao.update(
             current.copy(
                 status = status,
                 startedOn = current.startedOn ?: today.takeIf { status != ProjectStatus.PLANNED },
                 // A kept date before a since-moved start would read "finished before started": then today.
-                finishedOn = current.finishedOn?.takeIf { f -> current.startedOn?.let { f >= it } ?: true }
-                    ?: today.takeIf { status == ProjectStatus.DONE } ?: current.finishedOn,
+                finishedOn = if (status == ProjectStatus.ABANDONED) today else kept?.takeIf { f -> current.startedOn?.let { f >= it } ?: true }
+                    ?: today.takeIf { status == ProjectStatus.DONE } ?: kept,
                 updatedAt = now, lastActivityAt = now,
             ),
         )
-        return if (status == ProjectStatus.DONE) stopRunning(id, now) else emptyList()
+        return if (status.ended) stopRunning(id, now) else emptyList()
     }
 
     /**

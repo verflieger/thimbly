@@ -308,7 +308,7 @@ class BackupRepository(
 
         // 8. The backup's settings; the safety export holds the previous ones (SPEC 8.1, 8.2). The data is already
         // restored, so a failure here keeps the old settings instead of reporting a failed restore.
-        runCatching { applySettings(backup["settings"] as? JsonObject) }
+        runCatching { applySettings(backup["settings"] as? JsonObject, plan.format) }
     }
 
     /**
@@ -468,7 +468,7 @@ class BackupRepository(
     )
 
     /** A missing or unreadable value keeps the current one; no `settings` at all (formats 1–5) changes nothing. */
-    private suspend fun applySettings(values: JsonObject?) {
+    private suspend fun applySettings(values: JsonObject?, format: Int) {
         if (values == null) return
         fun flag(key: String) = (values[key] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
         val currencyValue = values["currency"]
@@ -477,7 +477,7 @@ class BackupRepository(
         if (currencyValue is JsonNull) settings.clearCurrency() // back to the phone's, e.g. "Undo last restore"
         val collapsed = (values["collapsedSections"] as? JsonArray)?.mapNotNull { name ->
             ProjectStatus.entries.firstOrNull { it.name == (name as? JsonPrimitive)?.contentOrNull }
-        }?.toSet()
+        }?.toSet()?.let { if (format < 13) it + ProjectStatus.ABANDONED else it } // older backups don't know that section
         settings.restore(flag("dynamicColor"), currency, flag("trackTime"), flag("finePhotos"), collapsed)
     }
 
@@ -561,7 +561,7 @@ class BackupRepository(
 
     companion object {
         /** Backup format version; newer apps must read every older format. SPEC 8.1 says what each one added. */
-        const val FORMAT = 12
+        const val FORMAT = 13
         private const val LogTable = "deletion_log"
 
         /** Tables in a backup, in restore order. */

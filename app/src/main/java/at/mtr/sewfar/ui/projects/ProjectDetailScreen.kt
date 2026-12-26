@@ -25,6 +25,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Add
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.platform.LocalContext
@@ -32,6 +33,8 @@ import androidx.compose.ui.platform.LocalResources
 import at.mtr.sewfar.ui.common.shareFile
 import kotlin.coroutines.cancellation.CancellationException
 import androidx.compose.material.icons.outlined.ContentCut
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -66,7 +69,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.mtr.sewfar.R
 import at.mtr.sewfar.data.ProjectDetailState
 import at.mtr.sewfar.data.db.LinkedPattern
-import at.mtr.sewfar.data.db.doneOn
+import at.mtr.sewfar.data.db.endedOn
 import at.mtr.sewfar.domain.ProjectStatus
 import at.mtr.sewfar.domain.SearchText
 import at.mtr.sewfar.ui.common.AddChip
@@ -104,6 +107,26 @@ import java.time.LocalDate
 
 /** The page's own open dialog; each section below holds its own. */
 private enum class PageDialog { RENAME, START_DATE, FINISH_DATE }
+
+/** The statuses with a button; a project is abandoned from the menu (SPEC 3.2). */
+private val StatusButtons = ProjectStatus.entries - ProjectStatus.ABANDONED
+
+/** The ⋮ menu of the top bar (SPEC 3.2). */
+@Composable
+private fun ProjectMenu(onAbandon: () -> Unit) {
+    var open by remember { mutableStateOf(false) }
+    Box {
+        IconButton(onClick = { open = true }, modifier = Modifier.testTag("projectMenu")) {
+            Icon(Icons.Outlined.MoreVert, stringResource(R.string.action_more))
+        }
+        DropdownMenu(open, onDismissRequest = { open = false }) {
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.project_abandon)) },
+                onClick = { open = false; onAbandon() }, modifier = Modifier.testTag("abandon"),
+            )
+        }
+    }
+}
 
 /** One project on one screen, edited in place (SPEC 3). */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
@@ -160,6 +183,8 @@ fun ProjectDetailScreen(
                 }
             }, modifier = Modifier.testTag("sharePdf")) { Icon(Icons.Outlined.Share, stringResource(R.string.action_share_pdf)) }
         },
+        // Only a project in progress can be abandoned (SPEC 3.2).
+        menu = { if (project.status == ProjectStatus.IN_PROGRESS) ProjectMenu(onAbandon = viewModel::abandon) },
         onDelete = {
             val deleted = viewModel.delete()
             scope.launch { if (deleted.await() != null) withContext(Dispatchers.Main) { onBack() } }
@@ -182,12 +207,22 @@ fun ProjectDetailScreen(
             }
             // "Sew again" belongs to Done, so it stands close below the status (SPEC 3.2).
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                    ProjectStatus.entries.forEachIndexed { i, status ->
+                if (project.status == ProjectStatus.ABANDONED) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            project.endedOn?.let { stringResource(R.string.project_abandoned_on, it.format()) } ?: stringResource(project.status.label),
+                            style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f).testTag("abandonedOn"),
+                        )
+                        TextButton(onClick = { viewModel.setStatus(ProjectStatus.IN_PROGRESS) }, modifier = Modifier.testTag("resume")) {
+                            Text(stringResource(R.string.project_resume))
+                        }
+                    }
+                } else SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
+                    StatusButtons.forEachIndexed { i, status ->
                         SegmentedButton(
                             selected = project.status == status,
                             onClick = { viewModel.setStatus(status) },
-                            shape = SegmentedButtonDefaults.itemShape(i, ProjectStatus.entries.size),
+                            shape = SegmentedButtonDefaults.itemShape(i, StatusButtons.size),
                             modifier = Modifier.testTag("status-$status"),
                         ) { Text(stringResource(status.label), maxLines = 1) }
                     }
@@ -233,7 +268,7 @@ fun ProjectDetailScreen(
             AddDetails(addChips)
 
             // A tap on a date opens the picker (SPEC 3.2).
-            val finishedOn = project.doneOn
+            val finishedOn = project.endedOn
             if (project.startedOn != null || finishedOn != null) {
                 // Value rows like the others, side by side (SPEC 3.2).
                 Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -244,7 +279,7 @@ fun ProjectDetailScreen(
                     }
                     finishedOn?.let {
                         Box(Modifier.weight(1f).testTag("finishedOn")) {
-                            EditableValue(stringResource(R.string.project_finished), "finishedOn", it.format()) { dialog = PageDialog.FINISH_DATE }
+                            EditableValue(stringResource(if (project.status == ProjectStatus.DONE) R.string.project_finished else project.status.label), "finishedOn", it.format()) { dialog = PageDialog.FINISH_DATE }
                         }
                     }
                     if (project.startedOn == null || finishedOn == null) Spacer(Modifier.weight(1f))
@@ -262,7 +297,7 @@ fun ProjectDetailScreen(
         PageDialog.START_DATE -> DatePickDialog(
             project.startedOn ?: LocalDate.now(),
             onPick = { viewModel.setStartedOn(it); dialog = null }, onDismiss = { dialog = null },
-            max = listOfNotNull(LocalDate.now(), project.doneOn).min(),
+            max = listOfNotNull(LocalDate.now(), project.endedOn).min(),
         )
         PageDialog.FINISH_DATE -> DatePickDialog(
             project.finishedOn ?: LocalDate.now(),

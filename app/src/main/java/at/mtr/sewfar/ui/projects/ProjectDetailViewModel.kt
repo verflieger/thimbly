@@ -84,6 +84,9 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
     fun sewAgain(): Deferred<String?> = container.saving.save { projects.sewAgain(id) }
 
     fun setStatus(status: ProjectStatus) = write { projects.setStatus(id, status) }
+    fun abandon() {
+        container.saving.withUndo({ container.string(R.string.project_abandoned) }, undo = projects::undoAbandon, failed = R.string.not_saved) { projects.abandon(id) }
+    }
     fun setNotes(text: String) = write { projects.edit(id) { it.copy(notes = text) } }
     fun setSize(text: String) = write { projects.edit(id) { it.copy(size = text) } }
     fun setStartedOn(date: LocalDate) = write { projects.edit(id) { it.copy(startedOn = date) } }

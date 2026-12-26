@@ -110,7 +110,7 @@ screens, fields and tabs).
       (Stich, Spannung, Fuß), um sie in Projekten wiederzuverwenden."
 - **Deleting** a record: always the trash icon in its page's top bar, which asks "Delete “<name>”?" (Cancel /
   Delete; 2026-11-29, the icon sits next to ✎ and a project went with one tap), followed by the Undo snackbar (§6).
-  A project that is In progress or Done and has an amount used adds one line (2026-12-22): "Fabric and notions it used
+  A project that isn't Planned and has an amount used adds one line (2026-12-22): "Fabric and notions it used
   stay used." / "Verbrauchte Stoffe und Kurzwaren bleiben verbraucht." (§4.4).
   A person's measurements are deleted with the trash icon in their form (2026-12-23, §4.2), which asks the same question
   with their date as the name.
@@ -206,8 +206,8 @@ screens, fields and tabs).
 
 ### 3.1 List and creation
 
-- Sections **In progress, Planned, Done** (collapsible; Done starts collapsed, then each section stays as the user
-  left it). Inside a section the project with a running timer comes first, then by last activity (any change to the
+- Sections **In progress, Planned, Done, Abandoned** (collapsible; Done and Abandoned start collapsed, then each section
+  stays as the user left it). Abandoned / "Abgebrochen" (2026-12-26, §3.2) shows only while there is such a project, as cards. Inside a section the project with a running timer comes first, then by last activity (any change to the
   project or its links, time or photos).
 - A card shows the cover photo, name, first pattern and person, total time, and a start/stop timer button.
 - **Done as a gallery (2026-11-28):** Done projects show as a grid of tiles (two columns on a phone, §1) instead of cards: the cover
@@ -222,13 +222,15 @@ screens, fields and tabs).
 
 ### 3.2 Project page
 
-One scrolling page. The top bar shows the name with ✎ (rename dialog), share as PDF (§3.6) and delete (with Undo).
+One scrolling page. The top bar shows the name with ✎ (rename dialog), share as PDF (§3.6) and delete (with Undo), and while
+In progress a ⋮ menu ("More options" / "Weitere Optionen") with "Abandon project" / "Projekt abbrechen" (below).
 
 Above the sections, the cover photo (§3.5) fills the content width at 4:3 (cropped) once the project has a photo
 (2026-11-28); a tap opens it in the viewer. A project without photos starts with the status.
 
 1. Status: Planned · In progress · Done (segmented buttons). While Done, close below it a chip **"+ Sew again" /
    "+ Nochmal nähen"** (2026-12-24; before, an outlined button, which looked lost between the status and Time).
+   While Abandoned, a line "Abandoned on <finish date>" / "Abgebrochen am …" with **"Resume" / "Fortsetzen"** replaces the buttons.
 2. Time (§3.3).
 3. Photos (§3.5).
 4. Patterns, one row each (2026-12-01): "Pattern · Type" (§4.1) with × (removes, with Undo) and below
@@ -271,7 +273,7 @@ Above the sections, the cover photo (§3.5) fills the content width at 4:3 (crop
    zeigt, wie viel jeweils übrig ist." A thread without an amount has no second line (2026-12-23; before, "Add amount",
    which its dialog then advised against, §4.5); a tap on the row still opens the dialog.
 5. Sewn for (one person, same chip pattern). Below it, read-only, the person's measurements (§4.2) under a heading
-   "Measurements from <date> (<count>)": the newest ones, or once Done, the newest ones measured on or before the
+   "Measurements from <date> (<count>)": the newest ones, or once Done or Abandoned, the newest ones measured on or before the
    finish date (none if there are none). They start collapsed on every visit (2026-12-01, they crowded the page); a tap
    on the heading shows or hides them, a tap on them opens the person. Corrected, redated or deleted measurements (§4.2)
    show here at once; a project stores no copy.
@@ -289,6 +291,7 @@ Above the sections, the cover photo (§3.5) fills the content width at 4:3 (crop
 9. Started / finished dates; a tap opens the date picker (2026-11-29, e.g. for a project entered afterwards). It
    offers no day after today, no start after the finish and no finish before the start. They are value rows like
    the others ("Started", "Finished", side by side; 2026-12-03, before small grey text that didn't look tappable).
+   While Abandoned, the finish date is labelled "Abandoned" / "Abgebrochen".
 
 Sections 4–8 show only once filled (2026-11-25): empty ones fold into one row of chips below them (pattern,
 size (only without patterns), fabric, notion, person, machine setting, tag, notes), so a new project shows little more than status and photos. The row
@@ -301,6 +304,18 @@ Removing a link, the person, a tag or a time entry offers Undo.
 and stops a running timer. Leaving Done keeps the finish date (2026-11-29; it used to be cleared without Undo): it is
 hidden and unused (measurements, gallery) until the project is Done again, which brings it back, unless the start
 was moved after it in the meantime (then today).
+
+**Abandoned (2026-12-26):** for a project that won't be finished but should be kept, e.g. a T-shirt whose pattern fitted badly.
+- Only an In progress project can be abandoned: a Planned one was never cut and can be deleted, a Done one is finished.
+- "Abandon project" asks nothing, no reason either (it goes into the notes), and shows "Project abandoned" / "Projekt abgebrochen"
+  with Undo. Undo restores the status and the finish date as they were; a timer that was stopped stays stopped, and a second
+  timer can't come back (§3.3). It does nothing if the project was resumed meanwhile.
+- The finish date becomes today, also if an older one from Done was kept (Undo restores that one). It can be changed below
+  like Done's. "Resume" sets the project to In progress and clears the date, so a later Done gets its own day. No Undo for
+  "Resume": the project can be abandoned again.
+- Otherwise it follows Done: a running timer stops and a long one asks (§3.3), there is no Start, the measurements are those of the finish date, and its fabric and
+  notions stay used (§4.4), also once it is deleted (§6).
+- Only for Done, as they mean a finished garment: the gallery (§3.1) and "Sew again".
 
 **Sew again (2026-12-24):** creates a Planned project from this Done one and opens it (§2: one back returns home). Nothing
 is asked.
@@ -319,7 +334,7 @@ is asked.
 
 - **Time tracking** can be switched off in Settings (§9; on by default). Off hides the Time section and the cards'
   timer button and total; a running timer still shows its Stop. Recorded entries stay (and stay in backups).
-- Start/stop on the project page and on the list card; a Done project shows no Start (time can still be added by
+- Start/stop on the project page and on the list card; a Done or Abandoned project shows no Start (time can still be added by
   hand). Only one timer runs at a time: starting one stops the other.
   Starting the timer moves a Planned project to In progress. Deleting a project stops its timer first, so
   Undo never brings back a second running timer.
@@ -332,7 +347,7 @@ is asked.
   Save replaces duration and day. The entry keeps its start time on the same day, otherwise it starts at noon of the
   new day.
 - **Forgotten timer:** a timer that stopped after running 4 h or more, however it stopped (Stop, starting another
-  timer, Done), opens that dialog on the current screen, titled "<project> – really <duration>?"
+  timer, Done, Abandoned), opens that dialog on the current screen, titled "<project> – really <duration>?"
   and pre-filled with the measured time. Save corrects it, Cancel keeps it. The question is
   remembered until it is answered (2026-12-12; before, it was lost if Android closed Thimbly while it showed) and
   asked the next time the app is open, also after a Stop from the notification; several are asked one after another.
@@ -605,7 +620,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   numbers; a detail of its own since 2026-12-22), bought (above), type, material, composition ("95 % cotton, 5 % elastane"), weight (g/m², whole numbers), colours (with their
   swatch), pattern, storage location, notes; empty ones fold into an "Add details" chip row, like the project page (§3.2). Then
   "Used in": the projects linking it, newest activity first, each with its cover thumbnail, status and amount used
-  ("Done · 1.2 m"), and below them a chip **"+ New project" / "+ Neues Projekt"** (2026-12-24), also on a used-up fabric.
+  ("Done · 1.2 m", "Abandoned · 1.2 m"), and below them a chip **"+ New project" / "+ Neues Projekt"** (2026-12-24), also on a used-up fabric.
   A fabric without projects shows the heading with only this chip.
 - **New project from a fabric (2026-12-24):** the chip opens home's "New project" dialog (§3.1) with an empty name. Save
   creates a Planned project with this fabric linked and opens it (§2: one back returns home). Cancel and back create
@@ -613,12 +628,12 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   - The amount isn't asked, unlike after a pick in a project (§3.2): the fabric's row there shows "Add amount".
   - Project and link are stored in one transaction. If that fails, the fabric's page stays open with §2's message.
 - **Left (2026-12-22):** the amount minus what its projects used. An amount
-  counts as **used** while its project is In progress or Done, and as **planned** while it is Planned; links without an
+  counts as **used** while its project is In progress, Done or Abandoned, and as **planned** while it is Planned; links without an
   amount count 0. So setting the status or starting the timer (§3.3) is what uses the fabric, and going back to Planned
   frees it. Left is computed, never stored, so finishing a project opens no dialog (§3.4) and a later sync has nothing
   to merge. Typing what is left stores that number plus what is used, so exactly the typed number shows; the projects
   keep their amounts. A result below 0 shows as 0.
-  **Deleting a project** that is In progress or Done leaves its fabric used (it was cut; §6); deleting a Planned one
+  **Deleting a project** that isn't Planned leaves its fabric used (it was cut; §6); deleting a Planned one
   frees it. × on a project's fabric row gives the amount back.
   A fabric is **used up** once 0 or less is left; planned fabric is not used up. Without an amount it never is.
 - **List** (Sewing room → Fabrics): a grid of tiles like the Done gallery (§3.1; two columns on a phone, more on a tablet, §1): the cover (square,
@@ -825,7 +840,7 @@ restore they stay for good.
 
 ### 8.1 Format
 
-A zip with `backup.json` (`{ "format": 12, "appVersion", "exportedAt", "tables": { "<table>": [rows] }, "settings": {…} }`, read in
+A zip with `backup.json` (`{ "format": 13, "appVersion", "exportedAt", "tables": { "<table>": [rows] }, "settings": {…} }`, read in
 one transaction) and `photos/<photoId>.jpg` for every live photo. Tables hold live rows only (rows inside the Undo
 window are left out, references to them cleared) plus `deletion_log`; importing an older backup drops its deleted
 rows the same way. A backup made within the Undo window leaves out a deleted project's links, so it subtracts their
@@ -845,7 +860,8 @@ backups restore purchases without notes), format 6 `settings` (older backups kee
 (older backups restore expenses without where bought), format 10 `pattern.url` (older backups restore patterns without a link), format 11 the fabric types silk and
 boiled wool / loden (only so an older app rejects the backup instead of crashing on them), format 12 `fabric.notionKind`, `fabric.size`,
 `fabric.material` and the fabric types interfacing and woven (older backups restore their fabrics as fabrics; an older app rejects the backup, as it would show notions as
-fabrics and pieces as centimetres); `fabric.colour` may hold several names (§4.4; one in older backups). After every restore, whatever its format, the old fabric types are converted (§4.4) in
+fabrics and pieces as centimetres), format 13 the project status Abandoned (2026-12-26; no other change; older backups restore with that
+home section collapsed; an older app rejects the backup instead of crashing on it); `fabric.colour` may hold several names (§4.4; one in older backups). After every restore, whatever its format, the old fabric types are converted (§4.4) in
 the same transaction; it changes nothing in a backup that has none;
 every app version reads every older format; each format has a fixture in
 `src/test/resources/backup/format<n>.zip`. Backups of the discarded 1.0 prototype (also "format 1", but other tables)

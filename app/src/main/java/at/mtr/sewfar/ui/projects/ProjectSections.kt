@@ -32,7 +32,6 @@ import androidx.compose.ui.unit.dp
 import at.mtr.sewfar.data.ProjectDetailState
 import at.mtr.sewfar.R
 import at.mtr.sewfar.domain.Durations
-import at.mtr.sewfar.domain.ProjectStatus
 import at.mtr.sewfar.ui.common.DateField
 import at.mtr.sewfar.ui.common.FormDialog
 import at.mtr.sewfar.ui.common.FormField
@@ -92,8 +91,8 @@ internal fun TimeSection(state: ProjectDetailState, viewModel: ProjectDetailView
                 Icon(Icons.Outlined.Add, stringResource(R.string.time_add))
             }
             Spacer(Modifier.width(4.dp))
-            // A finished project gets no new timer (SPEC 3.2); time can still be added by hand.
-            if (running != null || state.project?.status != ProjectStatus.DONE) {
+            // A Done or Abandoned project gets no new timer (SPEC 3.2); time can still be added by hand.
+            if (running != null || state.project?.status?.ended != true) {
                 Button(onClick = { if (running != null) viewModel.stopTimer() else { viewModel.startTimer(); askForNotification() } }, modifier = Modifier.testTag("timer")) {
                     Icon(if (running != null) Icons.Outlined.Stop else Icons.Outlined.PlayArrow, null, Modifier.size(18.dp))
                     Text(stringResource(if (running != null) R.string.timer_stop else R.string.timer_start), Modifier.padding(start = 8.dp))

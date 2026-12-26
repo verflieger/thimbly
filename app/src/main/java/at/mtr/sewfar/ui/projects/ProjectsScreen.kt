@@ -315,7 +315,7 @@ private fun ProjectCard(project: ProjectSummary, now: Long, trackTime: Boolean, 
                     )
                 }
             }
-            if ((trackTime && project.status != ProjectStatus.DONE) || project.runningSince != null) {
+            if ((trackTime && !project.status.ended) || project.runningSince != null) {
                 IconButton(onClick = onTimer, modifier = Modifier.testTag("timer-${project.id}")) {
                     if (project.runningSince != null) Icon(Icons.Outlined.Stop, stringResource(R.string.timer_stop), tint = MaterialTheme.colorScheme.primary)
                     else Icon(Icons.Outlined.PlayArrow, stringResource(R.string.timer_start))

@@ -6,6 +6,7 @@ import at.mtr.sewfar.data.backup.BackupException
 import at.mtr.sewfar.data.backup.BackupFolder
 import at.mtr.sewfar.data.backup.BackupRepository
 import at.mtr.sewfar.data.backup.isStorageFull
+import at.mtr.sewfar.data.db.endedOn
 import at.mtr.sewfar.domain.FabricMaterial
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.NotionKind
@@ -31,6 +32,7 @@ import java.io.File
 import java.io.IOException
 import java.io.OutputStream
 import java.nio.file.Files
+import java.time.LocalDate
 import java.time.LocalDateTime
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
@@ -301,7 +303,7 @@ class BackupTest {
         val fixture = javaClass.classLoader!!.getResourceAsStream("backup/format6.zip")!!
         backup.import(backup.prepareImport(fixture))
         assertEquals("Fixture note", t.purchases.observeAll().first().single().notes)
-        assertEquals(listOf(true, "CHF", false, true, setOf(ProjectStatus.PLANNED)), currentSettings())
+        assertEquals(listOf(true, "CHF", false, true, setOf(ProjectStatus.PLANNED, ProjectStatus.ABANDONED)), currentSettings()) // no Abandoned yet: collapsed
     }
 
     /** Format 7 adds photo captions and size and adjustments per linked pattern (SPEC 8.1). */
@@ -372,6 +374,33 @@ class BackupTest {
         assertEquals(listOf("Fixture buttons", NotionKind.BUTTONS, "11.5 mm", 12, 8), with(buttons) { listOf(fabric.name, fabric.notionKind, fabric.size, fabric.amountCm, remainingCm) })
     }
 
+    /** Format 13 adds the status Abandoned (SPEC 8.1). */
+    @Test
+    fun formatThirteenFixtureKeepsTheAbandonedProject() = runTest {
+        backup.import(backup.prepareImport(javaClass.classLoader!!.getResourceAsStream("backup/format13.zip")!!))
+        assertEquals(ProjectStatus.ABANDONED to LocalDate.of(2026, 11, 23), t.projects.observeAll().first().single().let { it.status to it.endedOn })
+        assertEquals(setOf(ProjectStatus.ABANDONED), settings.collapsedSections.first())
+    }
+
+    /** SPEC 3.1, 8.1: the project and its section's state travel with the backup; an older one restores with the section collapsed. */
+    @Test
+    fun anAbandonedProjectAndItsSectionSurviveTheRoundTrip() = runTest {
+        val id = t.projects.create("T-shirt")
+        t.projects.setStatus(id, ProjectStatus.IN_PROGRESS)
+        t.projects.abandon(id)
+        val abandoned = t.projects.get(id)
+        settings.setSectionCollapsed(ProjectStatus.ABANDONED, false)
+        val zip = exportBytes()
+
+        backup.import(backup.prepareImport(javaClass.classLoader!!.getResourceAsStream("backup/format12.zip")!!))
+        assertEquals(ProjectStatus.DONE, t.projects.observeAll().first().single().status)
+        assertEquals(setOf(ProjectStatus.DONE, ProjectStatus.ABANDONED), settings.collapsedSections.first())
+
+        backup.import(backup.prepareImport(zip.inputStream()))
+        assertEquals(abandoned, t.projects.observeAll().first().single())
+        assertEquals(setOf(ProjectStatus.DONE), settings.collapsedSections.first())
+    }
+
     private fun backupJson(zip: java.io.InputStream): JsonObject = ZipInputStream(zip).use { z ->
         generateSequence { z.nextEntry }.first { it.name == "backup.json" }
         Json.parseToJsonElement(z.readBytes().decodeToString()).jsonObject
@@ -389,7 +418,7 @@ class BackupTest {
      */
     @Test
     fun everyRestoreSortsTheOldFabricTypes() = runTest {
-        for (format in 8..12) {
+        for (format in 8..13) {
             val root = withFabrics(backupJson(javaClass.classLoader!!.getResourceAsStream("backup/format$format.zip")!!)) { fabrics ->
                 // One per old type, without a material, like a backup from before; the first keeps the fixture's ID for its links.
                 val old = JsonObject(fabrics.first() - "material")

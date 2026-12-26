@@ -20,6 +20,7 @@ import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.performTextReplacement
 import androidx.test.espresso.Espresso
@@ -519,6 +520,59 @@ class ProjectFlowTest {
         compose.onNodeWithText("Cancel").performClick()
         compose.onNodeWithTag("status-DONE").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("finishedOn").fetchSemanticsNodes().isNotEmpty() }
+    }
+
+    /** SPEC 3.1, 3.2, 4.1: abandoned from the menu, Undo, Resume, the home section and the pattern's "Used in". */
+    @Test
+    fun aProjectIsAbandonedUndoneAndResumed() {
+        val c = (compose.activity.application as SewFarApp).container
+        val id = runBlocking {
+            c.projects.create("T-shirt").also { p ->
+                c.projects.addPattern(p, c.patterns.create("Boxy tee"))
+                c.projects.setStatus(p, ProjectStatus.IN_PROGRESS)
+            }
+        }
+        fun abandon() {
+            waitForTag("projectMenu")
+            compose.onNodeWithTag("projectMenu").performClick()
+            compose.onNodeWithTag("abandon").performClick()
+            waitForTag("resume")
+        }
+        waitFor("In progress (1)")
+        compose.onAllNodesWithText("Abandoned", substring = true).assertCountEquals(0) // no empty section
+        compose.onNodeWithText("T-shirt").performClick()
+        pageOpen()
+        abandon()
+        for (tag in listOf("status-DONE", "sewAgain", "timer", "projectMenu")) compose.onNodeWithTag(tag).assertDoesNotExist()
+        waitFor("Project abandoned")
+        compose.onNodeWithText("Undo").performClick()
+        waitForTag("status-DONE")
+        assertEquals(ProjectStatus.IN_PROGRESS to null, runBlocking { c.projects.get(id)!!.let { it.status to it.finishedOn } })
+
+        abandon()
+        compose.onNodeWithTag("resume").performClick()
+        waitForTag("status-IN_PROGRESS")
+        assertEquals(ProjectStatus.IN_PROGRESS, runBlocking { c.projects.get(id)!!.status })
+        compose.onNodeWithTag("status-PLANNED").performClick()
+        compose.waitUntil(5_000) { compose.onAllNodesWithTag("projectMenu").fetchSemanticsNodes().isEmpty() }
+        compose.onNodeWithTag("status-IN_PROGRESS").performClick()
+
+        abandon()
+        compose.onNodeWithTag("pattern-" + runBlocking { c.projects.observePatterns(id).first().single().linkId })
+            .performSemanticsAction(SemanticsActions.OnClick) // the Undo bar may cover it
+        compose.onNodeWithTag("openPattern").performClick()
+        waitFor("Used in")
+        waitFor("Abandoned")
+        back()
+        waitForTag("resume")
+        back()
+        waitFor("Abandoned (1)")
+        compose.onNodeWithText("T-shirt").assertDoesNotExist() // starts collapsed
+        compose.onNodeWithText("Abandoned (1)").performClick()
+        waitFor("T-shirt")
+        waitFor("Boxy tee") // a card, not a tile
+        compose.onNodeWithTag("timer-$id").assertDoesNotExist()
+        runBlocking { c.settings.setSectionCollapsed(ProjectStatus.ABANDONED, true) }
     }
 
     @Test

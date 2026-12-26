@@ -2,7 +2,7 @@ package at.mtr.sewfar.ui.projects
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import at.mtr.sewfar.data.db.doneOn
+import at.mtr.sewfar.data.db.endedOn
 import at.mtr.sewfar.AppContainer
 import at.mtr.sewfar.data.coverOf
 import at.mtr.sewfar.domain.Durations
@@ -56,7 +56,7 @@ const val BackupReminderMinProjects = 3
 const val BackupReminderSnoozeMillis = 30L * 24 * 60 * 60 * 1000
 
 /** Sections in the order shown (SPEC 3.1). */
-val SectionOrder = listOf(ProjectStatus.IN_PROGRESS, ProjectStatus.PLANNED, ProjectStatus.DONE)
+val SectionOrder = listOf(ProjectStatus.IN_PROGRESS, ProjectStatus.PLANNED, ProjectStatus.DONE, ProjectStatus.ABANDONED)
 
 class ProjectListViewModel(private val container: AppContainer) : ViewModel() {
     val query = MutableStateFlow("")
@@ -84,7 +84,7 @@ class ProjectListViewModel(private val container: AppContainer) : ViewModel() {
                 timeMillis = Durations.total(entries.filter { it.endedAt != null }.map { it.startedAt to it.endedAt }, 0),
                 runningSince = entries.firstOrNull { it.endedAt == null }?.startedAt,
                 coverPhotoId = coverOf(photosByProject[p.id].orEmpty(), p.coverPhotoId),
-                finishedOn = p.doneOn,
+                finishedOn = p.endedOn,
                 tags = projectTags,
                 // The project's own size only counts while it is shown, i.e. without patterns (SPEC 3.2).
                 searchFields = listOfNotNull(p.name, personName, p.size.takeIf { patternNames[p.id].isNullOrEmpty() }, p.notes) + projectTags +

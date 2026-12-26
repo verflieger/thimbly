@@ -19,7 +19,7 @@ import at.mtr.sewfar.R
 import at.mtr.sewfar.data.ProjectDetailState
 import at.mtr.sewfar.data.db.FabricEntity
 import at.mtr.sewfar.data.db.LinkedFabric
-import at.mtr.sewfar.data.db.doneOn
+import at.mtr.sewfar.data.db.endedOn
 import at.mtr.sewfar.domain.Durations
 import at.mtr.sewfar.domain.MachineTemplates
 import at.mtr.sewfar.domain.MachineType
@@ -106,7 +106,7 @@ object ProjectPdf {
         val total = Durations.total(state.time.map { it.startedAt to it.endedAt }, now)
         val facts = listOfNotNull(
             res.getString(project.status.label),
-            listOfNotNull(project.startedOn, project.doneOn).distinct().takeIf { it.isNotEmpty() }?.joinToString(" – ") { it.format(dates) }, // one day: one date
+            listOfNotNull(project.startedOn, project.endedOn).distinct().takeIf { it.isNotEmpty() }?.joinToString(" – ") { it.format(dates) }, // one day: one date
             formatDuration(res, total).takeIf { trackTime && total >= 60_000 },
         ).joinToString(" · ")
         val headerLines = listOfNotNull(

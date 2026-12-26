@@ -45,14 +45,22 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         store.edit { it[TrackTime] = enabled }
     }
 
-    /** Collapsed sections of the project list (SPEC 3.1); Done is collapsed until the user opens it. */
+    /**
+     * Collapsed sections of the project list (SPEC 3.1); Done and Abandoned are collapsed until the user opens them.
+     * Abandoned has a key of its own: a set stored before it existed says nothing about it.
+     */
     val collapsedSections: Flow<Set<ProjectStatus>> = store.data.map { prefs ->
-        prefs[CollapsedSections]?.mapNotNull { name -> ProjectStatus.entries.firstOrNull { it.name == name } }?.toSet()
+        val stored = prefs[CollapsedSections]?.mapNotNull { name -> ProjectStatus.entries.firstOrNull { it.name == name } }?.toSet()
             ?: setOf(ProjectStatus.DONE)
+        if (prefs[AbandonedOpen] == true) stored - ProjectStatus.ABANDONED else stored + ProjectStatus.ABANDONED
     }
 
     suspend fun setSectionCollapsed(status: ProjectStatus, collapsed: Boolean) {
         store.edit { prefs ->
+            if (status == ProjectStatus.ABANDONED) {
+                prefs[AbandonedOpen] = !collapsed
+                return@edit
+            }
             val current = prefs[CollapsedSections] ?: setOf(ProjectStatus.DONE.name)
             prefs[CollapsedSections] = if (collapsed) current + status.name else current - status.name
         }
@@ -79,7 +87,10 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
             currency?.let { prefs[Currency] = it }
             trackTime?.let { prefs[TrackTime] = it }
             finePhotos?.let { prefs[FinePhotos] = it }
-            collapsedSections?.let { set -> prefs[CollapsedSections] = set.map { it.name }.toSet() }
+            collapsedSections?.let { set ->
+                prefs[CollapsedSections] = set.map { it.name }.toSet()
+                prefs[AbandonedOpen] = ProjectStatus.ABANDONED !in set
+            }
         }
     }
 
@@ -163,6 +174,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val LastAutoBackupError = stringPreferencesKey("last_auto_backup_error")
         private val UnfinishedBackups = stringSetPreferencesKey("unfinished_auto_backups")
         private val Currency = stringPreferencesKey("currency")
+        private val AbandonedOpen = booleanPreferencesKey("abandoned_open")
         private val CollapsedSections = stringSetPreferencesKey("collapsed_sections")
         private val DynamicColor = booleanPreferencesKey("dynamic_color")
         private val FinePhotos = booleanPreferencesKey("fine_photos")

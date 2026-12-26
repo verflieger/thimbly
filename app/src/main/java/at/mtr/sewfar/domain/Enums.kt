@@ -4,8 +4,13 @@ package at.mtr.sewfar.domain
 // replace its stored name (SPEC 7). A new entry raises
 // BackupRepository.FORMAT, or an older app restores the backup and then crashes on the unknown name.
 
-/** SPEC 3.2. Declaration order is the order shown in the status selector. */
-enum class ProjectStatus { PLANNED, IN_PROGRESS, DONE }
+/** SPEC 3.2. The status buttons are the first three, in this order; ABANDONED has its menu entry instead. */
+enum class ProjectStatus {
+    PLANNED, IN_PROGRESS, DONE, ABANDONED;
+
+    /** No more work on it: has a finish date and no Start (SPEC 3.2). What only a finished project gets asks for DONE. */
+    val ended: Boolean get() = this == DONE || this == ABANDONED
+}
 
 /** SPEC 3.5 */
 enum class PhotoOwner { PROJECT, PATTERN, FABRIC }

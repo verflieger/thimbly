@@ -15,6 +15,12 @@
     <string name="status_planned">Geplant</string>
     <string name="status_in_progress">In Arbeit</string>
     <string name="status_done">Fertig</string>
+    <string name="status_abandoned">Abgebrochen</string>
+    <string name="action_more">Weitere Optionen</string>
+    <string name="project_abandon">Projekt abbrechen</string>
+    <string name="project_abandoned">Projekt abgebrochen</string>
+    <string name="project_abandoned_on">Abgebrochen am %1$s</string>
+    <string name="project_resume">Fortsetzen</string>
     <string name="project_sew_again">Nochmal nähen</string>
     <string name="project_created">Neues Projekt angelegt</string>
     <string name="project_new">Neues Projekt</string>

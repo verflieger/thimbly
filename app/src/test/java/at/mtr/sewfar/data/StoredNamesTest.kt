@@ -32,8 +32,8 @@ class StoredNamesTest {
 
     private companion object {
         val FROZEN = """
-            Format 12
-            ProjectStatus: DONE IN_PROGRESS PLANNED
+            Format 13
+            ProjectStatus: ABANDONED DONE IN_PROGRESS PLANNED
             PhotoOwner: FABRIC PATTERN PROJECT
             GarmentType: BAG DRESS HOODIE JACKET OTHER SKIRT TOP TROUSERS T_SHIRT
             FabricType: BOILED_WOOL CANVAS CORDUROY DENIM FLEECE FRENCH_TERRY INTERFACING JACQUARD JERSEY MUSLIN RIBBING SOFTSHELL SWEAT VELOUR WOVEN
