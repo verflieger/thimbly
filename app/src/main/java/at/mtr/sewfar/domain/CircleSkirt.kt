@@ -7,11 +7,11 @@ enum class CircleSkirt(private val angle: Double) {
     FULL(2 * PI),
     HALF(PI);
 
-    /** Rounded to 0.1 cm. */
-    fun waistRadius(waistCm: Double): Double = roundCm(waistCm / angle)
+    /** In the unit of [waist], rounded once ([LengthUnits.roundTool]). */
+    fun waistRadius(waist: Double, units: LengthUnits): Double = units.roundTool(waist / angle)
 
-    /** Waist radius + length, rounded to 0.1 cm. */
-    fun hemRadius(waistCm: Double, lengthCm: Double): Double = roundCm(waistCm / angle + lengthCm)
+    /** Waist radius + length, rounded once. */
+    fun hemRadius(waist: Double, length: Double, units: LengthUnits): Double = units.roundTool(waist / angle + length)
 
     companion object {
         val WaistRange = 1.0..300.0

@@ -9,9 +9,9 @@ import org.junit.Test
 class ButtonSpacingTest {
     @Test
     fun gapIsDistanceByOneLessThanTheButtons() {
-        assertEquals(10.0, ButtonSpacing.gap(40.0, 5), 0.0)
-        assertEquals(40.0, ButtonSpacing.gap(40.0, 2), 0.0)
-        assertEquals(14.3, ButtonSpacing.gap(100.0, 8), 0.0)
+        assertEquals(10.0, ButtonSpacing.gap(40.0, 5, LengthUnits.METRIC), 0.0)
+        assertEquals(40.0, ButtonSpacing.gap(40.0, 2, LengthUnits.METRIC), 0.0)
+        assertEquals(14.3, ButtonSpacing.gap(100.0, 8, LengthUnits.METRIC), 0.0)
     }
 
     @Test

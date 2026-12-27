@@ -15,7 +15,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import at.mtr.sewfar.R
 import at.mtr.sewfar.domain.MeasurementFields
-import java.text.DecimalFormat
 
 /** Names of body measurements (SPEC 4.2); keys match `MeasurementFields`. */
 @StringRes
@@ -30,9 +29,6 @@ fun measurementLabel(key: String): Int = when (key) {
     else -> error("Unknown measurement $key")
 }
 
-/** "74,5" / "74.5" by locale, no trailing ",0". */
-fun formatCm(value: Double): String = DecimalFormat("0.#").format(value)
-
 /** The measuring form's inputs (SPEC 4.2), two per row like machine settings, as all values are short numbers. [fields] by key. */
 @Composable
 fun Form.MeasurementInputs(fields: Map<String, Field<String, Double>>) {
@@ -41,11 +37,12 @@ fun Form.MeasurementInputs(fields: Map<String, Field<String, Double>>) {
             row.forEach { key ->
                 FormField(
                     fields.getValue(key), stringResource(measurementLabel(key)), "measure-$key", Modifier.weight(1f),
-                    suffix = stringResource(R.string.unit_cm), keyboardType = KeyboardType.Decimal, autoFocus = key == MeasurementFields.first(),
+                    suffix = stringResource(LocalUnits.current.unit), keyboardType = KeyboardType.Decimal, autoFocus = key == MeasurementFields.first(),
                 )
             }
             if (row.size == 1) Spacer(Modifier.weight(1f))
         }
+        FractionChips(*row.map(fields::getValue).toTypedArray())
     }
 }
 
@@ -59,7 +56,7 @@ fun MeasurementsView(title: String?, valuesCm: Map<String, Double>, modifier: Mo
                 row.forEach { key ->
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(measurementLabel(key)), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text(stringResource(R.string.value_cm, formatCm(valuesCm.getValue(key))), style = MaterialTheme.typography.bodyLarge)
+                        Text("${formatMeasurement(valuesCm.getValue(key), LocalUnits.current)} ${stringResource(LocalUnits.current.unit)}", style = MaterialTheme.typography.bodyLarge)
                     }
                 }
                 if (row.size == 1) Spacer(Modifier.weight(1f))

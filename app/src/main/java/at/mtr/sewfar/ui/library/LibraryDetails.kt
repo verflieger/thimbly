@@ -68,7 +68,6 @@ import at.mtr.sewfar.data.db.ProjectRef
 import at.mtr.sewfar.domain.Measurements
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.MeasurementFields
-import at.mtr.sewfar.domain.parseCm
 import at.mtr.sewfar.ui.common.CloseWhen
 import at.mtr.sewfar.ui.common.DateField
 import at.mtr.sewfar.ui.common.DeleteButton
@@ -77,10 +76,12 @@ import at.mtr.sewfar.ui.common.GroupHeader
 import at.mtr.sewfar.ui.common.EditableText
 import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.MeasurementsView
+import at.mtr.sewfar.ui.common.LocalUnits
+import at.mtr.sewfar.ui.common.measurementInput
+import at.mtr.sewfar.domain.LengthUnits
 import at.mtr.sewfar.ui.common.SectionLabel
 import at.mtr.sewfar.ui.common.TextDialog
 import at.mtr.sewfar.ui.common.format
-import at.mtr.sewfar.ui.common.numberInput
 import at.mtr.sewfar.ui.common.formatAmount
 import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.ui.common.currentLocale
@@ -295,19 +296,18 @@ fun NewPersonDialog(
 ) {
     val name = rememberField(initialName, required = true)
     var notes by rememberSaveable { mutableStateOf("") }
-    var measured by rememberSaveable { mutableStateOf(mapOf<String, String>()) } // text by key
+    var measured by rememberSaveable { mutableStateOf(mapOf<String, Double>()) } // cm by key
     var measuredOn by rememberSaveable { mutableStateOf(LocalDate.now()) }
     var editingMeasurements by rememberSaveable { mutableStateOf(false) }
-    val valuesCm = cmByKey(measured)
     FormDialog(
         stringResource(R.string.person_new), listOf(name),
-        onSave = { onSave(name.value.trim(), notes, valuesCm, measuredOn) }, onDismiss = onDismiss, fullScreen = true,
+        onSave = { onSave(name.value.trim(), notes, measured, measuredOn) }, onDismiss = onDismiss, fullScreen = true,
     ) {
         FormField(name, stringResource(R.string.person_name), "dialogText", autoFocus = initialName.isBlank())
         val adds = mutableListOf<@Composable () -> Unit>()
         val measurementsLabel = stringResource(R.string.measurements)
-        if (valuesCm.isNotEmpty()) EditableRow(measurementsLabel, "measurements", { editingMeasurements = true }) {
-            MeasurementsView(stringResource(R.string.measured_on, measuredOn.format()), valuesCm)
+        if (measured.isNotEmpty()) EditableRow(measurementsLabel, "measurements", { editingMeasurements = true }) {
+            MeasurementsView(stringResource(R.string.measured_on, measuredOn.format()), measured)
         }
         else adds += { AddChip(measurementsLabel, "add-measurements") { editingMeasurements = true } }
         EditableText(stringResource(R.string.person_notes), notes, "notes", adds) { notes = it }
@@ -316,25 +316,28 @@ fun NewPersonDialog(
     if (editingMeasurements) {
         MeasurementsDialog(
             measured, measuredOn, mayBeEmpty = true,
-            onSave = { texts, on -> measured = texts; measuredOn = on; editingMeasurements = false }, onDismiss = { editingMeasurements = false },
+            onSave = { valuesCm, on -> measured = valuesCm; measuredOn = on; editingMeasurements = false }, onDismiss = { editingMeasurements = false },
         )
     }
 }
 
 /**
  * The measuring form (SPEC 4.2): new measurements, in "New person" too, or with [onDelete] existing ones to correct.
- * [initial] holds the texts by key, without blank ones. Save needs valid numbers, at least one unless [mayBeEmpty].
+ * [initial] and what [onSave] gets are cm by key, those not measured left out; one that wasn't touched comes back exactly, however it is shown. Save needs valid numbers, at least one unless [mayBeEmpty].
  */
 @Composable
 private fun MeasurementsDialog(
-    initial: Map<String, String>, initialDate: LocalDate, onSave: (texts: Map<String, String>, on: LocalDate) -> Unit, onDismiss: () -> Unit,
+    initial: Map<String, Double>, initialDate: LocalDate, onSave: (valuesCm: Map<String, Double>, on: LocalDate) -> Unit, onDismiss: () -> Unit,
     mayBeEmpty: Boolean = false, onDelete: (() -> Unit)? = null,
 ) {
     val date = rememberField(initialDate)
-    val wrongCm = stringResource(R.string.wrong_cm)
+    val units = LocalUnits.current
+    val locale = currentLocale
+    val wrong = stringResource(if (units == LengthUnits.INCHES) R.string.wrong_inches else R.string.wrong_cm)
     @Composable
     fun cmField(key: String, required: Boolean = false) = rememberField(
-        initial[key].orEmpty(), required, stringResource(R.string.measurements_needed), { wrongCm }, ::parseCm,
+        initial[key]?.let { measurementInput(it, locale, units) }.orEmpty(), required, stringResource(R.string.measurements_needed), { wrong },
+        stored = initial[key], read = units::readMeasurement,
     )
     val others = MeasurementFields.drop(1).associateWith { cmField(it) }
     // While all are empty the first one asks for a measurement, any will do.
@@ -342,7 +345,7 @@ private fun MeasurementsDialog(
     val fields = mapOf(first to cmField(first, required = !mayBeEmpty && others.values.all { it.value.isBlank() })) + others
     FormDialog(
         stringResource(if (onDelete == null) R.string.measurements else R.string.measurements_correct), listOf(date) + fields.values,
-        onSave = { onSave(fields.mapValues { it.value.value }.filterValues { it.isNotBlank() }, date.value) }, onDismiss = onDismiss,
+        onSave = { onSave(fields.mapNotNull { (key, field) -> field.read?.let { key to it } }.toMap(), date.value) }, onDismiss = onDismiss,
         backSaves = true, fullScreen = true,
         actions = { if (onDelete != null) DeleteButton(initialDate.format(), onDelete = onDelete) },
     ) {
@@ -364,17 +367,13 @@ class PersonViewModel(container: AppContainer, private val id: String) : RecordV
     fun rename(name: String) = write { repo.edit(id) { it.copy(name = name) } }
     fun setNotes(text: String) = write { repo.edit(id) { it.copy(notes = text) } }
 
-    // The measuring form's texts by key; it only saves valid numbers.
-    fun addMeasurements(texts: Map<String, String>, on: LocalDate) = write { repo.addMeasurements(id, cmByKey(texts), on) }
-    fun correctMeasurements(measurementId: String, texts: Map<String, String>, on: LocalDate) =
-        write { repo.correctMeasurements(measurementId, cmByKey(texts), on) }
+    fun addMeasurements(valuesCm: Map<String, Double>, on: LocalDate) = write { repo.addMeasurements(id, valuesCm, on) }
+    fun correctMeasurements(measurementId: String, valuesCm: Map<String, Double>, on: LocalDate) =
+        write { repo.correctMeasurements(measurementId, valuesCm, on) }
     fun deleteMeasurements(measurementId: String) {
         container.saving.delete(R.string.measurements_deleted) { repo.deleteMeasurements(measurementId) }
     }
 }
-
-private fun cmByKey(texts: Map<String, String>): Map<String, Double> =
-    texts.mapNotNull { (key, text) -> parseCm(text)?.let { key to it } }.toMap()
 
 @Composable
 fun PersonScreen(viewModel: PersonViewModel, onBack: () -> Unit, onOpenProject: (String) -> Unit) {
@@ -409,19 +408,16 @@ fun PersonScreen(viewModel: PersonViewModel, onBack: () -> Unit, onOpenProject: 
                 }
             }
         }
-        val locale = currentLocale
-        // Exact, not rounded like on the page: saving them unchanged must store nothing (SPEC 4.2).
-        fun textsOf(m: Measurements?) = m?.valuesCm.orEmpty().mapValues { numberInput(it.value.toBigDecimal(), locale) }
         if (measuring) {
             MeasurementsDialog(
-                textsOf(newest), LocalDate.now(),
-                onSave = { texts, on -> viewModel.addMeasurements(texts, on); measuring = false }, onDismiss = { measuring = false },
+                newest?.valuesCm.orEmpty(), LocalDate.now(),
+                onSave = { valuesCm, on -> viewModel.addMeasurements(valuesCm, on); measuring = false }, onDismiss = { measuring = false },
             )
         }
         detail.measurements.firstOrNull { it.id == correcting }?.let { m ->
             MeasurementsDialog(
-                textsOf(m), m.measuredOn,
-                onSave = { texts, on -> viewModel.correctMeasurements(m.id, texts, on); correcting = null }, onDismiss = { correcting = null },
+                m.valuesCm, m.measuredOn,
+                onSave = { valuesCm, on -> viewModel.correctMeasurements(m.id, valuesCm, on); correcting = null }, onDismiss = { correcting = null },
                 onDelete = { correcting = null; viewModel.deleteMeasurements(m.id) },
             )
         }

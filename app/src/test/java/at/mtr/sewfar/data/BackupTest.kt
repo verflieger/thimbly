@@ -10,6 +10,7 @@ import at.mtr.sewfar.data.db.endedOn
 import at.mtr.sewfar.domain.FabricMaterial
 import at.mtr.sewfar.domain.FabricType
 import at.mtr.sewfar.domain.NotionKind
+import at.mtr.sewfar.domain.LengthUnits
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.ProjectStatus
 import android.content.Context
@@ -44,6 +45,7 @@ import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.double
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
@@ -324,15 +326,15 @@ class BackupTest {
         for (table in at.mtr.sewfar.data.db.SoftDeleter.AllTables) assertTrue(table, t.count(table) > 0)
         val fabric = t.fabrics.observeAll().first().single()
         assertEquals(
-            listOf("Fixture fabric", at.mtr.sewfar.domain.FabricType.JERSEY, 300, 150, 220, "BLUE", "STRIPES", "Shelf 2"),
+            listOf("Fixture fabric", at.mtr.sewfar.domain.FabricType.JERSEY, 300.0, 150, 220, "BLUE", "STRIPES", "Shelf 2"),
             with(fabric.fabric) { listOf(name, type, amountCm, widthCm, weightGsm, colour, print, location) },
         )
-        assertEquals(180, fabric.remainingCm) // 3 m minus 1.2 m used by the Done project
+        assertEquals(180.0, fabric.remainingCm) // 3 m minus 1.2 m used by the Done project
         val photos = t.photos.observe(PhotoOwner.FABRIC, fabric.fabric.id).first()
         assertEquals(fabric.fabric.coverPhotoId, photos.single().id)
         assertTrue(t.photoFiles.file(photos.single().id).exists())
         val project = t.projects.observeAll().first().single()
-        assertEquals(120, t.projects.observeFabrics(project.id).first().single().usedCm)
+        assertEquals(120.0, t.projects.observeFabrics(project.id).first().single().usedCm)
         // The fixture's old fabric text moved to the notes (SPEC 3.2).
         assertEquals(listOf("", "Fixture notes"), listOf(project.fabric, project.notes))
     }
@@ -371,7 +373,7 @@ class BackupTest {
         assertEquals("BLUE,WHITE,RED", fabrics.single().fabric.colour) // several colours (SPEC 4.4)
         assertEquals("RED", notions.single().fabric.colour)
         val buttons = notions.single()
-        assertEquals(listOf("Fixture buttons", NotionKind.BUTTONS, "11.5 mm", 12, 8), with(buttons) { listOf(fabric.name, fabric.notionKind, fabric.size, fabric.amountCm, remainingCm) })
+        assertEquals(listOf("Fixture buttons", NotionKind.BUTTONS, "11.5 mm", 12.0, 8.0), with(buttons) { listOf(fabric.name, fabric.notionKind, fabric.size, fabric.amountCm, remainingCm) })
     }
 
     /** Format 13 adds the status Abandoned (SPEC 8.1). */
@@ -380,6 +382,56 @@ class BackupTest {
         backup.import(backup.prepareImport(javaClass.classLoader!!.getResourceAsStream("backup/format13.zip")!!))
         assertEquals(ProjectStatus.ABANDONED to LocalDate.of(2026, 11, 23), t.projects.observeAll().first().single().let { it.status to it.endedOn })
         assertEquals(setOf(ProjectStatus.ABANDONED), settings.collapsedSections.first())
+        // Amounts have decimals: 3 yd minus 1.2 m; pieces stay whole.
+        val (notions, fabrics) = t.fabrics.observeAll().first().partition { it.fabric.notionKind != null }
+        assertEquals(listOf(154.32, 8.0), listOf(fabrics.single().remainingCm, notions.single().remainingCm))
+        assertEquals(LengthUnits.INCHES, settings.units.first())
+    }
+
+    /** SPEC 4.4, 8.1: a deleted project's decimals are taken off in a backup within the Undo window as in the purge. */
+    @Test
+    fun decimalsAreTakenOffInABackupAndInThePurge() = runTest {
+        val fabric = t.fabrics.create(NewFabric("Linen", amountCm = 274.32)) // 3 yd
+        val projects = listOf(148.59, 125.73).map { used -> // 1 5/8 and 1 3/8 yd: exactly all of it
+            t.projects.create("P").also { p ->
+                t.projects.addFabric(p, fabric)
+                t.projects.setFabricUsed(t.projects.observeFabrics(p).first().single().linkId, used)
+                t.projects.setStatus(p, ProjectStatus.DONE)
+            }
+        }
+        suspend fun left() = t.fabrics.observe(fabric).first()!!.let { it.remainingCm to it.usedUp }
+        assertEquals(0.0 to true, left())
+        t.projects.delete(projects[0])
+        val zip = exportBytes()
+        t.time.advance(120_000)
+        t.deleter.purge()
+        assertEquals(0.0 to true, left())
+        backup.import(backup.prepareImport(zip.inputStream()))
+        assertEquals(0.0 to true, left())
+    }
+
+    /** SPEC 8.1: the units travel with the backup, also "by the phone's region"; an unreadable one keeps the current units, one from before the setting
+     * sets metric unless units were chosen. */
+    @Test
+    fun theUnitsRoundTripAndAnOlderBackupMeansMetric() = runTest {
+        for (units in LengthUnits.entries + null) {
+            settings.setUnits(units)
+            val zip = exportBytes()
+            settings.setUnits(if (units == LengthUnits.INCHES) LengthUnits.METRIC else LengthUnits.INCHES)
+            backup.import(backup.prepareImport(zip.inputStream()))
+            assertEquals(units, settings.units.first())
+        }
+        for (units in listOf(LengthUnits.INCHES, null)) {
+            for (format in listOf(1, 5, 6, 12)) { // 1 to 5 have no settings
+                settings.setUnits(units)
+                backup.import(backup.prepareImport(javaClass.classLoader!!.getResourceAsStream("backup/format$format.zip")!!))
+                assertEquals("format $format", units ?: LengthUnits.METRIC, settings.units.first())
+                backup.import(backup.prepareSafetyRestore()) // "Undo last restore"
+                assertEquals("format $format", units, settings.units.first())
+            }
+            backup.import(backup.prepareImport(zipOf("backup.json" to """{"format":13,"tables":{},"settings":{"units":"FEET"}}""".toByteArray()).inputStream()))
+            assertEquals(units, settings.units.first())
+        }
     }
 
     /** SPEC 3.1, 8.1: the project and its section's state travel with the backup; an older one restores with the section collapsed. */
@@ -429,7 +481,8 @@ class BackupTest {
             backup.import(backup.prepareImport(zipOf("backup.json" to root.toString().toByteArray()).inputStream()))
 
             fun rows(json: JsonObject) = json.getValue("tables").jsonObject.getValue("fabric").jsonArray.map { it.jsonObject }.associateBy { it.getValue("id").jsonPrimitive.content }
-            val given = rows(root)
+            // Before format 13 an amount was a whole number; it stays the same number.
+            val given = rows(root).mapValues { (_, row) -> JsonObject(row + ("amountCm" to JsonPrimitive(row.getValue("amountCm").jsonPrimitive.double))) }
             val restored = rows(backupJson(exportBytes().inputStream()))
             assertEquals("format $format", given.keys, restored.keys)
             for ((id, row) in given) {
@@ -439,7 +492,7 @@ class BackupTest {
                 assertEquals("format $format", row - "type", got.filterKeys { it in row && it != "type" })
             }
             assertEquals("every fabric can be read", given.size, t.fabrics.observeAll().first().size)
-            assertEquals(120, t.projects.observeFabrics(t.projects.observeAll().first().single().id).first().first().usedCm)
+            assertEquals(120.0, t.projects.observeFabrics(t.projects.observeAll().first().single().id).first().first().usedCm)
         }
     }
 
@@ -468,23 +521,23 @@ class BackupTest {
         val planned = json.replace("\"status\":\"DONE\"", "\"status\":\"PLANNED\"")
         assertTrue(planned != json)
         backup.import(backup.prepareImport(zipOf("backup.json" to planned.toByteArray()).inputStream()))
-        assertEquals(300 to 120, t.fabrics.observeAll().first().single().let { it.remainingCm to it.plannedTotalCm })
+        assertEquals(300.0 to 120.0, t.fabrics.observeAll().first().single().let { it.remainingCm to it.plannedTotalCm })
     }
 
     /** SPEC 8.1: a backup made while a deletion can be undone leaves the project out, but not what it used. */
     @Test
     fun aBackupInTheUndoWindowKeepsADeletedProjectsFabricUsed() = runTest {
-        val ids = listOf(300, 100, null).map { t.fabrics.create(NewFabric("Fabric", amountCm = it)) }
+        val ids = listOf(300.0, 100.0, null).map { t.fabrics.create(NewFabric("Fabric", amountCm = it)) }
         suspend fun project(status: ProjectStatus): String = t.projects.create("P").also { p ->
             ids.forEach { t.projects.addFabric(p, it) }
-            t.projects.observeFabrics(p).first().forEach { t.projects.setFabricUsed(it.linkId, 120) }
+            t.projects.observeFabrics(p).first().forEach { t.projects.setFabricUsed(it.linkId, 120.0) }
             t.projects.setStatus(p, status)
         }
         project(ProjectStatus.PLANNED)
         t.projects.delete(project(ProjectStatus.PLANNED))
         val token = t.projects.delete(project(ProjectStatus.DONE))!!
         suspend fun state() = ids.map { id -> t.fabrics.observe(id).first()!!.let { it.remainingCm to it.plannedTotalCm } }
-        val before = listOf(180 to 120, -20 to 120, null to 120)
+        val before = listOf(180.0 to 120.0, -20.0 to 120.0, null to 120.0)
         assertEquals(before, state())
         val zip = exportBytes()
         assertEquals("the export changes nothing", before, state())

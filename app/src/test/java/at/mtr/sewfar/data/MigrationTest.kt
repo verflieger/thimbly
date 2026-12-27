@@ -4,6 +4,7 @@ import androidx.room.testing.MigrationTestHelper
 import androidx.sqlite.db.SupportSQLiteDatabase
 import androidx.test.platform.app.InstrumentationRegistry
 import at.mtr.sewfar.data.db.SewFarDatabase
+import at.mtr.sewfar.data.db.SoftDeleter
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -189,6 +190,76 @@ class MigrationTest {
                     while (c.moveToNext()) assertEquals("$type", OldFabricTypes[type], c.getString(0) to c.getString(1))
                 }
             }
+        }
+    }
+
+    /**
+     * SPEC 7: amounts become decimals. A database that came through every released version keeps all its rows, columns and numbers:
+     * notions, used-up fabrics, removed links and rows whose deletion can be undone. Room checks columns, foreign keys and indexes.
+     */
+    @Test
+    fun tenToElevenKeepsEverythingOfADatabaseThatCameThroughEveryVersion() {
+        fun step(to: Int, then: (SupportSQLiteDatabase) -> Unit = {}) = helper.runMigrationsAndValidate(DB, to, true, *SewFarDatabase.MIGRATIONS).use(then)
+        fun SupportSQLiteDatabase.dump() = SoftDeleter.AllTables.associateWith { table ->
+            query("SELECT * FROM $table ORDER BY id").use { c ->
+                buildList {
+                    while (c.moveToNext()) add(c.columnNames.withIndex().associate { (i, name) -> name to if (name in listOf("amountCm", "usedCm") && !c.isNull(i)) c.getDouble(i) else c.getString(i) })
+                }
+            }
+        }
+        helper.createDatabase(DB, 1).use { db ->
+            db.execSQL("INSERT INTO person (id, name, notes, createdAt, updatedAt) VALUES ('m1', 'Lena', '', 1, 1)")
+            db.execSQL("INSERT INTO pattern (id, name, designer, notes, createdAt, updatedAt) VALUES ('p1', 'Raglan', 'Studio', 'M', 1, 2)")
+            for ((id, deletedAt) in listOf("j1" to null, "j2" to null, "j3" to 9)) db.execSQL(
+                "INSERT INTO project (id, name, status, personId, size, fabric, notes, learned, lastActivityAt, createdAt, updatedAt, deletedAt) VALUES (?, 'Shirt', 'DONE', 'm1', '122', '2 m jersey', '', '', 1, 1, 1, ?)",
+                arrayOf<Any?>(id, deletedAt),
+            )
+            db.execSQL("INSERT INTO project_pattern (id, projectId, patternId, sortOrder, createdAt, updatedAt) VALUES ('l1', 'j1', 'p1', 0, 1, 1)")
+        }
+        for (version in 2..6) step(version)
+        step(7) { db ->
+            db.execSQL("INSERT INTO purchase (id, name, category, priceCents, boughtOn, notes, createdAt, updatedAt) VALUES ('b1', 'Jersey', 'FABRIC', 1850, '2026-11-28', '', 1, 1)")
+            fun fabric(id: String, amount: Int?, purchase: String?, deletedAt: Int?) = db.execSQL(
+                "INSERT INTO fabric (id, name, type, composition, weightGsm, widthCm, amountCm, colour, print, location, notes, coverPhotoId, purchaseId, createdAt, updatedAt, deletedAt) " +
+                    "VALUES (?, 'Linen', 'COTTON', '95 % cotton', 220, 140, ?, 'BLUE', 'STRIPES', 'Box', 'Washed', 'c1', ?, 3, 4, ?)",
+                arrayOf<Any?>(id, amount, purchase, deletedAt),
+            )
+            fabric("f1", 300, "b1", null)
+            fabric("f2", 0, null, null) // used up
+            fabric("f3", -20, null, null) // more used than there was
+            fabric("f4", null, null, null) // not known
+            fabric("f5", 155, null, 9)
+            fun link(id: String, project: String, fabric: String, used: Int?, deletedAt: Int?) = db.execSQL(
+                "INSERT INTO project_fabric (id, projectId, fabricId, sortOrder, usedCm, createdAt, updatedAt, deletedAt) VALUES (?, ?, ?, 2, ?, 5, 6, ?)",
+                arrayOf<Any?>(id, project, fabric, used, deletedAt),
+            )
+            link("k1", "j1", "f1", 120, null)
+            link("k2", "j2", "f1", null, null)
+            link("k3", "j1", "f2", 80, 9) // removed
+            link("k4", "j3", "f1", 33, 9) // its project was deleted
+        }
+        for (version in 8..9) step(version)
+        var before = emptyMap<String, List<Map<String, Any?>>>()
+        step(10) { db ->
+            db.execSQL(
+                "INSERT INTO fabric (id, name, composition, amountCm, colour, print, location, notes, notionKind, size, createdAt, updatedAt) " +
+                    "VALUES ('n1', 'Shell', '', 12, 'RED', '', 'Drawer', '', 'BUTTONS', '11.5 mm', 1, 1), ('n2', '', '', 250, '', '', '', '', 'ELASTIC', '2 cm', 1, 1)",
+            )
+            db.execSQL("INSERT INTO project_fabric (id, projectId, fabricId, sortOrder, usedCm, createdAt, updatedAt) VALUES ('k5', 'j1', 'n1', 0, 4, 1, 1)")
+            before = db.dump()
+        }
+        assertEquals(listOf(7, 5), listOf("fabric", "project_fabric").map { before.getValue(it).size })
+        step(11) { db ->
+            assertEquals(before, db.dump())
+            for ((table, column) in listOf("fabric" to "amountCm", "project_fabric" to "usedCm")) {
+                db.query("SELECT DISTINCT typeof($column) FROM $table WHERE $column IS NOT NULL").use { c ->
+                    assertEquals(1, c.count)
+                    c.moveToFirst()
+                    assertEquals("real", c.getString(0))
+                }
+            }
+            db.query("PRAGMA foreign_key_check").use { c -> assertEquals(0, c.count) }
+            db.query("SELECT COUNT(*) FROM sqlite_master WHERE substr(name, -4) = '_new'").use { c -> c.moveToFirst(); assertEquals(0, c.getInt(0)) }
         }
     }
 

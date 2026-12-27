@@ -593,7 +593,7 @@ class ProjectFlowTest {
     fun timeTrackingOffHidesTheTimer() {
         compose.onNodeWithTag("settings").performClick()
         waitFor("Wallpaper colours")
-        compose.onNodeWithTag("trackTime").performClick()
+        compose.onNodeWithTag("trackTime").performScrollTo().performClick()
         compose.waitUntil(5_000) { runBlocking { !(compose.activity.application as SewFarApp).container.settings.trackTime.first() } }
         back()
         newProject("Apron")

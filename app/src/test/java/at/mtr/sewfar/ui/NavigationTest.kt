@@ -51,9 +51,9 @@ class NavigationTest {
         runBlocking {
             c.settings.setCurrency("EUR")
             c.patterns.create("Raglan")
-            c.fabrics.create(NewFabric("Jersey blue", amountCm = 250))
+            c.fabrics.create(NewFabric("Jersey blue", amountCm = 250.0))
             c.fabrics.create(NewFabric("Ribbing"))
-            c.fabrics.create(NewFabric("Soft elastic", notionKind = NotionKind.ELASTIC, amountCm = 500)) // no fabric: not counted
+            c.fabrics.create(NewFabric("Soft elastic", notionKind = NotionKind.ELASTIC, amountCm = 500.0)) // no fabric: not counted
             val juki = c.machines.create("Juki", MachineType.COVERSTITCH)
             c.machines.create("Bernina", MachineType.SEWING_MACHINE)
             c.machines.createSetup(juki, "Hem")
@@ -108,7 +108,7 @@ class NavigationTest {
         compose.waitFor("No projects yet.")
         val c = (compose.activity.application as SewFarApp).container
         runBlocking {
-            val fabric = c.fabrics.create(NewFabric("Linen", amountCm = 150))
+            val fabric = c.fabrics.create(NewFabric("Linen", amountCm = 150.0))
             c.fabrics.setBought(fabric, "Linen expense", 990, "", c.time.today())
             c.projects.addFabric(c.projects.create("Shirt"), fabric)
             c.projects.addFabric(c.projects.create("Dress"), fabric)

@@ -173,9 +173,16 @@ screens, fields and tabs).
       "Zum Speichern nötig: Foto, Stoffart, Material oder Name" (below the type, §4.4), "Needed to save: at least one
       measurement" / "Zum Speichern nötig: mindestens ein Maß" (below the first one, §4.2).
     - A wrong value is red and says why at once, while typing: "A number with at most two decimals" / "Zahl mit höchstens
-      zwei Nachkommastellen" (a price, metres), "Whole numbers only" / "Nur ganze Zahlen" (pieces, width, weight), "Too
+      zwei Nachkommastellen" (a price, metres), "A number like 1 5/8 or 1.625" / "Zahl wie 1 5/8 oder 1,625" (yards and
+      inches, 2026-12-27), "Whole numbers only" / "Nur ganze Zahlen" (pieces, width, weight), "Too
       large: at most 999,999" / "Zu groß: höchstens 999.999" (more digits than fit; 9,999,999 for a price or metres), "1 to
-      300 cm" / "1 bis 300 cm" (a measurement); a duration keeps its examples (§3.3).
+      300 cm" / "1 bis 300 cm" (a measurement; "1 to 118 in" / "1 bis 118 Inch", §9); a duration keeps its examples (§3.3).
+    - A length nobody touched keeps exactly what is stored (2026-12-27), also where the field shows it rounded or it is over a
+      limit (300 cm is 118 1/8 in): correcting one measurement never changes the others.
+    - **Fractions (2026-12-27):** in inches and yards (§9), while a field for an amount, a measurement or a tool's length is
+      being typed in, chips from 1/8 to 7/8 show below it (below the row, where two fields share one), in rows of
+      four and three; the number keypad has no "/". One adds its fraction to the number ("1" → "1 5/8") or replaces the fraction or
+      the decimals there ("1.6" → "1 5/8"); a tap on the ticked one removes it. The same in dialogs, forms, pages and tools; none in metric.
     - However often Save or Done is tapped, a form or text dialog saves once. Only while photos are being prepared Save is grey (§3.5).
     - The keyboard's Next goes to the form's next text field, past chips and menus. Done on the last one saves. Only in a
       full-screen form where a choice or date comes after it (New expense, "Bought") Done just closes the keyboard, so
@@ -482,12 +489,12 @@ without cover or delete; the shown photo's project name sits at the bottom and o
 Name, measurements, notes, "Used in". A deleted person no longer shows on projects.
 
 **Measurements (2026-11-25):** a fixed set: height, bust / chest, waist, hips, back length, arm length, inside leg;
-in cm, numbers only (comma or dot), the field shows "cm". The page shows the newest ones, only the filled values, two per
+in cm, numbers only (comma or dot), the field shows "cm"; or in inches to the nearest 1/8 (§9). The page shows the newest ones, only the filled values, two per
 row under "Measured on <date>", or "Not measured yet".
 **A tap on them or ✎ corrects them (2026-12-23; before, it stored changed values as today's measuring, and older ones
 stayed hidden):** a full-screen form titled "Correct measurements" / "Maße korrigieren" with the date on top ("Measured
 on" / "Gemessen am"; the picker offers no day after today) and all fields. Save needs at least one value, each a number
-between 1 and 300 (§2). Unchanged, it stores nothing. The trash icon beside Save asks "Delete “<date>”?" and
+between 1 and 300 cm (§2). Unchanged, it stores nothing. The trash icon beside Save asks "Delete “<date>”?" and
 closes the form; the snackbar "Measurements deleted" / "Maße gelöscht" offers Undo (§6).
 **"+ Measure again" / "+ Neu messen"** below the values, once there are any, opens the same form titled "Measurements",
 without the trash icon, dated today and filled in with the newest values. Save always adds a measuring, also with
@@ -537,7 +544,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   full-screen form (§2; 2026-12-02, taps first and typing last, so it stays quick) with an "Add photo" tile on top (a
   tap offers "Take photo" or "From gallery", the chosen photo then shows in the tile with ×), the type field ("Fabric
   type" / "Stoffart") and the material field ("Material") side by side, both empty until chosen (2026-12-23), the colour swatches (any number) and the pattern chips (none chosen; a second tap
-  clears), amount (m, numbers with comma or dot, at most two decimals) and width (cm, whole numbers) side by side,
+  clears), amount (m, numbers with comma or dot, at most two decimals) and width (cm, whole numbers) side by side (in yards and whole inches: §9),
   a "+ Price" chip (step 2, in "Add details") that opens the same "Bought" form as the page (below) on top of this one, and once
   filled shows "€24.90 · Stoffkiste · 3 Mar 2026" (a tap edits it, "Remove price" clears it), then the name ("Name (optional)"), showing the label of what is chosen as its placeholder, and last
   "Add details" with composition, weight, location and notes (2026-12-02). All are optional, but Save needs
@@ -617,7 +624,7 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   "How much is left now?" / "Wie viel ist jetzt noch da?" (2026-12-22):** one number, filled in with what is
   left. The same question serves counting and buying more. Empty = not known. Without an amount "+ Amount" leads the
   "Add details" chips and asks the same. Then the filled details read-only, a tap or ✎ edits one: width (cm, whole
-  numbers; a detail of its own since 2026-12-22), bought (above), type, material, composition ("95 % cotton, 5 % elastane"), weight (g/m², whole numbers), colours (with their
+  numbers, or whole inches, §9; a detail of its own since 2026-12-22), bought (above), type, material, composition ("95 % cotton, 5 % elastane"), weight (g/m², whole numbers), colours (with their
   swatch), pattern, storage location, notes; empty ones fold into an "Add details" chip row, like the project page (§3.2). Then
   "Used in": the projects linking it, newest activity first, each with its cover thumbnail, status and amount used
   ("Done · 1.2 m", "Abandoned · 1.2 m"), and below them a chip **"+ New project" / "+ Neues Projekt"** (2026-12-24), also on a used-up fabric.
@@ -635,7 +642,8 @@ its price is labelled "Amount" / "Betrag". Code, database (`purchase`) and backu
   keep their amounts. A result below 0 shows as 0.
   **Deleting a project** that isn't Planned leaves its fabric used (it was cut; §6); deleting a Planned one
   frees it. × on a project's fabric row gives the amount back.
-  A fabric is **used up** once 0 or less is left; planned fabric is not used up. Without an amount it never is.
+  A fabric is **used up** once 0 or less is left; up to 0.5 cm more or less than nothing counts as 0, also in the
+  hints (2026-12-27), as all of 1.5 m typed as "1.64 yd" (§9) leaves 0.04 cm; planned fabric is not used up. Without an amount it never is.
 - **List** (Sewing room → Fabrics): a grid of tiles like the Done gallery (§3.1; two columns on a phone, more on a tablet, §1): the cover (square,
   cropped; without a photo just the fabric's colours, or a fabric icon on a plain background without one), below it the
   label (wrapping onto up to three lines, so the pattern stays readable) and "1.5 m left · Jersey · Cotton" (only
@@ -675,7 +683,7 @@ is said here.
   | | Bias tape & ribbon / Schrägband & Bänder | `TAPE` | "Also webbing, cord, lace" / "Auch Gurtband, Kordel, Spitze" |
 
   A zipper is kept by the piece or by the metre, so it is in both groups; there is no unit field. Pieces are whole
-  numbers, "8 pcs" / "8 Stk." ("1 pc" / "1 Stk."); metres are entered and shown as for fabric. There are no kinds of the
+  numbers, "8 pcs" / "8 Stk." ("1 pc" / "1 Stk."); metres (or yards, §9: "By the yard" / "Meterware") are entered and shown as for fabric. There are no kinds of the
   user's own: "Other" with a name ("Snaps") covers a missing one.
 - **Changing the kind:** a tap on it on the page opens a choice dialog (§2) with chips. While the notion has no amount
   and no project says how much it used, it offers every kind, grouped by unit as in the form, so a wrong pick is easily
@@ -813,9 +821,10 @@ Exception: `deletion_log` (rowId, tableName, deletedAt), see §6.
 - `fabric` (name, type?, material? — schema 10, composition, weightGsm?, widthCm?, amountCm?, colour, print, location, notes, coverPhotoId?,
   purchaseId? — the fabric's expense, §4.4; schema 7; notionKind? — null = a fabric, else a notion of that kind, §4.5,
   and size, empty for fabrics — schema 10). `amountCm` is what there was before the live projects took theirs (left + used, §4.4), no
-  longer the total bought. Amounts are stored in whole centimetres and shown in metres; for a notion
-  counted by the piece, `amountCm` and `project_fabric.usedCm` hold whole pieces.
-- `project_fabric` (projectId, fabricId, sortOrder, usedCm?; unique pair — schema 7)
+  longer the total bought. Amounts are stored in centimetres, with decimals since schema 11 (2026-12-27; before, whole centimetres, which can't
+  hold 1/8 yd), whatever the units (§9); for a notion counted by the piece, `amountCm` and `project_fabric.usedCm` hold whole pieces. What is left
+  is rounded to 0.01 cm in one place, and up to 0.5 cm around nothing is 0 (`Lengths.left`, §4.4), so "used up", the hints and the totals agree.
+- `project_fabric` (projectId, fabricId, sortOrder, usedCm? — decimals since schema 11; unique pair — schema 7)
 
 The database file is `sewfar2.db` and never renamed (`sewfar.db` was the incompatible 1.0 prototype's).
 Enums are stored by name; never rename an entry. An entry may be removed only if the migration and every restore replace
@@ -851,7 +860,7 @@ amounts from `fabric.amountCm` in the same way as the purge (§6, 2026-12-22).
 (status names). Not included: the automatic backup's folder and its last run or error, because Android's permission
 for that folder belongs to the phone. Restoring a backup takes its settings, so a new phone looks like the old one;
 a missing or unreadable value keeps the phone's current one, and a backup without `settings` (formats 1–5, or a phone whose
-settings could not be read) leaves all settings as they are. A restore interrupted after the data was replaced may
+settings could not be read) leaves all settings as they are, except the units (format 13, below). A restore interrupted after the data was replaced may
 keep the previous settings. Format 1 is frozen since v0.1, format 2 adds `pattern.coverPhotoId`
 (a format 1 backup restores without pinned pattern covers), format 3 `pattern.garmentType` and `project_tag` (older
 backups restore without types and tags), format 4 `purchase` (older backups restore without purchases), format 5 `purchase.notes` (older
@@ -860,8 +869,10 @@ backups restore purchases without notes), format 6 `settings` (older backups kee
 (older backups restore expenses without where bought), format 10 `pattern.url` (older backups restore patterns without a link), format 11 the fabric types silk and
 boiled wool / loden (only so an older app rejects the backup instead of crashing on them), format 12 `fabric.notionKind`, `fabric.size`,
 `fabric.material` and the fabric types interfacing and woven (older backups restore their fabrics as fabrics; an older app rejects the backup, as it would show notions as
-fabrics and pieces as centimetres), format 13 the project status Abandoned (2026-12-26; no other change; older backups restore with that
-home section collapsed; an older app rejects the backup instead of crashing on it); `fabric.colour` may hold several names (§4.4; one in older backups). After every restore, whatever its format, the old fabric types are converted (§4.4) in
+fabrics and pieces as centimetres), format 13 the project status Abandoned (2026-12-26; older backups restore with that
+home section collapsed; an older app rejects the backup instead of crashing on it), decimals in `fabric.amountCm` and `project_fabric.usedCm`
+(older backups hold whole numbers, which stay the same) and the setting `units` (null = by the phone's region; 2026-12-27; older backups come
+from an app that was metric only, so they set metric, unless units were already chosen on this phone); `fabric.colour` may hold several names (§4.4; one in older backups). After every restore, whatever its format, the old fabric types are converted (§4.4) in
 the same transaction; it changes nothing in a backup that has none;
 every app version reads every older format; each format has a fixture in
 `src/test/resources/backup/format<n>.zip`. Backups of the discarded 1.0 prototype (also "format 1", but other tables)
@@ -908,9 +919,23 @@ are rejected with their own message.
 
 ## 9. Settings
 
-Appearance (dynamic colour), Expenses ("Currency", §4.3: a list of common currencies plus the phone's), Time ("Time tracking", §3.3), Photos ("Fine photos": new photos at up to 4096 px, §3.5), Backup (§8.2, plus the note that switching phones needs a manual backup; the backup includes these settings, except the
+Appearance (dynamic colour), Lengths ("Units", below), Expenses ("Currency", §4.3: a list of common currencies plus the phone's), Time ("Time tracking", §3.3), Photos ("Fine photos": new photos at up to 4096 px, §3.5), Backup (§8.2, plus the note that switching phones needs a manual backup; the backup includes these settings, except the
 automatic backup's folder, §8.1), About
 (version, licence). A damaged settings file is replaced by the default settings (2026-12-22); projects and photos are not affected.
+
+**Units (2026-12-27):** "Units" / "Einheiten" offers "Metric (m, cm)" / "Metrisch (m, cm)" and "Inches and yards" / "Inch und Yard".
+- **Not chosen,** the phone's region decides, like the currency (§4.3): inches and yards in the USA and Liberia, else metric. An app
+  that already has data when it updates from before this setting is set to metric once, so an update never changes what
+  is shown; restoring a backup from before this setting does the same on a phone where nothing was chosen (§8.1). Nothing asks at the first start.
+- **Everything stays stored in centimetres** (§7) and switching changes no stored value. Metric looks as before.
+- **Amounts** of fabrics and of notions by the metre are in yards: a fraction if the amount is an exact eighth, i.e. the same to
+  two decimals ("1 5/8 yd left"), else with two decimals ("1.64 yd left" for 1.5 m), so nothing looks more or less than it is.
+- **Widths** are whole inches ("59 in"); every whole inch comes back exactly.
+- **Body measurements** are shown to the nearest 1/8 in ("29 3/8 in"), from 1 to 118 in.
+- **Tools** calculate in inches (§11). Pieces, weight (g/m²) and free text such as a notion's size stay as they are.
+- **Typing:** "1 5/8", "5/8", "1.625" or "1,625" (up to three decimals), also "1⅝", which keyboards offer on a held digit; not "1-5/8" and not "15/8",
+  which may be a forgotten space. Chips give the fractions (§2). What is typed is stored to 0.01 cm.
+- The units are "in" and "yd", in German "Inch" and "Yard". The PDF (§3.6) uses the app's units.
 
 ## 10. Quality
 
@@ -926,6 +951,9 @@ automatic backup's folder, §8.1), About
 before, all tools were cards on one screen): its name and one line on what it works out. A tap opens the tool on its own
 page, titled with its name; back returns to the list. Later tools get a row.
 The keyboard's Next goes to the tool's next field, past chips and buttons; Done on the last one closes the keyboard.
+**In inches (§9, 2026-12-27)** the fields, results and calculations below are in inches, with fraction chips (§2): the tools calculate in what was
+typed, never by way of cm, and round once, to 1/16 in (metric: 0.1 cm). The limits are the metric ones to the nearest inch: 300 cm = 118 in,
+200 cm = 79 in, 5 cm = 2 in. The seam allowance starts at 3/8 in.
 
 - **Band calculator** · "Length of a neckband" / **Bündchenrechner** · "Länge des Halsbündchens"
 - **Circle skirt** · "Radius for waist and hem" / **Tellerrock** · "Radius für Taille und Saum"

@@ -1,18 +1,19 @@
 package at.mtr.sewfar.ui
 
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
 import androidx.test.core.app.ApplicationProvider
 import at.mtr.sewfar.data.NewFabric
 import at.mtr.sewfar.data.TestDb
 import at.mtr.sewfar.domain.GarmentType
+import at.mtr.sewfar.domain.LengthUnits
 import at.mtr.sewfar.domain.MachineType
 import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.ProjectStatus
 import at.mtr.sewfar.ui.projects.ProjectPdf
 import at.mtr.sewfar.ui.projects.SheetSetup
-import android.graphics.Bitmap
-import android.graphics.Canvas
-import android.graphics.Color
 import java.io.File
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
@@ -43,11 +44,11 @@ class ProjectPdfTest {
         t.patterns.edit(pattern) { it.copy(designer = "Studio X", url = "https://www.example.com/mila") }
         t.projects.addPattern(id, pattern)
         t.projects.addFabric(id, t.fabrics.create(NewFabric(
-            name = "Striped jersey", amountCm = 300, composition = "95% cotton, 5% elastane", weightGsm = 220, widthCm = 150,
+            name = "Striped jersey", amountCm = 300.0, composition = "95% cotton, 5% elastane", weightGsm = 220, widthCm = 150,
         )))
-        val buttons = t.fabrics.create(NewFabric("Shell buttons", notionKind = NotionKind.BUTTONS, size = "11.5 mm", amountCm = 12))
+        val buttons = t.fabrics.create(NewFabric("Shell buttons", notionKind = NotionKind.BUTTONS, size = "11.5 mm", amountCm = 12.0))
         t.projects.addFabric(id, buttons)
-        t.projects.setFabricUsed(t.projects.observeFabrics(id).first().last().linkId, 4)
+        t.projects.setFabricUsed(t.projects.observeFabrics(id).first().last().linkId, 4.0)
         t.projects.addFabric(id, t.fabrics.create(NewFabric(notionKind = NotionKind.ZIPPER, size = "20 cm", colour = "BLUE")))
         val machine = t.machines.create("Brother", MachineType.SEWING_MACHINE)
         val setup = t.machines.createSetup(machine, "Jersey hem", mapOf("stitch_length" to "3.0", "needle" to "80 jersey"))
@@ -59,12 +60,12 @@ class ProjectPdfTest {
         val state = t.projectPage.state(id).first()
         val values = t.machines.observeValues(setup).first().associate { it.key to it.value }
         val res = ApplicationProvider.getApplicationContext<android.content.Context>().resources
-        assertEquals(listOf(null, "4 pcs used", null), state.fabrics.map { ProjectPdf.usedText(res, it) })
+        assertEquals(listOf(null, "4 pcs used", null), state.fabrics.map { ProjectPdf.usedText(res, it, LengthUnits.METRIC) })
         t.projects.setStatus(id, ProjectStatus.PLANNED)
-        assertEquals(listOf(null, "4 pcs planned", null), t.projects.observeFabrics(id).first().map { ProjectPdf.usedText(res, it) })
+        assertEquals(listOf(null, "4 pcs planned", null), t.projects.observeFabrics(id).first().map { ProjectPdf.usedText(res, it, LengthUnits.METRIC) })
         val sheet = ProjectPdf.layOut(
             res, state,
-            listOf(SheetSetup(setup, MachineType.SEWING_MACHINE, values, "Walking foot on")), trackTime = true, now = t.time.now, t.photoFiles::file,
+            listOf(SheetSetup(setup, MachineType.SEWING_MACHINE, values, "Walking foot on")), trackTime = true, units = LengthUnits.METRIC, now = t.time.now, t.photoFiles::file,
         )
         assertTrue("long notes continue on another page", sheet.pageCount >= 2)
         // PdfDocument has no Robolectric backend: draw the pages on bitmaps instead (build/sheet-<n>.png, to look at).
@@ -81,7 +82,22 @@ class ProjectPdfTest {
         val id = t.projects.create("Bag")
         for (name in listOf("Coat zip", "")) t.projects.addFabric(id, t.fabrics.create(NewFabric(name, notionKind = NotionKind.ZIPPER, size = "20 cm", colour = "BLUE,WHITE")))
         val res = ApplicationProvider.getApplicationContext<android.content.Context>().resources
-        assertEquals(listOf("20 cm · Blue/White", ""), t.projects.observeFabrics(id).first().map { ProjectPdf.detailsText(res, it.fabric) })
+        assertEquals(listOf("20 cm · Blue/White", ""), t.projects.observeFabrics(id).first().map { ProjectPdf.detailsText(res, it.fabric, LengthUnits.METRIC) })
+    }
+
+    /** SPEC 3.6, 9: the sheet has the app's units; pieces and g/m² stay. */
+    @Test
+    fun theSheetIsInTheAppsUnits() = runTest {
+        val id = t.projects.create("Bag")
+        t.projects.addFabric(id, t.fabrics.create(NewFabric("Linen", widthCm = 150, weightGsm = 220)))
+        t.projects.addFabric(id, t.fabrics.create(NewFabric("Shell", notionKind = NotionKind.BUTTONS)))
+        t.projects.observeFabrics(id).first().forEach { t.projects.setFabricUsed(it.linkId, if (it.fabric.notionKind == null) 148.59 else 4.0) }
+        t.projects.setStatus(id, ProjectStatus.DONE)
+        val res = ApplicationProvider.getApplicationContext<android.content.Context>().resources
+        val links = t.projects.observeFabrics(id).first()
+        fun shown(units: LengthUnits) = links.map { ProjectPdf.usedText(res, it, units) } + ProjectPdf.detailsText(res, links[0].fabric, units)
+        assertEquals(listOf("1 5/8 yd used", "4 pcs used", "220 g/m² · 59 in wide"), shown(LengthUnits.INCHES))
+        assertEquals(listOf("1.49 m used", "4 pcs used", "220 g/m² · 150 cm wide"), shown(LengthUnits.METRIC))
     }
 
     @Test
@@ -91,7 +107,7 @@ class ProjectPdfTest {
         t.photoFiles.file(photos.last()).delete() // the newest, so the cover
         val sheet = ProjectPdf.layOut(
             ApplicationProvider.getApplicationContext<android.content.Context>().resources, t.projectPage.state(id).first(),
-            emptyList(), trackTime = true, now = t.time.now, t.photoFiles::file,
+            emptyList(), trackTime = true, units = LengthUnits.METRIC, now = t.time.now, t.photoFiles::file,
         )
         val bitmap = Bitmap.createBitmap(595, 842, Bitmap.Config.ARGB_8888)
         sheet.draw(0, Canvas(bitmap))

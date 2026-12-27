@@ -62,7 +62,9 @@ import at.mtr.sewfar.ui.common.DatePickDialog
 import at.mtr.sewfar.ui.common.Field
 import at.mtr.sewfar.ui.common.Form
 import at.mtr.sewfar.ui.common.FormDialog
+import at.mtr.sewfar.domain.LengthUnits
 import at.mtr.sewfar.ui.common.FormField
+import at.mtr.sewfar.ui.common.LocalUnits
 import at.mtr.sewfar.ui.common.rememberField
 import at.mtr.sewfar.ui.common.wrongNumber
 import at.mtr.sewfar.ui.common.EmptyState
@@ -163,7 +165,7 @@ fun NewPurchaseDialog(
         stringResource(R.string.purchase_new), listOf(name, price, category, date),
         onSave = { onSave(name.value.trim(), category.value, price.read!!, date.value, shop, notes) }, onDismiss = onDismiss, fullScreen = true,
     ) {
-        FormField(name, stringResource(R.string.purchase_name), "purchaseName", placeholder = stringResource(R.string.purchase_name_hint), autoFocus = true)
+        FormField(name, stringResource(R.string.purchase_name), "purchaseName", placeholder = stringResource(if (LocalUnits.current == LengthUnits.INCHES) R.string.purchase_name_hint_yards else R.string.purchase_name_hint), autoFocus = true)
         PriceField(price, currency)
         ChipChoice(stringResource(R.string.purchase_category), PurchaseCategory.entries, category.value, { it.label }, "category") { category.value = it }
         DateField(stringResource(R.string.purchase_date), date.value, "boughtDate", max = LocalDate.now()) { date.value = it }

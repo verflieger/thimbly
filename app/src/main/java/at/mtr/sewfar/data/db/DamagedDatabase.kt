@@ -10,12 +10,18 @@ import java.io.File
 private const val Damaged = ".damaged-"
 
 /** Room's usual database, except that a damaged one is renamed instead of deleted (SPEC 7). */
-internal val KeepDamaged = SupportSQLiteOpenHelper.Factory { config ->
+internal val KeepDamaged = keepDamaged {}
+
+/** [KeepDamaged] that runs [beforeUpdate] with the old version before a migration. */
+internal fun keepDamaged(beforeUpdate: (from: Int) -> Unit) = SupportSQLiteOpenHelper.Factory { config ->
     val room = config.callback
     val callback = object : SupportSQLiteOpenHelper.Callback(room.version) {
         override fun onConfigure(db: SupportSQLiteDatabase) = room.onConfigure(db)
         override fun onCreate(db: SupportSQLiteDatabase) = room.onCreate(db)
-        override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = room.onUpgrade(db, oldVersion, newVersion)
+        override fun onUpgrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) {
+            beforeUpdate(oldVersion)
+            room.onUpgrade(db, oldVersion, newVersion)
+        }
         override fun onDowngrade(db: SupportSQLiteDatabase, oldVersion: Int, newVersion: Int) = room.onDowngrade(db, oldVersion, newVersion)
         override fun onOpen(db: SupportSQLiteDatabase) = room.onOpen(db)
 

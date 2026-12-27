@@ -150,9 +150,8 @@ Size where noted: S = a small change, M = a feature of its own, L = several feat
   a shop URL.
   It would also let two people keep one stash together, through their own cloud or the home network. L. Open: does
   anyone in the family need that?
-- Yards and inches (2026-12-22). Problem: the stash and measurements are metric only. One setting changes how lengths
-  are shown and typed; they stay stored in centimetres. M. Changes SPEC 4.2 and 4.4 (cm and m). Open: is this wanted
-  before 1.0?
+- Left out of inches and yards (2026-12-27, SPEC 9), wait until someone asks: a height in feet and inches (5'5" is typed as 65),
+  and notions such as elastic by the inch (26 in is typed as 0.72 yd). S.
 - Tablet screenshots for the Play listing (the tablet layout itself is done, SPEC 1).
 - Community features or a shared pattern database: only as an opt-in online feature, if ever.
 

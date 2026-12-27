@@ -346,7 +346,7 @@ class ProjectRepositoryTest {
         val hat = t.patterns.create("Hat")
         val machine = t.machines.create("Overlock")
         val (seam, hem, zip) = listOf("Seam", "Hem", "Zip").map { t.machines.createSetup(machine, it) }
-        val jersey = t.fabrics.create(NewFabric("Jersey", amountCm = 300))
+        val jersey = t.fabrics.create(NewFabric("Jersey", amountCm = 300.0))
         val old = t.projects.create("Twirl dress")
         // Added in another order than created, one of each removed again.
         for (id in listOf(hat, collar, dress)) t.projects.addPattern(old, id)
@@ -358,7 +358,7 @@ class ProjectRepositoryTest {
         t.projects.removeSetup(t.projects.observeSetups(old).first().single { it.setupId == zip }.linkId)
         t.projects.removeTag(t.projects.observeTags(old).first().single { it.name == "Summer" }.linkId)
         t.projects.addFabric(old, jersey)
-        t.projects.setFabricUsed(t.projects.observeFabrics(old).first().single().linkId, 120)
+        t.projects.setFabricUsed(t.projects.observeFabrics(old).first().single().linkId, 120.0)
         t.projects.addTime(old, t.time.day, 90)
         val photo = t.photos.add(PhotoOwner.PROJECT, old) { TestDb.jpeg(40, 30).inputStream() }
         t.photos.setCover(PhotoOwner.PROJECT, old, photo)
@@ -388,7 +388,7 @@ class ProjectRepositoryTest {
         assertEquals(before, t.projects.get(old)) // also its place in the list
         assertEquals(2, t.projects.observePatterns(old).first().size)
         assertEquals(stash, t.fabrics.observeAll().first())
-        assertEquals(180, stash.single().remainingCm)
+        assertEquals(180.0, stash.single().remainingCm)
         assertEquals(1, t.count("project_fabric"))
     }
 
@@ -403,11 +403,11 @@ class ProjectRepositoryTest {
     /** SPEC 4.4: the fabric is linked without an amount, and what is left of it doesn't change. */
     @Test
     fun aProjectFromAFabricLinksItWithoutAnAmount() = runTest {
-        val jersey = t.fabrics.create(NewFabric("Jersey", amountCm = 300))
+        val jersey = t.fabrics.create(NewFabric("Jersey", amountCm = 300.0))
         val id = t.projects.create(" Dress ", jersey)
         assertEquals("Dress" to ProjectStatus.PLANNED, t.projects.get(id)!!.let { it.name to it.status })
         assertEquals(listOf(jersey to null), t.projects.observeFabrics(id).first().map { it.fabric.id to it.usedCm })
         val stash = t.fabrics.observeAll().first().single()
-        assertEquals(300 to 300, stash.fabric.amountCm to stash.remainingCm)
+        assertEquals(300.0 to 300.0, stash.fabric.amountCm to stash.remainingCm)
     }
 }

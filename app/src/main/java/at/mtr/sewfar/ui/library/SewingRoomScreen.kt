@@ -34,7 +34,9 @@ import at.mtr.sewfar.ui.common.contentWidth
 import at.mtr.sewfar.ui.common.SectionHeader
 import at.mtr.sewfar.ui.common.currencyOf
 import at.mtr.sewfar.ui.common.currentLocale
-import at.mtr.sewfar.ui.common.formatMetres
+import androidx.compose.ui.platform.LocalResources
+import at.mtr.sewfar.ui.common.LocalUnits
+import at.mtr.sewfar.ui.common.formatLength
 import at.mtr.sewfar.ui.common.formatMoney
 
 /**
@@ -72,11 +74,11 @@ fun SewingRoomScreen(viewModel: LibraryViewModel, onBack: () -> Unit, onOpenList
             SectionHeader(stringResource(R.string.room_material))
             RoomRow(LibraryTab.PATTERNS, lists.getValue(LibraryTab.PATTERNS).size.takeIf { it > 0 }
                 ?.let { pluralStringResource(R.plurals.pattern_count, it, it) } ?: none, onOpenList)
-            // The fabrics not used up and the metres left of them; no metres while none has an amount (SPEC 2).
+            // The fabrics not used up and the metres or yards left of them; no length while none has an amount (SPEC 2).
             val onShelf = stash.filterNot { it.fabric.usedUp }
-            val metres = onShelf.mapNotNull { it.fabric.remainingCm }.takeIf { it.isNotEmpty() }?.sum()
+            val leftCm = onShelf.mapNotNull { it.fabric.remainingCm }.takeIf { it.isNotEmpty() }?.sum()
             val fabricLine = if (stash.isEmpty()) none else pluralStringResource(R.plurals.fabric_count, onShelf.size, onShelf.size) +
-                (metres?.let { " · " + formatMetres(it, currentLocale) } ?: "")
+                (leftCm?.let { " · " + formatLength(LocalResources.current, it, LocalUnits.current) } ?: "")
             RoomRow(LibraryTab.FABRICS, fabricLine, onOpenList)
             val unused = notions.count { !it.fabric.usedUp }
             RoomRow(LibraryTab.NOTIONS, if (notions.isEmpty()) none else pluralStringResource(R.plurals.notion_count, unused, unused), onOpenList)

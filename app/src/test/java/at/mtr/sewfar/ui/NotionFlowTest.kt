@@ -1,13 +1,13 @@
 package at.mtr.sewfar.ui
 
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.hasTestTag
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.AndroidComposeTestRule
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithContentDescription
-import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
@@ -19,6 +19,7 @@ import at.mtr.sewfar.SewFarApp
 import at.mtr.sewfar.data.NewFabric
 import at.mtr.sewfar.domain.FabricColour
 import at.mtr.sewfar.domain.FabricType
+import at.mtr.sewfar.domain.LengthUnits
 import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.domain.PurchaseCategory
 import at.mtr.sewfar.ui.common.formatAmount
@@ -133,7 +134,7 @@ class NotionFlowTest {
         for (k in NotionKind.entries) compose.onNodeWithTag("type-$k").assertExists()
         compose.onNodeWithTag("type-ELASTIC").performClick()
         compose.waitUntil(5_000) { runBlocking { c.fabrics.observe(id).first()!!.fabric.notionKind == NotionKind.ELASTIC } }
-        runBlocking { c.fabrics.edit(id) { it.copy(amountCm = 300) } }
+        runBlocking { c.fabrics.edit(id) { it.copy(amountCm = 300.0) } }
         waitForTag("amount")
         compose.onNodeWithTag("edit-amount").assertExists() // ✎ as on a fabric (SPEC 4.4)
         compose.onNodeWithTag("edit-kind").performScrollTo().performClick()
@@ -147,7 +148,7 @@ class NotionFlowTest {
             val id = c.fabrics.create(NewFabric("Shell", notionKind = NotionKind.BUTTONS))
             val project = c.projects.create("Bag")
             c.projects.addFabric(project, id)
-            c.projects.setFabricUsed(c.projects.observeFabrics(project).first().single().linkId, 4)
+            c.projects.setFabricUsed(c.projects.observeFabrics(project).first().single().linkId, 4.0)
             c.projects.delete(project)
         }
         openKindDialog("Shell")
@@ -159,8 +160,8 @@ class NotionFlowTest {
     fun onlyThreadSaysToLeaveUsedEmpty() {
         runBlocking {
             val project = c.projects.create("Bag")
-            c.projects.addFabric(project, c.fabrics.create(NewFabric("Mara", notionKind = NotionKind.THREAD, amountCm = 4)))
-            c.projects.addFabric(project, c.fabrics.create(NewFabric("Shell", notionKind = NotionKind.BUTTONS, amountCm = 12)))
+            c.projects.addFabric(project, c.fabrics.create(NewFabric("Mara", notionKind = NotionKind.THREAD, amountCm = 4.0)))
+            c.projects.addFabric(project, c.fabrics.create(NewFabric("Shell", notionKind = NotionKind.BUTTONS, amountCm = 12.0)))
         }
         openProject("Bag")
         waitFor("Mara · Thread")
@@ -181,8 +182,8 @@ class NotionFlowTest {
     fun pickingANotionAsksForTheAmountButThreadDoesNot() {
         val (thread, buttons) = runBlocking {
             c.projects.create("Bag")
-            c.fabrics.create(NewFabric("Mara", notionKind = NotionKind.THREAD, amountCm = 4)) to
-                c.fabrics.create(NewFabric("Shell", notionKind = NotionKind.BUTTONS, amountCm = 12))
+            c.fabrics.create(NewFabric("Mara", notionKind = NotionKind.THREAD, amountCm = 4.0)) to
+                c.fabrics.create(NewFabric("Shell", notionKind = NotionKind.BUTTONS, amountCm = 12.0))
         }
         openProject("Bag")
         compose.onNodeWithTag("addNotion").performScrollTo().performClick()
@@ -208,8 +209,8 @@ class NotionFlowTest {
     @Test
     fun fabricsAndNotionsStayApart() {
         runBlocking {
-            c.fabrics.create(NewFabric("Dino", FabricType.JERSEY, amountCm = 150))
-            val zip = c.fabrics.create(NewFabric(notionKind = NotionKind.ENDLESS_ZIPPER, size = "No. 5", colour = FabricColour.BLUE.name, amountCm = 300))
+            c.fabrics.create(NewFabric("Dino", FabricType.JERSEY, amountCm = 150.0))
+            val zip = c.fabrics.create(NewFabric(notionKind = NotionKind.ENDLESS_ZIPPER, size = "No. 5", colour = FabricColour.BLUE.name, amountCm = 300.0))
             c.projects.addFabric(c.projects.create("Bag"), zip)
             c.projects.create("Shirt")
         }
@@ -248,7 +249,7 @@ class NotionFlowTest {
         val res = compose.activity.resources
         assertEquals(
             listOf("1 pc", "8 pcs", "0.08 m", "1.5 m"),
-            listOf(formatAmount(res, 1, NotionKind.BUTTONS), formatAmount(res, 8, NotionKind.THREAD), formatAmount(res, 8, NotionKind.TAPE), formatAmount(res, 150, null)),
+            listOf(formatAmount(res, 1.0, NotionKind.BUTTONS, LengthUnits.METRIC), formatAmount(res, 8.0, NotionKind.THREAD, LengthUnits.METRIC), formatAmount(res, 8.0, NotionKind.TAPE, LengthUnits.METRIC), formatAmount(res, 150.0, null, LengthUnits.METRIC)),
         )
     }
 }

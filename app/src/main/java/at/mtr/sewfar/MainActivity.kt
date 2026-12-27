@@ -9,7 +9,9 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.mtr.sewfar.ui.SewFarRoot
+import at.mtr.sewfar.ui.common.LocalUnits
 import at.mtr.sewfar.ui.common.isSecondTap
+import at.mtr.sewfar.ui.common.unitsOf
 import at.mtr.sewfar.ui.photos.LocalPhotoLoader
 import at.mtr.sewfar.ui.theme.SewFarTheme
 
@@ -29,9 +31,11 @@ class MainActivity : ComponentActivity() {
         container.cutOffSaveCheck.start()
         setContent {
             val dynamicColor by container.settings.dynamicColor.collectAsStateWithLifecycle(initialValue = false)
+            val units by container.units.collectAsStateWithLifecycle()
             SewFarTheme(dynamicColor = dynamicColor) {
-                CompositionLocalProvider(LocalPhotoLoader provides container.photoLoader) {
-                    SewFarRoot(container)
+                CompositionLocalProvider(LocalPhotoLoader provides container.photoLoader, LocalUnits provides unitsOf(units?.orElse(null))) {
+                    // A page Android restores may show lengths, so it waits for their units; a new start opens the list, which has none.
+                    if (units != null || savedInstanceState == null) SewFarRoot(container)
                 }
             }
         }

@@ -15,6 +15,7 @@ import at.mtr.sewfar.data.db.damagedFiles
 import at.mtr.sewfar.data.db.isLost
 import at.mtr.sewfar.data.photos.PhotoFiles
 import at.mtr.sewfar.data.syncToStorage
+import at.mtr.sewfar.domain.LengthUnits
 import at.mtr.sewfar.domain.ProjectStatus
 import java.io.File
 import java.io.IOException
@@ -461,20 +462,25 @@ class BackupRepository(
         buildMap {
             put("dynamicColor", JsonPrimitive(settings.dynamicColor.first()))
             put("currency", JsonPrimitive(settings.currency.first())) // null = the phone's currency
+            put("units", JsonPrimitive(settings.units.first()?.name)) // null = by the phone's region
             put("trackTime", JsonPrimitive(settings.trackTime.first()))
             put("finePhotos", JsonPrimitive(settings.finePhotos.first()))
             put("collapsedSections", JsonArray(settings.collapsedSections.first().sortedBy { it.ordinal }.map { JsonPrimitive(it.name) }))
         },
     )
 
-    /** A missing or unreadable value keeps the current one; no `settings` at all (formats 1–5) changes nothing. */
+    /** A missing or unreadable value keeps the current one; no `settings` at all (formats 1–5) changes nothing but the units. */
     private suspend fun applySettings(values: JsonObject?, format: Int) {
+        if (format < 13) settings.keepMetric() // the app that wrote it was metric only (SPEC 8.1)
         if (values == null) return
         fun flag(key: String) = (values[key] as? JsonPrimitive)?.takeIf { !it.isString }?.booleanOrNull
         val currencyValue = values["currency"]
         val currency = (currencyValue as? JsonPrimitive)?.takeIf { it.isString }?.content
             ?.takeIf { code -> runCatching { java.util.Currency.getInstance(code) }.isSuccess }
         if (currencyValue is JsonNull) settings.clearCurrency() // back to the phone's, e.g. "Undo last restore"
+        val units = values["units"]
+        if (units is JsonNull) settings.setUnits(null)
+        else LengthUnits.entries.firstOrNull { it.name == (units as? JsonPrimitive)?.contentOrNull }?.let { settings.setUnits(it) }
         val collapsed = (values["collapsedSections"] as? JsonArray)?.mapNotNull { name ->
             ProjectStatus.entries.firstOrNull { it.name == (name as? JsonPrimitive)?.contentOrNull }
         }?.toSet()?.let { if (format < 13) it + ProjectStatus.ABANDONED else it } // older backups don't know that section
@@ -482,11 +488,11 @@ class BackupRepository(
     }
 
     /** Fabric rows less what deleted projects used (SPEC 8.1): their links are left out of a backup, as after the purge. */
-    private fun withoutDeletedUse(fabrics: JsonArray, used: Map<String, Long>) = JsonArray(
+    private fun withoutDeletedUse(fabrics: JsonArray, used: Map<String, Double>) = JsonArray(
         fabrics.map { row ->
             val fabric = row.jsonObject
             val gone = used[fabric.getValue("id").jsonPrimitive.content]
-            val amount = fabric.getValue("amountCm").jsonPrimitive.longOrNull
+            val amount = fabric.getValue("amountCm").jsonPrimitive.doubleOrNull
             if (gone == null || amount == null) fabric else JsonObject(fabric + ("amountCm" to JsonPrimitive(amount - gone)))
         },
     )

@@ -41,8 +41,8 @@ import org.robolectric.annotation.Config
 class FabricGridTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun fabric(id: String, name: String = "", type: FabricType? = null, material: FabricMaterial? = null, amount: Int? = null, colour: String = "", print: String = "") =
-        FabricItem(FabricWithUse(FabricEntity(id, name, type, material = material, amountCm = amount, colour = colour, print = print, createdAt = 1, updatedAt = 1), 0, 0), null)
+    private fun fabric(id: String, name: String = "", type: FabricType? = null, material: FabricMaterial? = null, amount: Double? = null, colour: String = "", print: String = "") =
+        FabricItem(FabricWithUse(FabricEntity(id, name, type, material = material, amountCm = amount, colour = colour, print = print, createdAt = 1, updatedAt = 1), 0.0, 0.0), null)
 
     private fun title(name: String, type: FabricType? = null, material: FabricMaterial? = null, kind: NotionKind? = null, colour: String = "BLUE") = linkedFabricTitle(
         ApplicationProvider.getApplicationContext<Context>().resources,
@@ -115,7 +115,7 @@ class FabricGridTest {
     @Test
     fun tilesSayTypeAndMaterial() {
         val fabrics = listOf(
-            fabric("1", "Dino", FabricType.JERSEY, FabricMaterial.COTTON, amount = 150), fabric("2", type = FabricType.WOVEN, material = FabricMaterial.LINEN, amount = 200, colour = "RED", print = "PLAIN"),
+            fabric("1", "Dino", FabricType.JERSEY, FabricMaterial.COTTON, amount = 150.0), fabric("2", type = FabricType.WOVEN, material = FabricMaterial.LINEN, amount = 200.0, colour = "RED", print = "PLAIN"),
             fabric("3", "Dots", material = FabricMaterial.SILK), fabric("4"),
         )
         compose.setContent { FabricGrid(Stash.FABRICS, fabrics, PaddingValues(), "") {} }
@@ -145,8 +145,8 @@ class FabricGridTest {
     fun usedUpFabricsShowWhileSearchingOrFiltering() {
         var query by mutableStateOf("")
         val fabrics = listOf(
-            fabric("1", "Dino", FabricType.JERSEY, amount = 0, colour = "BLUE", print = "DOTS"),
-            fabric("2", "Meadow", FabricType.WOVEN, amount = 100, colour = "RED", print = "STARS"),
+            fabric("1", "Dino", FabricType.JERSEY, amount = 0.0, colour = "BLUE", print = "DOTS"),
+            fabric("2", "Meadow", FabricType.WOVEN, amount = 100.0, colour = "RED", print = "STARS"),
         )
         compose.setContent { FabricGrid(Stash.FABRICS, fabrics, PaddingValues(), query) {} }
         compose.onNodeWithText("Used up (1)").assertExists()
@@ -180,7 +180,7 @@ class FabricGridTest {
         assertEquals(listOf("cotton", "jersey", "wool"), order())
         query = "wol"
         assertEquals(listOf("wool", "cotton", "jersey"), order())
-        fabrics = listOf(fabric("cotton", material = FabricMaterial.COTTON), fabric("wool", material = FabricMaterial.WOOL, amount = 0))
+        fabrics = listOf(fabric("cotton", material = FabricMaterial.COTTON), fabric("wool", material = FabricMaterial.WOOL, amount = 0.0))
         assertEquals(listOf("cotton", "wool"), order())
     }
 

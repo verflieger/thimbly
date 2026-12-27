@@ -153,7 +153,7 @@ class BatchFormTest {
         compose.onNodeWithText("Add 2 fabrics").assertExists()
         assertEquals(setOf("1.jpg", "2.jpg"), files())
         compose.onNodeWithTag("dialogSave").performClick()
-        assertEquals(listOf(NewFabric(type = FabricType.JERSEY, amountCm = 150), NewFabric(type = FabricType.JERSEY)), saved!!.map { it.first })
+        assertEquals(listOf(NewFabric(type = FabricType.JERSEY, amountCm = 150.0), NewFabric(type = FabricType.JERSEY)), saved!!.map { it.first })
         assertEquals(listOf("1.jpg", "2.jpg"), saved!!.map { File(it.second).name })
     }
 
@@ -219,7 +219,7 @@ class BatchFormTest {
         choose("notionKindField", "notionKindItem-ELASTIC")
         type("batchAmount-0", "1,5") // would be "81,5" had the 8 stayed
         compose.onNodeWithTag("dialogSave").performClick()
-        assertEquals(listOf(NewFabric(notionKind = NotionKind.ELASTIC, amountCm = 150), NewFabric(notionKind = NotionKind.ELASTIC)), saved!!.map { it.first })
+        assertEquals(listOf(NewFabric(notionKind = NotionKind.ELASTIC, amountCm = 150.0), NewFabric(notionKind = NotionKind.ELASTIC)), saved!!.map { it.first })
     }
 
     @Test
@@ -268,7 +268,7 @@ class BatchFormTest {
         compose.onNodeWithTag("batchNotes").assertDoesNotExist()
         compose.onNodeWithTag("dialogSave").performClick()
         assertEquals(listOf("1.jpg", "2.jpg", "3.jpg", "4.jpg"), saved!!.map { File(it.second).name })
-        assertEquals(listOf(null, 250, null, null), saved!!.map { it.first.amountCm })
+        assertEquals(listOf(null, 250.0, null, null), saved!!.map { it.first.amountCm })
     }
 
     /** Like after the app was killed: one prepared photo is gone from the cache, one still waiting can't be read any more. */
@@ -326,7 +326,7 @@ class BatchFormTest {
         compose.onNodeWithTag("batchAmount-0").assertTextContains("1")
         compose.onNodeWithTag("batchAmount-1").assertTextContains("3")
         compose.onNodeWithTag("dialogSave").performClick()
-        assertEquals(listOf("1.jpg" to 100, "3.jpg" to 300), saved!!.map { File(it.second).name to it.first.amountCm })
+        assertEquals(listOf("1.jpg" to 100.0, "3.jpg" to 300.0), saved!!.map { File(it.second).name to it.first.amountCm })
     }
 
     /** The old file chooser ignores the limit. */

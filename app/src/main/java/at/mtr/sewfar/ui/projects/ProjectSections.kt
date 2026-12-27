@@ -47,6 +47,8 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.mtr.sewfar.ui.common.AddChip
 import at.mtr.sewfar.ui.common.formatAmount
+import at.mtr.sewfar.ui.common.LocalUnits
+import at.mtr.sewfar.ui.library.AmountFractions
 import at.mtr.sewfar.ui.library.AmountField
 import at.mtr.sewfar.ui.library.rememberAmountField
 import at.mtr.sewfar.ui.library.Stash
@@ -178,7 +180,7 @@ internal fun FabricSection(
                         if (link.planned) stringResource(R.string.fabric_link_planned, formatAmount(used, link.fabric.notionKind))
                         else listOfNotNull(
                             stringResource(R.string.fabric_link_used, formatAmount(used, link.fabric.notionKind)),
-                            leftLabel(res, link.stock.remainingCm, link.fabric.notionKind),
+                            leftLabel(res, link.stock.remainingCm, link.fabric.notionKind, LocalUnits.current),
                         ).joinToString(" · ")
                         // Not for thread: its amount normally stays empty (SPEC 3.2, 4.5).
                     } ?: stringResource(R.string.fabric_link_add_used).takeIf { link.fabric.notionKind != NotionKind.THREAD },
@@ -195,7 +197,7 @@ internal fun FabricSection(
             title = stringResource(stash.choose),
             items = inStash.sortedBy { it.usedUp }.map { f ->
                 PickerItem(
-                    f.fabric.id, fabricLabel(f.fabric), leftLabel(res, f.remainingCm, f.fabric.notionKind),
+                    f.fabric.id, fabricLabel(f.fabric), leftLabel(res, f.remainingCm, f.fabric.notionKind, LocalUnits.current),
                     keywords = fabricWords(res, f.fabric),
                 ) {
                     CoverThumbnail(choices.fabricCovers[f.fabric.id], stash.icon, 40.dp, coloursFill(coloursOf(f.fabric.colour)))
@@ -238,7 +240,7 @@ internal fun FabricSection(
 /** Amount used or planned of one linked fabric (SPEC 3.2); back saves, "Open fabric" saves and opens it. [justPicked]: Skip, and no "Open fabric". */
 @Composable
 private fun FabricUsedDialog(
-    link: LinkedFabric, justPicked: Boolean, onSave: (usedCm: Int?) -> Unit, onOpenFabric: (usedCm: Int?) -> Unit, onDismiss: () -> Unit,
+    link: LinkedFabric, justPicked: Boolean, onSave: (usedCm: Double?) -> Unit, onOpenFabric: (usedCm: Double?) -> Unit, onDismiss: () -> Unit,
 ) {
     val used = rememberAmountField(link.usedCm, link.fabric.notionKind)
     FormDialog(
@@ -246,6 +248,7 @@ private fun FabricUsedDialog(
         dismissLabel = stringResource(if (justPicked) R.string.action_skip else R.string.action_cancel),
     ) {
         AmountField(used, stringResource(if (link.planned) R.string.fabric_link_planned_field else R.string.fabric_link_used_field), link.fabric.notionKind, "field-used", autoFocus = true)
+        AmountFractions(used, link.fabric.notionKind)
         // Follows the typing; an invalid entry counts as this link's saved amount (SPEC 3.2).
         val left = link.remainingWith(if (used.ok) used.read else link.usedCm)
         // Thread is counted in spools but used by the metre, so an empty amount is the normal case (SPEC 4.5).

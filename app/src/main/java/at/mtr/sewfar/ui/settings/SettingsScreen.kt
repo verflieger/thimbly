@@ -32,6 +32,10 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import at.mtr.sewfar.R
+import at.mtr.sewfar.domain.LengthUnits
+import at.mtr.sewfar.ui.common.ChoiceDialog
+import at.mtr.sewfar.ui.common.label
+import at.mtr.sewfar.ui.common.LocalUnits
 import at.mtr.sewfar.AppContainer
 import at.mtr.sewfar.ui.common.contentWidth
 import at.mtr.sewfar.ui.common.currencyOf
@@ -50,9 +54,11 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
     val finePhotos by settings.finePhotos.collectAsStateWithLifecycle(initialValue = false)
     val trackTime by settings.trackTime.collectAsStateWithLifecycle(initialValue = true)
     val currencyCode by settings.currency.collectAsStateWithLifecycle(initialValue = null)
+    val units = LocalUnits.current
     val locale = currentLocale
     val currency = currencyOf(currencyCode)
     var pickingCurrency by rememberSaveable { mutableStateOf(false) }
+    var pickingUnits by rememberSaveable { mutableStateOf(false) }
     val saving = container.saving
     Scaffold(
         topBar = {
@@ -81,6 +87,13 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                 )
                 HorizontalDivider()
             }
+            SectionHeader(stringResource(R.string.settings_lengths))
+            ListItem(
+                headlineContent = { Text(stringResource(R.string.settings_units)) },
+                supportingContent = { Text(stringResource(units.label)) },
+                modifier = Modifier.clickable { pickingUnits = true }.testTag("units"),
+            )
+            HorizontalDivider()
             SectionHeader(stringResource(R.string.library_purchases))
             ListItem(
                 headlineContent = { Text(stringResource(R.string.settings_currency)) },
@@ -123,6 +136,12 @@ fun SettingsScreen(container: AppContainer, onBack: () -> Unit) {
                 supportingContent = { Text(stringResource(R.string.settings_licence)) },
             )
         }
+    }
+    if (pickingUnits) {
+        ChoiceDialog(
+            stringResource(R.string.settings_units), LengthUnits.entries, { it.label }, units,
+            onPick = { u -> pickingUnits = false; saving.save { settings.setUnits(u) } }, onDismiss = { pickingUnits = false },
+        )
     }
     if (pickingCurrency) {
         CurrencyDialog(currency, onPick = { c -> pickingCurrency = false; saving.save { settings.setCurrency(c.currencyCode) } }, onDismiss = { pickingCurrency = false })

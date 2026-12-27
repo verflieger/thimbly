@@ -29,8 +29,8 @@ import org.robolectric.annotation.Config
 class NotionGridTest {
     @get:Rule val compose = createComposeRule()
 
-    private fun notion(id: String, kind: NotionKind, name: String = "", size: String = "", amount: Int? = null, used: Int = 0, colour: String = "") =
-        FabricItem(FabricWithUse(FabricEntity(id, name, notionKind = kind, size = size, amountCm = amount, colour = colour, createdAt = 1, updatedAt = 1), used, plannedTotalCm = 0), null)
+    private fun notion(id: String, kind: NotionKind, name: String = "", size: String = "", amount: Double? = null, used: Double = 0.0, colour: String = "") =
+        FabricItem(FabricWithUse(FabricEntity(id, name, notionKind = kind, size = size, amountCm = amount, colour = colour, createdAt = 1, updatedAt = 1), used, plannedTotalCm = 0.0), null)
 
     private fun scrollTo(text: String) = compose.onNode(hasScrollToNodeAction()).performScrollToNode(hasText(text))
 
@@ -38,8 +38,8 @@ class NotionGridTest {
     fun labelsFiltersSearchAndUsedUp() {
         var query by mutableStateOf("")
         val notions = listOf(
-            notion("1", NotionKind.BUTTONS, "Shell", amount = 12, used = 4), notion("2", NotionKind.ZIPPER, size = "20 cm", colour = "BLUE,WHITE"),
-            notion("3", NotionKind.OTHER), notion("5", NotionKind.OTHER, "Snaps", amount = 6), notion("4", NotionKind.TAPE, "Webbing", amount = 100, used = 100),
+            notion("1", NotionKind.BUTTONS, "Shell", amount = 12.0, used = 4.0), notion("2", NotionKind.ZIPPER, size = "20 cm", colour = "BLUE,WHITE"),
+            notion("3", NotionKind.OTHER), notion("5", NotionKind.OTHER, "Snaps", amount = 6.0), notion("4", NotionKind.TAPE, "Webbing", amount = 100.0, used = 100.0),
         )
         compose.setContent { FabricGrid(Stash.NOTIONS, notions, PaddingValues(), query) {} }
         compose.onNodeWithText("8 pcs left · Buttons").assertExists()

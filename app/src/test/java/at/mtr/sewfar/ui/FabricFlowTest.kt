@@ -124,7 +124,7 @@ class FabricFlowTest {
     @Test
     fun pickingAFabricAsksForTheAmountUsed() {
         val (project, linen, dino) = runBlocking {
-            Triple(c.projects.create("Shirt"), c.fabrics.create(NewFabric("Linen", amountCm = 300)), c.fabrics.create(NewFabric("Dino")))
+            Triple(c.projects.create("Shirt"), c.fabrics.create(NewFabric("Linen", amountCm = 300.0)), c.fabrics.create(NewFabric("Dino")))
         }
         waitFor("Shirt")
         compose.onNodeWithText("Shirt").performClick()
@@ -186,15 +186,15 @@ class FabricFlowTest {
         compose.onNodeWithTag("field-used").assertTextContains("0.5")
         compose.onNodeWithText("Skip").performClick()
         waitFor("0.5 m used")
-        assertEquals(listOf(null, 50), usedOf(project))
+        assertEquals(listOf(null, 50.0), usedOf(project))
     }
 
     /** SPEC 4.4: a tap on the amount asks one question, what is left now; width and plans show on their own. */
     @Test
     fun aTapOnTheAmountAsksWhatIsLeft() {
         val id = runBlocking {
-            val id = c.fabrics.create(NewFabric("Linen", amountCm = 300))
-            for ((cm, status) in listOf(120 to ProjectStatus.DONE, 100 to ProjectStatus.PLANNED)) {
+            val id = c.fabrics.create(NewFabric("Linen", amountCm = 300.0))
+            for ((cm, status) in listOf(120.0 to ProjectStatus.DONE, 100.0 to ProjectStatus.PLANNED)) {
                 val project = c.projects.create("Dress")
                 c.projects.addFabric(project, id)
                 c.projects.setFabricUsed(c.projects.observeFabrics(project).first().single().linkId, cm)
@@ -221,7 +221,7 @@ class FabricFlowTest {
         compose.onNodeWithTag("field-width").performTextInput("150")
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("150 cm")
-        assertEquals(355 to 150, stored())
+        assertEquals(355.0 to 150, stored())
         // ✎ asks it too. Emptied: not known, and "+ Amount" asks the same question.
         compose.onNodeWithTag("edit-amount").assertContentDescriptionEquals("Edit")
         compose.onNodeWithTag("edit-amount").performScrollTo().performClick()
@@ -233,7 +233,7 @@ class FabricFlowTest {
         compose.onNodeWithTag("field-amount").performTextInput("2")
         compose.onNodeWithTag("dialogSave").performClick()
         waitFor("2 m left")
-        assertEquals(200 to 150, stored())
+        assertEquals(200.0 to 150, stored())
     }
 
     /** SPEC 2: the delete question says that used fabric stays used; not while it is only planned. */
@@ -242,9 +242,9 @@ class FabricFlowTest {
         val note = "Fabric and notions it used stay used."
         val fabric = runBlocking {
             val project = c.projects.create("Dress")
-            c.fabrics.create(NewFabric("Linen", amountCm = 300)).also {
+            c.fabrics.create(NewFabric("Linen", amountCm = 300.0)).also {
                 c.projects.addFabric(project, it)
-                c.projects.setFabricUsed(c.projects.observeFabrics(project).first().single().linkId, 120)
+                c.projects.setFabricUsed(c.projects.observeFabrics(project).first().single().linkId, 120.0)
             }
         }
         waitFor("Dress")
@@ -260,13 +260,13 @@ class FabricFlowTest {
         compose.onNodeWithText(note).assertExists()
         compose.onNodeWithTag("confirmDelete").performClick()
         compose.waitUntil(5_000) { runBlocking { c.projects.observeAll().first().isEmpty() } }
-        assertEquals(180, runBlocking { c.fabrics.observe(fabric).first()!!.remainingCm })
+        assertEquals(180.0, runBlocking { c.fabrics.observe(fabric).first()!!.remainingCm })
     }
 
     /** SPEC 4.3, 4.4: price, where bought and date on the fabric's expense; the expense links back; "Remove price" with Undo. */
     @Test
     fun aPriceIsTheFabricsExpenseAndCanBeRemoved() {
-        runBlocking { c.fabrics.create(NewFabric("Jersey", amountCm = 200)) }
+        runBlocking { c.fabrics.create(NewFabric("Jersey", amountCm = 200.0)) }
         compose.onNodeWithTag("library").performClick()
         compose.openRoomList("FABRICS")
         waitFor("Jersey")
@@ -299,7 +299,7 @@ class FabricFlowTest {
     @Test
     fun pickersFindARecordByItsWordsButNotByWhatIsLeft() {
         runBlocking {
-            c.fabrics.create(NewFabric("Dino", FabricType.JERSEY, composition = "95 % cotton", amountCm = 150))
+            c.fabrics.create(NewFabric("Dino", FabricType.JERSEY, composition = "95 % cotton", amountCm = 150.0))
             c.fabrics.create(NewFabric("Stars", FabricType.WOVEN, FabricMaterial.LINEN))
             c.patterns.create(NewPattern("Raglan", GarmentType.T_SHIRT, designer = "Ottobre"))
             c.machines.createSetup(c.machines.create("Juki"), "Hem")
@@ -335,11 +335,11 @@ class FabricFlowTest {
     @Test
     fun theStashListsNewestFirstWithUsedUpFabricsFolded() {
         runBlocking {
-            val rest = c.fabrics.create(NewFabric("Old rest", amountCm = 100))
+            val rest = c.fabrics.create(NewFabric("Old rest", amountCm = 100.0))
             c.fabrics.edit(rest) { it.copy(type = FabricType.JERSEY) }
             val project = c.projects.create("Shirt")
             c.projects.addFabric(project, rest)
-            c.projects.setFabricUsed(c.projects.observeFabrics(project).first().single().linkId, 100)
+            c.projects.setFabricUsed(c.projects.observeFabrics(project).first().single().linkId, 100.0)
             c.projects.setStatus(project, ProjectStatus.DONE)
             c.fabrics.edit(c.fabrics.create(NewFabric("Blue linen"))) { it.copy(type = FabricType.WOVEN) }
         }
@@ -451,7 +451,7 @@ class FabricFlowTest {
     /** SPEC 4.4: on the page, type from its menu, colour from the swatches and pattern build the label; colour can be removed. */
     @Test
     fun typeColourAndPatternOnThePageMakeTheLabel() {
-        runBlocking { c.fabrics.create(NewFabric(amountCm = 200)) }
+        runBlocking { c.fabrics.create(NewFabric(amountCm = 200.0)) }
         compose.onNodeWithTag("library").performClick()
         compose.openRoomList("FABRICS")
         waitFor("2 m left")
@@ -572,7 +572,7 @@ class FabricFlowTest {
     fun thePickerListsUsedUpFabricsLast() {
         runBlocking {
             c.projects.create("Shirt")
-            listOf("Old" to 100, "Unknown" to null, "Gone" to 0).forEachIndexed { i, (name, amount) ->
+            listOf("Old" to 100.0, "Unknown" to null, "Gone" to 0.0).forEachIndexed { i, (name, amount) ->
                 c.fabrics.edit(c.fabrics.create(NewFabric(name, amountCm = amount))) { it.copy(createdAt = i.toLong()) }
             }
         }
@@ -651,7 +651,7 @@ class FabricFlowTest {
             compose.runOnUiThread { repeat(2) { tap() } }
         }
         fun projects() = runBlocking { c.projects.observeAll().first() }
-        runBlocking { c.fabrics.create(NewFabric("Linen", amountCm = 300)); c.fabrics.create(NewFabric("Zip", notionKind = NotionKind.ZIPPER)) }
+        runBlocking { c.fabrics.create(NewFabric("Linen", amountCm = 300.0)); c.fabrics.create(NewFabric("Zip", notionKind = NotionKind.ZIPPER)) }
         compose.onNodeWithTag("library").performClick()
         compose.openRoomList("NOTIONS")
         waitFor("Zip")

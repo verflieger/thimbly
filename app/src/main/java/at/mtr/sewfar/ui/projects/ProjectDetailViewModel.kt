@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui.projects
 
+import at.mtr.sewfar.ui.common.unitsOf
 import at.mtr.sewfar.data.NewFabric
 import at.mtr.sewfar.data.NewPattern
 import androidx.lifecycle.ViewModel
@@ -106,7 +107,7 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
     fun setPatternDetails(linkId: String, size: String, adjustments: String) = write { projects.setPatternDetails(linkId, size, adjustments) }
 
     fun addFabric(fabricId: String) = write { projects.addFabric(id, fabricId) }
-    fun setFabricUsed(linkId: String, usedCm: Int?) = write { projects.setFabricUsed(linkId, usedCm) }
+    fun setFabricUsed(linkId: String, usedCm: Double?) = write { projects.setFabricUsed(linkId, usedCm) }
     fun removeFabric(linkId: String) = remove { projects.removeFabric(linkId) }
     suspend fun preparePhoto(photo: PickedPhoto): String = container.photoIntake.prepare(photo)
 
@@ -149,8 +150,9 @@ class ProjectDetailViewModel(private val container: AppContainer, val id: String
             }
         }
         val trackTime = container.settings.trackTime.first()
+        val units = unitsOf(container.settings.units.first())
         withContext(Dispatchers.Default) {
-            ProjectPdf.write(res, page, setups, trackTime, container.time.nowMillis(), container.photoFiles::file, out)
+            ProjectPdf.write(res, page, setups, trackTime, units, container.time.nowMillis(), container.photoFiles::file, out)
         }
     }
 }

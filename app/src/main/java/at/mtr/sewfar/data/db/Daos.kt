@@ -4,6 +4,7 @@ import androidx.room.Dao
 import androidx.room.Insert
 import androidx.room.Query
 import androidx.room.Update
+import at.mtr.sewfar.domain.Lengths
 import at.mtr.sewfar.domain.MachineType
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.domain.ProjectStatus
@@ -12,7 +13,7 @@ import kotlinx.coroutines.flow.Flow
 // Reads return live rows only (deletedAt IS NULL) unless the name says otherwise ("Any").
 
 /** A project linked to a pattern, person, setup or fabric, for "Used in" lists; [usedCm] (used or planned) only for a fabric (SPEC 4.4). */
-data class ProjectRef(val id: String, val name: String, val status: ProjectStatus, val coverPhotoId: String?, val usedCm: Int?)
+data class ProjectRef(val id: String, val name: String, val status: ProjectStatus, val coverPhotoId: String?, val usedCm: Double?)
 
 /**
  * Whether link `pf` counts as used by its project `p` (SPEC 4.4, 6): once the project isn't Planned, also when the link was
@@ -30,21 +31,22 @@ private const val FabricTotals = "(SELECT COALESCE(SUM(pf.usedCm), 0) FROM proje
     "WHERE pf.fabricId = f.id AND p.status = 'PLANNED' AND pf.deletedAt IS NULL AND p.deletedAt IS NULL) AS plannedTotalCm"
 
 /** A fabric with what its projects used and plan to use (SPEC 4.4). */
-data class FabricWithUse(@androidx.room.Embedded val fabric: FabricEntity, val usedTotalCm: Int, val plannedTotalCm: Int) {
-    /** Null while the amount is not known. */
-    val remainingCm: Int? get() = fabric.amountCm?.minus(usedTotalCm)
+data class FabricWithUse(@androidx.room.Embedded val fabric: FabricEntity, val usedTotalCm: Double, val plannedTotalCm: Double) {
+    /** Null while the amount is not known; see [Lengths.left]. */
+    val remainingCm: Double? get() = fabric.amountCm?.let { Lengths.left(it - usedTotalCm) }
     val usedUp: Boolean get() = remainingCm?.let { it <= 0 } ?: false
 }
 
 /** A fabric linked to a project (SPEC 3.2), with what is left of it. [usedCm] is only [planned] while the project is Planned. */
-data class LinkedFabric(val linkId: String, val usedCm: Int?, val planned: Boolean, @androidx.room.Embedded val stock: FabricWithUse) {
+data class LinkedFabric(val linkId: String, val usedCm: Double?, val planned: Boolean, @androidx.room.Embedded val stock: FabricWithUse) {
     val fabric: FabricEntity get() = stock.fabric
 
     /**
      * What would be left with [used] in place of this link's saved amount (the dialog's live hint); in a Planned project
      * everything planned is taken off too, so it shows whether the fabric is enough for all plans.
      */
-    fun remainingWith(used: Int?): Int? = stock.remainingCm?.let { it - (if (planned) stock.plannedTotalCm else 0) + (usedCm ?: 0) - (used ?: 0) }
+    fun remainingWith(used: Double?): Double? =
+        fabric.amountCm?.let { Lengths.left(it - stock.usedTotalCm - (if (planned) stock.plannedTotalCm else 0.0) + (usedCm ?: 0.0) - (used ?: 0.0)) }
 }
 
 /** A linked fabric of any project, for the list's search (SPEC 3.1). */

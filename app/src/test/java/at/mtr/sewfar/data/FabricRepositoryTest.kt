@@ -32,7 +32,7 @@ class FabricRepositoryTest {
 
     private suspend fun fabric(id: String) = t.fabrics.observe(id).first()!!
 
-    private suspend fun linkUsing(fabric: String, usedCm: Int?, status: ProjectStatus): String {
+    private suspend fun linkUsing(fabric: String, usedCm: Double?, status: ProjectStatus): String {
         val project = t.projects.create("P")
         t.projects.addFabric(project, fabric)
         t.projects.setFabricUsed(t.projects.observeFabrics(project).first().single().linkId, usedCm)
@@ -63,40 +63,40 @@ class FabricRepositoryTest {
 
     @Test
     fun usedUpAtZeroAndNeverWithoutAmount() = runTest {
-        val rest = t.fabrics.create(NewFabric("Rest", amountCm = 100))
-        linkUsing(rest, 120, ProjectStatus.DONE)
-        assertEquals(-20, fabric(rest).remainingCm)
+        val rest = t.fabrics.create(NewFabric("Rest", amountCm = 100.0))
+        linkUsing(rest, 120.0, ProjectStatus.DONE)
+        assertEquals(-20.0, fabric(rest).remainingCm)
         assertTrue(fabric(rest).usedUp)
         val unknown = t.fabrics.create(NewFabric("Unknown"))
-        linkUsing(unknown, 500, ProjectStatus.DONE)
+        linkUsing(unknown, 500.0, ProjectStatus.DONE)
         assertNull(fabric(unknown).remainingCm)
         assertFalse(fabric(unknown).usedUp)
     }
 
     @Test
     fun deletingAFabricTakesItsLinksAndUndoBringsThemBack() = runTest {
-        val jersey = t.fabrics.create(NewFabric("Jersey", amountCm = 300))
-        val project = linkUsing(jersey, 120, ProjectStatus.DONE)
+        val jersey = t.fabrics.create(NewFabric("Jersey", amountCm = 300.0))
+        val project = linkUsing(jersey, 120.0, ProjectStatus.DONE)
         val token = t.fabrics.delete(jersey)!!
         assertTrue(t.projects.observeFabrics(project).first().isEmpty())
         t.deleter.undo(token)
-        assertEquals(120, t.projects.observeFabrics(project).first().single().usedCm)
+        assertEquals(120.0, t.projects.observeFabrics(project).first().single().usedCm)
     }
 
     @Test
     fun relinkingWithinTheUndoWindowRevivesTheAmountUsed() = runTest {
         val jersey = t.fabrics.create(NewFabric("Jersey"))
-        val project = linkUsing(jersey, 80, ProjectStatus.PLANNED)
+        val project = linkUsing(jersey, 80.0, ProjectStatus.PLANNED)
         t.projects.removeFabric(t.projects.observeFabrics(project).first().single().linkId)
         t.projects.addFabric(project, jersey)
-        assertEquals(80, t.projects.observeFabrics(project).first().single().usedCm)
+        assertEquals(80.0, t.projects.observeFabrics(project).first().single().usedCm)
     }
 
     /** SPEC 6: after the Undo window a deleted fabric goes for good with its links and photos, each logged. */
     @Test
     fun purgeRemovesADeletedFabricWithItsLinksAndPhotos() = runTest {
         val jersey = t.fabrics.create(NewFabric("Jersey"))
-        val project = linkUsing(jersey, 50, ProjectStatus.DONE)
+        val project = linkUsing(jersey, 50.0, ProjectStatus.DONE)
         val photo = t.photos.add(PhotoOwner.FABRIC, jersey) { TestDb.jpeg(20, 20).inputStream() }
         t.fabrics.delete(jersey)
         t.time.advance(120_000)
@@ -178,13 +178,13 @@ class FabricRepositoryTest {
     /** SPEC 4.5: a notion's price is an expense of category Notions, its amounts are counted like a fabric's. */
     @Test
     fun aNotionIsPaidAndUsedLikeAFabric() = runTest {
-        val buttons = t.fabrics.create(NewFabric(notionKind = NotionKind.BUTTONS, size = " 11.5 mm ", amountCm = 12, priceCents = 390, expenseName = "Buttons"))
+        val buttons = t.fabrics.create(NewFabric(notionKind = NotionKind.BUTTONS, size = " 11.5 mm ", amountCm = 12.0, priceCents = 390, expenseName = "Buttons"))
         assertEquals(listOf(NotionKind.BUTTONS, "11.5 mm"), fabric(buttons).fabric.let { listOf(it.notionKind, it.size) })
         assertEquals(PurchaseCategory.NOTIONS, t.purchases.observeAll().first().single().category)
-        val project = linkUsing(buttons, 4, ProjectStatus.PLANNED)
-        assertEquals(12 to 4, fabric(buttons).let { it.remainingCm to it.plannedTotalCm })
+        val project = linkUsing(buttons, 4.0, ProjectStatus.PLANNED)
+        assertEquals(12.0 to 4.0, fabric(buttons).let { it.remainingCm to it.plannedTotalCm })
         t.projects.setStatus(project, ProjectStatus.IN_PROGRESS)
-        assertEquals(8 to 0, fabric(buttons).let { it.remainingCm to it.plannedTotalCm })
+        assertEquals(8.0 to 0.0, fabric(buttons).let { it.remainingCm to it.plannedTotalCm })
         val link = t.projects.observeFabrics(project).first().single().fabric
         assertEquals(listOf(NotionKind.BUTTONS, "11.5 mm"), listOf(link.notionKind, link.size))
     }
@@ -194,12 +194,12 @@ class FabricRepositoryTest {
     fun aRemovedLinkStillCountsAsUsed() = runTest {
         val buttons = t.fabrics.create(NewFabric(notionKind = NotionKind.BUTTONS))
         assertFalse(t.fabrics.observeHasUsed(buttons).first())
-        val project = linkUsing(buttons, 4, ProjectStatus.PLANNED)
+        val project = linkUsing(buttons, 4.0, ProjectStatus.PLANNED)
         val token = t.projects.removeFabric(t.projects.observeFabrics(project).first().single().linkId)!!
         assertTrue(t.projects.observeFabrics(project).first().isEmpty())
         assertTrue(t.fabrics.observeHasUsed(buttons).first())
         t.deleter.undo(token)
-        assertEquals(4, t.projects.observeFabrics(project).first().single().usedCm)
+        assertEquals(4.0, t.projects.observeFabrics(project).first().single().usedCm)
         assertTrue(t.fabrics.observeHasUsed(buttons).first())
     }
 

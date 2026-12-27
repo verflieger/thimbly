@@ -175,7 +175,7 @@
     <string name="state_expanded">Ausgeklappt</string>
     <string name="not_measured">Noch nicht gemessen – mit ✎ eintragen</string>
     <string name="unit_cm">cm</string>
-    <string name="value_cm">%1$s cm</string>
+    <string name="unit_in">Inch</string>
     <string name="m_height">Körpergröße</string>
     <string name="m_bust">Brustumfang</string>
     <string name="m_waist">Taille</string>
@@ -269,6 +269,7 @@
     <string name="purchase_new">Neue Ausgabe</string>
     <string name="purchase_name">Wofür?</string>
     <string name="purchase_name_hint">z. B. Jersey 2 m</string>
+    <string name="purchase_name_hint_yards">z. B. Jersey 2 Yard</string>
     <string name="purchase_price">Betrag</string>
     <string name="purchase_category">Kategorie</string>
     <string name="purchase_notes">Notizen</string>
@@ -289,6 +290,10 @@
     <string name="pcat_machines">Maschinen</string>
     <string name="pcat_other">Sonstiges</string>
     <string name="settings_currency">Währung</string>
+    <string name="settings_lengths">Längen</string>
+    <string name="settings_units">Einheiten</string>
+    <string name="units_metric">Metrisch (m, cm)</string>
+    <string name="units_inches">Inch und Yard</string>
     <string name="tools_title">Werkzeuge</string>
     <string name="band_line">Länge des Halsbündchens</string>
     <string name="band_title">Bündchenrechner</string>
@@ -299,7 +304,7 @@
     <string name="band_percent_info">Bündchenware 70–75 %, Jersey 80–85 %. Je dehnbarer, desto weniger.</string>
     <string name="band_seam_allowance">Nahtzugabe</string>
     <string name="band_result">Zuschnittlänge: %1$s</string>
-    <string name="band_formula">%1$s cm × %2$s %% + 2 × %3$s cm</string>
+    <string name="band_formula">%1$s × %2$s %% + 2 × %3$s</string>
     <string name="skirt_line">Radius für Taille und Saum</string>
     <string name="skirt_title">Tellerrock</string>
     <string name="skirt_waist">Taillenumfang</string>
@@ -315,16 +320,16 @@
     <string name="skirt_drawing_half">Zeichnung: ein Viertelring auf dem gefalteten Stoff. Der Punkt ist oben links, in der Ecke zwischen dem Stoffbruch und den offenen Kanten. Der Radius Taille geht vom Punkt bis zum inneren Bogen, der Radius Saum vom Punkt bis zum äußeren Bogen.</string>
     <string name="skirt_fold_full">Den Stoff zweimal falten und beide Bögen vom Punkt aus zeichnen. Nahtzugabe und Saum sind nicht enthalten.</string>
     <string name="skirt_fold_half">Den Stoff einmal falten und beide Bögen vom Punkt aus zeichnen. Die offenen Kanten werden zur Naht. Nahtzugabe und Saum sind nicht enthalten.</string>
-    <string name="skirt_formula_full">%1$s cm : (2 × π)</string>
-    <string name="skirt_formula_half">%1$s cm : π</string>
-    <string name="skirt_formula_hem">%1$s cm + %2$s cm</string>
+    <string name="skirt_formula_full">%1$s : (2 × π)</string>
+    <string name="skirt_formula_half">%1$s : π</string>
+    <string name="skirt_formula_hem">%1$s + %2$s</string>
     <string name="buttons_line">Gleicher Abstand von Knopf zu Knopf</string>
     <string name="buttons_title">Knopfabstand</string>
     <string name="buttons_distance">Erster bis letzter Knopf</string>
     <string name="buttons_hint">Zwischen den Mitten der beiden äußeren Knöpfe gemessen</string>
     <string name="buttons_count">Anzahl Knöpfe</string>
     <string name="buttons_result">Mitte zu Mitte: %1$s</string>
-    <string name="buttons_formula">%1$s cm : (%2$d − 1)</string>
+    <string name="buttons_formula">%1$s : (%2$d − 1)</string>
     <string name="room_material">Material</string>
     <string name="room_people_machines">Personen &amp; Maschinen</string>
     <string name="room_costs">Kosten</string>
@@ -349,6 +354,7 @@
     <string name="fabric_amount">Menge</string>
     <string name="fabric_width">Breite</string>
     <string name="unit_m">m</string>
+    <string name="unit_yd">Yard</string>
     <string name="unit_gsm">g/m²</string>
     <string name="fabric_left">%1$s übrig</string>
     <string name="fabric_wide">%1$s breit</string>
@@ -444,6 +450,7 @@
     <string name="notion_kind">Art</string>
     <string name="notion_by_piece">Stückware</string>
     <string name="notion_by_metre">Meterware</string>
+    <string name="notion_by_yard">Meterware</string>
     <string name="notion_buttons">Knöpfe</string>
     <string name="notion_zipper">Reißverschluss</string>
     <string name="notion_thread">Garn</string>
@@ -512,7 +519,9 @@
     <string name="fabric_needed">Zum Speichern nötig: Foto, Stoffart, Material oder Name</string>
     <string name="measurements_needed">Zum Speichern nötig: mindestens ein Maß</string>
     <string name="wrong_decimals">Zahl mit höchstens zwei Nachkommastellen</string>
+    <string name="wrong_fraction">Zahl wie 1 5/8 oder 1,625</string>
     <string name="wrong_whole">Nur ganze Zahlen</string>
     <string name="wrong_too_large">Zu groß: höchstens %1$,d</string>
     <string name="wrong_cm">1 bis 300 cm</string>
+    <string name="wrong_inches">1 bis 118 Inch</string>
 </resources>

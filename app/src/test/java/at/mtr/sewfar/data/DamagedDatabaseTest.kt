@@ -8,6 +8,7 @@ import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import androidx.room.testing.MigrationTestHelper
 import androidx.test.core.app.ApplicationProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import at.mtr.sewfar.AppContainer
 import at.mtr.sewfar.data.backup.AutoBackup
 import at.mtr.sewfar.data.backup.BackupFolder
 import at.mtr.sewfar.data.backup.BackupRepository
@@ -15,6 +16,7 @@ import at.mtr.sewfar.data.db.SewFarDatabase
 import at.mtr.sewfar.data.db.damagedAt
 import at.mtr.sewfar.data.db.damagedFiles
 import at.mtr.sewfar.data.db.isLost
+import at.mtr.sewfar.domain.LengthUnits
 import at.mtr.sewfar.domain.PhotoOwner
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -25,6 +27,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
@@ -115,6 +118,30 @@ class DamagedDatabaseTest {
         assertEquals(SewFarDatabase.VERSION, db.openHelper.writableDatabase.version)
         assertEquals(emptyList<File>(), db.damagedFiles())
         db.close()
+    }
+
+    /** SPEC 9: the update that brought the units keeps an app with data on metric, whatever the phone's region; once, and not a new one. */
+    @Test
+    fun onlyAnUpdateFromBeforeTheUnitsKeepsMetric() = runTest {
+        val container = AppContainer(context)
+        val units = container.settings.units
+        try {
+            container.settings.setUnits(null)
+            container.database.openHelper.writableDatabase // a new installation
+            assertNull(units.first())
+            container.database.close()
+            context.deleteDatabase(appFile.name)
+
+            helper.createDatabase(appFile.name, 10).close()
+            AppContainer(context).database.run { openHelper.writableDatabase; close() }
+            assertEquals(LengthUnits.METRIC, units.first())
+
+            container.settings.setUnits(LengthUnits.INCHES) // the choice stays on every later start
+            AppContainer(context).database.run { openHelper.writableDatabase; close() }
+            assertEquals(LengthUnits.INCHES, units.first())
+        } finally {
+            container.settings.setUnits(null)
+        }
     }
 
     /** Not damage: the error goes on as before, and the file stays as it is. */

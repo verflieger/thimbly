@@ -26,6 +26,8 @@ import at.mtr.sewfar.domain.MachineType
 import at.mtr.sewfar.ui.common.fieldLabel
 import at.mtr.sewfar.ui.common.formatDuration
 import at.mtr.sewfar.ui.common.formatAmount
+import at.mtr.sewfar.ui.common.formatWidth
+import at.mtr.sewfar.domain.LengthUnits
 import at.mtr.sewfar.ui.common.label
 import at.mtr.sewfar.ui.library.colourWords
 import at.mtr.sewfar.ui.library.linkedFabricTitle
@@ -66,10 +68,10 @@ object ProjectPdf {
     class Sheet(val pageCount: Int, val draw: (n: Int, canvas: Canvas) -> Unit)
 
     fun write(
-        res: Resources, state: ProjectDetailState, setups: List<SheetSetup>, trackTime: Boolean, now: Long,
+        res: Resources, state: ProjectDetailState, setups: List<SheetSetup>, trackTime: Boolean, units: LengthUnits, now: Long,
         photoFile: (String) -> File, out: OutputStream,
     ) {
-        val sheet = layOut(res, state, setups, trackTime, now, photoFile)
+        val sheet = layOut(res, state, setups, trackTime, units, now, photoFile)
         val doc = PdfDocument()
         try {
             repeat(sheet.pageCount) { n ->
@@ -84,7 +86,7 @@ object ProjectPdf {
     }
 
     internal fun layOut(
-        res: Resources, state: ProjectDetailState, setups: List<SheetSetup>, trackTime: Boolean, now: Long, photoFile: (String) -> File,
+        res: Resources, state: ProjectDetailState, setups: List<SheetSetup>, trackTime: Boolean, units: LengthUnits, now: Long, photoFile: (String) -> File,
     ): Sheet {
         val project = requireNotNull(state.project)
         val locale = res.configuration.locales[0]
@@ -170,10 +172,10 @@ object ProjectPdf {
             if (links.isNotEmpty()) section(stash.section)
             links.forEach { link ->
                 val f = link.fabric
-                val used = usedText(res, link)?.let { layout(it, body, 40 * Mm, Layout.Alignment.ALIGN_OPPOSITE) }
+                val used = usedText(res, link, units)?.let { layout(it, body, 40 * Mm, Layout.Alignment.ALIGN_OPPOSITE) }
                 val name = linkedFabricTitle(res, f)
                 val bold = if (f.name.isNotBlank()) f.name.length else name.length
-                val details = detailsText(res, f)
+                val details = detailsText(res, f, units)
                 lines(
                     layout(SpannableStringBuilder(name).apply { setSpan(StyleSpan(Typeface.BOLD), 0, bold, 0) }, body, ContentW - if (used != null) 44 * Mm else 0f),
                     details.takeIf { it.isNotEmpty() }?.let { layout(it, body, ContentW, maxLines = 6) },
@@ -243,17 +245,17 @@ object ProjectPdf {
      * "95% cotton, 5% elastane · 220 g/m² · 150 cm wide" below a fabric, only what is set. Below a named notion its size and
      * colours; without a name they are in its label (SPEC 4.5).
      */
-    internal fun detailsText(res: Resources, f: FabricEntity): String = if (f.notionKind != null) listOfNotNull(
+    internal fun detailsText(res: Resources, f: FabricEntity, units: LengthUnits): String = if (f.notionKind != null) listOfNotNull(
         f.size.takeIf { it.isNotEmpty() }, colourWords(res, f.colour).ifEmpty { null },
     ).takeIf { f.name.isNotBlank() }.orEmpty().joinToString(" · ") else listOfNotNull(
         f.composition.trim().takeIf { it.isNotEmpty() },
         f.weightGsm?.let { "$it ${res.getString(R.string.unit_gsm)}" },
-        f.widthCm?.let { res.getString(R.string.fabric_wide, "$it ${res.getString(R.string.unit_cm)}") },
+        f.widthCm?.let { res.getString(R.string.fabric_wide, formatWidth(res, it, units)) },
     ).joinToString(" · ")
 
     /** "4 pcs used", "1.5 m used"; null without an amount. */
-    internal fun usedText(res: Resources, link: LinkedFabric): String? =
-        link.usedCm?.let { res.getString(if (link.planned) R.string.fabric_link_planned else R.string.fabric_link_used, formatAmount(res, it, link.fabric.notionKind)) }
+    internal fun usedText(res: Resources, link: LinkedFabric, units: LengthUnits): String? =
+        link.usedCm?.let { res.getString(if (link.planned) R.string.fabric_link_planned else R.string.fabric_link_used, formatAmount(res, it, link.fabric.notionKind, units)) }
 
     /**
      * Places blocks of the given heights on pages between [top] and [bottom]: index and y of each, page by page. A

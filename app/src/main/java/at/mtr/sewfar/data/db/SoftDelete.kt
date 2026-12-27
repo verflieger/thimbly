@@ -155,11 +155,11 @@ class SoftDeleter(
         const val UndoWindowMillis = 60_000L
 
         /** What projects deleted [before] that time used, per fabric ID (SPEC 6): it goes with their links in a purge or a backup. */
-        internal fun usedByDeletedProjects(sql: SupportSQLiteDatabase, before: Long = Long.MAX_VALUE): Map<String, Long> = sql.query(
+        internal fun usedByDeletedProjects(sql: SupportSQLiteDatabase, before: Long = Long.MAX_VALUE): Map<String, Double> = sql.query(
             "SELECT pf.fabricId, SUM(pf.usedCm) FROM project_fabric pf JOIN project p ON p.id = pf.projectId " +
                 "WHERE pf.usedCm IS NOT NULL AND p.deletedAt < ? AND $CountsAsUsed GROUP BY pf.fabricId",
             arrayOf<Any>(before),
-        ).use { c -> buildMap { while (c.moveToNext()) put(c.getString(0), c.getLong(1)) } }
+        ).use { c -> buildMap { while (c.moveToNext()) put(c.getString(0), c.getDouble(1)) } }
 
         /** SQLite's limit on bound arguments is 999. */
         private const val MaxArgs = 500

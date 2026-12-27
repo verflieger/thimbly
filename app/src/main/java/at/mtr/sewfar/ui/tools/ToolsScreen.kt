@@ -40,6 +40,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathEffect
@@ -47,6 +48,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -61,11 +63,15 @@ import at.mtr.sewfar.R
 import at.mtr.sewfar.domain.Bands
 import at.mtr.sewfar.domain.ButtonSpacing
 import at.mtr.sewfar.domain.CircleSkirt
+import at.mtr.sewfar.domain.LengthUnits
 import at.mtr.sewfar.ui.common.ChipChoice
 import at.mtr.sewfar.ui.common.LabeledTextField
 import at.mtr.sewfar.ui.common.contentWidth
 import at.mtr.sewfar.ui.common.currentLocale
-import at.mtr.sewfar.ui.common.formatCm
+import at.mtr.sewfar.ui.common.FractionChips
+import at.mtr.sewfar.ui.common.LocalUnits
+import at.mtr.sewfar.ui.common.formatTool
+import at.mtr.sewfar.ui.common.unit
 import at.mtr.sewfar.ui.common.numberInput
 import java.text.DecimalFormat
 
@@ -128,13 +134,18 @@ private fun BandCalculator() {
     var neckline by rememberSaveable { mutableStateOf("") }
     val locale = currentLocale
     var percent by rememberSaveable { mutableStateOf(numberInput(Bands.DefaultPercent.toBigDecimal(), locale)) }
-    var seam by rememberSaveable { mutableStateOf(numberInput(Bands.DefaultSeamAllowanceCm.toBigDecimal(), locale)) }
+    val units = LocalUnits.current
+    var seam by rememberSaveable {
+        mutableStateOf(
+            if (units == LengthUnits.INCHES) LengthUnits.fraction(Bands.DefaultSeamAllowanceInches, 8)
+            else numberInput(Bands.DefaultSeamAllowanceCm.toBigDecimal(), locale),
+        )
+    }
     var showInfo by rememberSaveable { mutableStateOf(false) }
-    val n = Bands.parse(neckline, Bands.NecklineRange)
+    val n = units.readTool(neckline, Bands.NecklineRange)
     val p = Bands.parse(percent, Bands.PercentRange)
-    val s = Bands.parse(seam, Bands.SeamAllowanceRange)
-    val cm = stringResource(R.string.unit_cm)
-    CmField(neckline, { neckline = it }, R.string.band_neckline, "bandNeckline", n, R.string.band_neckline_hint)
+    val s = units.readTool(seam, Bands.SeamAllowanceRange)
+    LengthField(neckline, { neckline = it }, R.string.band_neckline, "bandNeckline", n, R.string.band_neckline_hint)
     Row(verticalAlignment = Alignment.Bottom) {
         LabeledTextField(
             percent, { percent = it }, stringResource(R.string.band_percent), Modifier.weight(1f),
@@ -144,12 +155,9 @@ private fun BandCalculator() {
             Icon(Icons.Outlined.Info, stringResource(R.string.band_percent_info_label))
         }
     }
-    LabeledTextField(
-        seam, { seam = it }, stringResource(R.string.band_seam_allowance),
-        fieldModifier = Modifier.testTag("bandSeam"), suffix = cm, keyboardOptions = LastDecimal, isError = s == null,
-    )
-    val length = if (n != null && p != null && s != null) Bands.cutLength(n, p, s) else null
-    Result(R.string.band_result, length, "bandResult") { stringResource(R.string.band_formula, input(n!!), input(p!!), input(s!!)) }
+    LengthField(seam, { seam = it }, R.string.band_seam_allowance, "bandSeam", s, keyboardOptions = LastDecimal, mayBeEmpty = false)
+    val length = if (n != null && p != null && s != null) Bands.cutLength(n, p, s, units) else null
+    Result(R.string.band_result, length, "bandResult") { stringResource(R.string.band_formula, shown(n!!), DecimalFormat("0.##").format(p!!), shown(s!!)) }
     if (showInfo) {
         AlertDialog(
             onDismissRequest = { showInfo = false },
@@ -166,20 +174,21 @@ private fun CircleSkirtCalculator() {
     var waist by rememberSaveable { mutableStateOf("") }
     var circle by rememberSaveable { mutableStateOf(CircleSkirt.FULL) }
     var length by rememberSaveable { mutableStateOf("") }
+    val units = LocalUnits.current
     val lengthFocus = remember { FocusRequester() } // "down" would be a chip
-    val w = Bands.parse(waist, CircleSkirt.WaistRange)
-    val l = Bands.parse(length, CircleSkirt.LengthRange)
-    CmField(waist, { waist = it }, R.string.skirt_waist, "skirtWaist", w, R.string.skirt_hint, onNext = { lengthFocus.requestFocus() })
+    val w = units.readTool(waist, CircleSkirt.WaistRange)
+    val l = units.readTool(length, CircleSkirt.LengthRange)
+    LengthField(waist, { waist = it }, R.string.skirt_waist, "skirtWaist", w, R.string.skirt_hint, onNext = { lengthFocus.requestFocus() })
     ChipChoice(null, CircleSkirt.entries, circle, { if (it == CircleSkirt.FULL) R.string.skirt_full else R.string.skirt_half }, "skirt") { circle = it }
-    CmField(length, { length = it }, R.string.skirt_length, "skirtLength", l, keyboardOptions = LastDecimal, modifier = Modifier.focusRequester(lengthFocus))
-    val radius = w?.let(circle::waistRadius)
+    LengthField(length, { length = it }, R.string.skirt_length, "skirtLength", l, keyboardOptions = LastDecimal, modifier = Modifier.focusRequester(lengthFocus))
+    val radius = w?.let { circle.waistRadius(it, units) }
     val waistLine = SkirtLine(MaterialTheme.colorScheme.primary, dashed = false)
     val hemLine = SkirtLine(MaterialTheme.colorScheme.secondary, dashed = true)
     Result(R.string.skirt_waist_radius, radius, "skirtWaistRadius", waistLine) {
-        stringResource(if (circle == CircleSkirt.FULL) R.string.skirt_formula_full else R.string.skirt_formula_half, input(w!!))
+        stringResource(if (circle == CircleSkirt.FULL) R.string.skirt_formula_full else R.string.skirt_formula_half, shown(w!!))
     }
-    Result(R.string.skirt_hem_radius, if (w != null && l != null) circle.hemRadius(w, l) else null, "skirtHemRadius", hemLine) {
-        stringResource(R.string.skirt_formula_hem, input(radius!!), input(l!!))
+    Result(R.string.skirt_hem_radius, if (w != null && l != null) circle.hemRadius(w, l, units) else null, "skirtHemRadius", hemLine) {
+        stringResource(R.string.skirt_formula_hem, shown(radius!!), shown(l!!))
     }
     SkirtDrawing(circle, waistLine, hemLine)
     Text(stringResource(if (circle == CircleSkirt.FULL) R.string.skirt_fold_full else R.string.skirt_fold_half))
@@ -250,15 +259,16 @@ private fun SkirtDrawing(circle: CircleSkirt, waistLine: SkirtLine, hemLine: Ski
 private fun ButtonSpacingCalculator() {
     var distance by rememberSaveable { mutableStateOf("") }
     var count by rememberSaveable { mutableStateOf("") }
-    val d = Bands.parse(distance, ButtonSpacing.DistanceRange)
+    val units = LocalUnits.current
+    val d = units.readTool(distance, ButtonSpacing.DistanceRange)
     val c = ButtonSpacing.parseCount(count)
-    CmField(distance, { distance = it }, R.string.buttons_distance, "buttonsDistance", d, R.string.buttons_hint)
+    LengthField(distance, { distance = it }, R.string.buttons_distance, "buttonsDistance", d, R.string.buttons_hint)
     LabeledTextField(
         count, { count = it }, stringResource(R.string.buttons_count), fieldModifier = Modifier.testTag("buttonsCount"),
         keyboardOptions = LastDecimal.copy(keyboardType = KeyboardType.Number), isError = count.isNotBlank() && c == null,
     )
-    Result(R.string.buttons_result, if (d != null && c != null) ButtonSpacing.gap(d, c) else null, "buttonsResult") {
-        stringResource(R.string.buttons_formula, input(d!!), c!!)
+    Result(R.string.buttons_result, if (d != null && c != null) ButtonSpacing.gap(d, c, units) else null, "buttonsResult") {
+        stringResource(R.string.buttons_formula, shown(d!!), c!!)
     }
 }
 
@@ -266,36 +276,40 @@ private fun ButtonSpacingCalculator() {
 private val Decimal = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Next)
 private val LastDecimal = Decimal.copy(imeAction = ImeAction.Done)
 
-/** A length that starts empty; [parsed] is [value] read, null = not a number in range. */
+/** A length in cm or inches; [parsed] is [value] read, null = not a number in range. */
 @Composable
-private fun CmField(
+private fun LengthField(
     value: String, onChange: (String) -> Unit, @StringRes label: Int, tag: String, parsed: Double?, @StringRes hint: Int? = null,
     keyboardOptions: KeyboardOptions = Decimal, modifier: Modifier = Modifier, onNext: (() -> Unit)? = null,
+    /** Empty is not wrong yet, only unfinished. */
+    mayBeEmpty: Boolean = true,
 ) {
+    var focused by remember { mutableStateOf(false) }
     LabeledTextField(
         value, onChange, stringResource(label),
-        fieldModifier = modifier.testTag(tag), suffix = stringResource(R.string.unit_cm), keyboardOptions = keyboardOptions,
+        fieldModifier = modifier.onFocusChanged { focused = it.isFocused }.testTag(tag), suffix = stringResource(LocalUnits.current.unit), keyboardOptions = keyboardOptions,
         supportingText = hint?.let { stringResource(it) },
-        // Empty is not wrong yet, only unfinished.
-        isError = value.isNotBlank() && parsed == null,
+        isError = parsed == null && !(mayBeEmpty && value.isBlank()),
         onNext = onNext,
     )
+    if (focused) FractionChips(value, onChange)
 }
 
 /** "Cut length: 33.5 cm" with its [formula] below, or "–" while a value is missing or wrong; [line] = its line in the drawing. */
 @Composable
-private fun Result(@StringRes text: Int, cm: Double?, tag: String, line: SkirtLine? = null, formula: @Composable () -> String) {
+private fun Result(@StringRes text: Int, length: Double?, tag: String, line: SkirtLine? = null, formula: @Composable () -> String) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
         if (line != null) Canvas(Modifier.size(26.dp, 3.dp)) { line.draw(this, Offset(0f, center.y), Offset(size.width, center.y)) }
         Column {
             Text(
-                stringResource(text, cm?.let { "${formatCm(it)} ${stringResource(R.string.unit_cm)}" } ?: "–"),
+                stringResource(text, length?.let { shown(it) } ?: "–"),
                 style = MaterialTheme.typography.titleLarge, modifier = Modifier.testTag(tag),
             )
-            if (cm != null) Text(formula(), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            if (length != null) Text(formula(), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
 
-/** An entered value as typed: up to two decimals, so a 0.75 cm seam allowance stays 0.75 (not 0.8 like [formatCm]). */
-private fun input(value: Double): String = DecimalFormat("0.##").format(value)
+/** An entered or worked-out length with its unit. */
+@Composable
+private fun shown(length: Double): String = formatTool(LocalResources.current, length, LocalUnits.current)

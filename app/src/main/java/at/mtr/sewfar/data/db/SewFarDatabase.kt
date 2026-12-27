@@ -33,7 +33,7 @@ abstract class SewFarDatabase : RoomDatabase() {
 
     companion object {
         /** Current schema version. Raise it with every schema change (and add a migration). */
-        const val VERSION = 10
+        const val VERSION = 11
 
         /** Schema 6 (SPEC 3.2): each project's size onto its pattern links; also run when restoring a backup older than format 7. */
         const val COPY_PROJECT_SIZE_TO_PATTERNS =
@@ -128,15 +128,50 @@ abstract class SewFarDatabase : RoomDatabase() {
                     SORT_FABRIC_TYPES.forEach(db::execSQL)
                 }
             },
+            // 11: amounts and uses with decimals, so an eighth of a yard is exact (SPEC 4.4). SQLite can't change a column's type, so both
+            // tables are rebuilt; the columns are named, as an upgraded table has them in another order than a new one.
+            object : Migration(10, 11) {
+                override fun migrate(db: SupportSQLiteDatabase) {
+                    fun rebuild(table: String, create: String, columns: String, vararg indexes: String) {
+                        db.execSQL("CREATE TABLE `${table}_new` ($create)")
+                        db.execSQL("INSERT INTO `${table}_new` ($columns) SELECT $columns FROM `$table`")
+                        db.execSQL("DROP TABLE `$table`")
+                        db.execSQL("ALTER TABLE `${table}_new` RENAME TO `$table`")
+                        indexes.forEach(db::execSQL)
+                    }
+                    rebuild(
+                        "fabric",
+                        "`id` TEXT NOT NULL, `name` TEXT NOT NULL, `type` TEXT, `composition` TEXT NOT NULL, `weightGsm` INTEGER, " +
+                            "`widthCm` INTEGER, `amountCm` REAL, `colour` TEXT NOT NULL, `print` TEXT NOT NULL, `location` TEXT NOT NULL, " +
+                            "`notes` TEXT NOT NULL, `coverPhotoId` TEXT, `purchaseId` TEXT, `notionKind` TEXT, `size` TEXT NOT NULL DEFAULT '', " +
+                            "`material` TEXT, `createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, PRIMARY KEY(`id`), " +
+                            "FOREIGN KEY(`purchaseId`) REFERENCES `purchase`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION ",
+                        "id, name, type, composition, weightGsm, widthCm, amountCm, colour, print, location, notes, coverPhotoId, purchaseId, " +
+                            "notionKind, size, material, createdAt, updatedAt, deletedAt",
+                        "CREATE INDEX IF NOT EXISTS `index_fabric_purchaseId` ON `fabric` (`purchaseId`)",
+                    )
+                    rebuild(
+                        "project_fabric",
+                        "`id` TEXT NOT NULL, `projectId` TEXT NOT NULL, `fabricId` TEXT NOT NULL, `sortOrder` INTEGER NOT NULL, `usedCm` REAL, " +
+                            "`createdAt` INTEGER NOT NULL, `updatedAt` INTEGER NOT NULL, `deletedAt` INTEGER, PRIMARY KEY(`id`), " +
+                            "FOREIGN KEY(`projectId`) REFERENCES `project`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION , " +
+                            "FOREIGN KEY(`fabricId`) REFERENCES `fabric`(`id`) ON UPDATE NO ACTION ON DELETE NO ACTION ",
+                        "id, projectId, fabricId, sortOrder, usedCm, createdAt, updatedAt, deletedAt",
+                        "CREATE UNIQUE INDEX IF NOT EXISTS `index_project_fabric_projectId_fabricId` ON `project_fabric` (`projectId`, `fabricId`)",
+                        "CREATE INDEX IF NOT EXISTS `index_project_fabric_fabricId` ON `project_fabric` (`fabricId`)",
+                    )
+                }
+            },
         )
 
         /** Never rename it: it holds the real data. `sewfar.db` was the prototype's, with an incompatible schema. */
         private const val FILE = "sewfar2.db"
 
-        fun create(context: Context): SewFarDatabase =
+        /** [beforeUpdate] runs before an existing database of an older version is migrated, with that version. */
+        fun create(context: Context, beforeUpdate: (from: Int) -> Unit = {}): SewFarDatabase =
             Room.databaseBuilder(context, SewFarDatabase::class.java, FILE)
                 .addMigrations(*MIGRATIONS)
-                .openHelperFactory(KeepDamaged)
+                .openHelperFactory(keepDamaged(beforeUpdate))
                 .build()
     }
 }

@@ -9,10 +9,10 @@ import org.junit.Test
 class CircleSkirtTest {
     @Test
     fun radiiOfAFullAndAHalfCircle() {
-        assertEquals(9.5, CircleSkirt.FULL.waistRadius(60.0), 0.0)
-        assertEquals(49.5, CircleSkirt.FULL.hemRadius(60.0, 40.0), 0.0)
-        assertEquals(19.1, CircleSkirt.HALF.waistRadius(60.0), 0.0)
-        assertEquals(59.1, CircleSkirt.HALF.hemRadius(60.0, 40.0), 0.0)
+        assertEquals(9.5, CircleSkirt.FULL.waistRadius(60.0, LengthUnits.METRIC), 0.0)
+        assertEquals(49.5, CircleSkirt.FULL.hemRadius(60.0, 40.0, LengthUnits.METRIC), 0.0)
+        assertEquals(19.1, CircleSkirt.HALF.waistRadius(60.0, LengthUnits.METRIC), 0.0)
+        assertEquals(59.1, CircleSkirt.HALF.hemRadius(60.0, 40.0, LengthUnits.METRIC), 0.0)
     }
 
     @Test

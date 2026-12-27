@@ -7,6 +7,6 @@ object ButtonSpacing {
     /** A whole number of buttons from 2 to 100; else null. */
     fun parseCount(text: String): Int? = text.trim().toIntOrNull()?.takeIf { it in 2..100 }
 
-    /** Rounded to 0.1 cm. */
-    fun gap(distanceCm: Double, count: Int): Double = roundCm(distanceCm / (count - 1))
+    /** In the unit of [distance], rounded once ([LengthUnits.roundTool]). */
+    fun gap(distance: Double, count: Int, units: LengthUnits): Double = units.roundTool(distance / (count - 1))
 }

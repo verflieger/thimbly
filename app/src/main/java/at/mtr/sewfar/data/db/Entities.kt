@@ -133,7 +133,7 @@ data class ProjectPatternEntity(
 )
 
 /**
- * A fabric in the stash (SPEC 4.4, schema 7). Lengths in whole cm, shown in metres; [amountCm] is what there was before its
+ * A fabric in the stash (SPEC 4.4, schema 7). The width in whole cm; [amountCm] (decimal since schema 11) is what there was before its
  * projects took theirs, what is left is computed from their links, never stored. [purchaseId] is the fabric's expense: its price and where bought (SPEC 4.4).
  * With a [notionKind] it is a notion (SPEC 4.5) and [amountCm] holds whole pieces if that kind is counted by the piece.
  */
@@ -149,7 +149,7 @@ data class FabricEntity(
     val composition: String = "",
     val weightGsm: Int? = null,
     val widthCm: Int? = null,
-    val amountCm: Int? = null,
+    val amountCm: Double? = null,
     // Names in the order tapped, "BLUE,WHITE" (SPEC 4.4); read with coloursOf.
     val colour: String = "",
     val print: String = "",
@@ -168,7 +168,7 @@ data class FabricEntity(
     val deletedAt: Long? = null,
 )
 
-/** A fabric or notion used by a project (SPEC 3.2, schema 7); [usedCm] null = not known, in pieces like its amount, and only planned while the project is Planned. */
+/** A fabric or notion used by a project (SPEC 3.2, schema 7); [usedCm] (decimal since schema 11) null = not known, in pieces like its amount, and only planned while the project is Planned. */
 @Entity(
     tableName = "project_fabric",
     foreignKeys = [
@@ -182,7 +182,7 @@ data class ProjectFabricEntity(
     val projectId: String,
     val fabricId: String,
     val sortOrder: Int,
-    val usedCm: Int? = null,
+    val usedCm: Double? = null,
     val createdAt: Long,
     val updatedAt: Long,
     val deletedAt: Long? = null,

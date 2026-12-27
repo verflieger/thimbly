@@ -7,20 +7,20 @@ import org.junit.Test
 class LengthsTest {
     @Test
     fun parsesMetresToCentimetres() {
-        assertEquals(150, Lengths.parseMetres("1,5"))
-        assertEquals(125, Lengths.parseMetres("1.25"))
-        assertEquals(300, Lengths.parseMetres(" 3 "))
-        assertEquals(0, Lengths.parseMetres("0"))
+        assertEquals(150.0, Lengths.parseMetres("1,5"))
+        assertEquals(125.0, Lengths.parseMetres("1.25"))
+        assertEquals(300.0, Lengths.parseMetres(" 3 "))
+        assertEquals(0.0, Lengths.parseMetres("0"))
         for (bad in listOf("", "abc", "-1", "1,255", "1.5 m")) assertEquals(bad, null, Lengths.parseMetres(bad))
     }
 
     /** SPEC 4.5: the kind sets the unit; a fabric has none. */
     @Test
     fun parsesAmountsInTheKindsUnit() {
-        assertEquals(8, Lengths.parseAmount("8", NotionKind.BUTTONS))
-        assertEquals(null, Lengths.parseAmount("1,5", NotionKind.BUTTONS))
-        assertEquals(150, Lengths.parseAmount("1,5", NotionKind.ELASTIC))
-        assertEquals(800, Lengths.parseAmount("8", null))
+        assertEquals(8.0, Lengths.parseAmount("8", NotionKind.BUTTONS, LengthUnits.METRIC))
+        assertEquals(null, Lengths.parseAmount("1,5", NotionKind.BUTTONS, LengthUnits.METRIC))
+        assertEquals(150.0, Lengths.parseAmount("1,5", NotionKind.ELASTIC, LengthUnits.METRIC))
+        assertEquals(800.0, Lengths.parseAmount("8", null, LengthUnits.METRIC))
     }
 
     @Test

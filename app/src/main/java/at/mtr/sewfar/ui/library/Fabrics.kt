@@ -122,6 +122,7 @@ import at.mtr.sewfar.R
 import at.mtr.sewfar.data.db.FabricEntity
 import at.mtr.sewfar.data.db.FabricWithUse
 import at.mtr.sewfar.domain.FabricType
+import at.mtr.sewfar.domain.LengthUnits
 import at.mtr.sewfar.domain.Lengths
 import at.mtr.sewfar.domain.Money
 import at.mtr.sewfar.domain.NotionKind
@@ -147,6 +148,11 @@ import at.mtr.sewfar.ui.common.PhotoTile
 import at.mtr.sewfar.ui.common.SectionLabel
 import at.mtr.sewfar.ui.common.currentLocale
 import at.mtr.sewfar.ui.common.formatAmount
+import at.mtr.sewfar.ui.common.formatWidth
+import at.mtr.sewfar.ui.common.FractionChips
+import at.mtr.sewfar.ui.common.LocalUnits
+import at.mtr.sewfar.ui.common.amountUnit
+import at.mtr.sewfar.ui.common.unit
 import at.mtr.sewfar.ui.common.hint
 import at.mtr.sewfar.ui.common.label
 import at.mtr.sewfar.ui.common.amountInput
@@ -222,8 +228,8 @@ fun fabricLabel(res: Resources, f: FabricEntity): String =
     fabricLabel(res, f.name, f.type, f.material, f.colour, f.print, f.notionKind, f.size)
 
 /** "1.8 m left" or "8 pcs left" (SPEC 4.4, 4.5), never below 0; null while no amount is known. */
-fun leftLabel(res: Resources, remainingCm: Int?, kind: NotionKind?): String? =
-    remainingCm?.let { res.getString(R.string.fabric_left, formatAmount(res, maxOf(it, 0), kind)) }
+fun leftLabel(res: Resources, remainingCm: Double?, kind: NotionKind?, units: LengthUnits): String? =
+    remainingCm?.let { res.getString(R.string.fabric_left, formatAmount(res, maxOf(it, 0.0), kind, units)) }
 
 /** What the search on home finds a project's fabric or notion by (SPEC 3.1); [string] reads a text in the app's language. */
 fun linkedFabricWords(string: (Int) -> String, f: FabricEntity): List<String> = listOfNotNull(
@@ -323,12 +329,18 @@ private fun FabricMaterialItems(selected: FabricMaterial?, onPick: (FabricMateri
     FabricMaterial.entries.forEach { m -> MenuChoice(m.label, m == selected, "materialItem-${m.name}") { onPick(m.takeIf { it != selected }) } }
 }
 
+/** "By the piece", "By the metre" or "By the yard" over the kinds counted so (SPEC 4.5). */
+@StringRes
+@Composable
+private fun unitHeading(inPieces: Boolean): Int =
+    if (inPieces) R.string.notion_by_piece else if (LocalUnits.current == LengthUnits.INCHES) R.string.notion_by_yard else R.string.notion_by_metre
+
 /** The kind menu's items (SPEC 4.5), grouped by unit, some with a hint. */
 @Composable
 private fun NotionKindItems(selected: NotionKind?, onPick: (NotionKind) -> Unit) {
     listOf(true, false).forEach { inPieces ->
         if (!inPieces) HorizontalDivider()
-        MenuHeading(if (inPieces) R.string.notion_by_piece else R.string.notion_by_metre)
+        MenuHeading(unitHeading(inPieces))
         NotionKind.entries.filter { it.inPieces == inPieces }.forEach { k -> MenuChoice(k.label, k == selected, "notionKindItem-${k.name}", k.hint) { onPick(k) } }
     }
 }
@@ -400,7 +412,7 @@ private fun KindDialog(selected: NotionKind, sameUnitOnly: Boolean, onPick: (Not
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 NotionKind.entries.groupBy { it.inPieces }.filterKeys { !sameUnitOnly || it == selected.inPieces }.forEach { (inPieces, kinds) ->
-                    ChipChoice(stringResource(if (inPieces) R.string.notion_by_piece else R.string.notion_by_metre), kinds, selected, { it.label }, "type", onPick)
+                    ChipChoice(stringResource(unitHeading(inPieces)), kinds, selected, { it.label }, "type", onPick)
                 }
             }
         },
@@ -415,34 +427,45 @@ fun fabricLabel(f: FabricEntity): String = fabricLabel(LocalResources.current, f
 /** "1.5 m left" while an amount is known, then type and material, or the kind, beside a name (an unnamed one's label already says them): a tile's line. */
 @Composable
 private fun tileLine(f: FabricWithUse): String = listOfNotNull(
-    leftLabel(LocalResources.current, f.remainingCm, f.fabric.notionKind),
+    leftLabel(LocalResources.current, f.remainingCm, f.fabric.notionKind, LocalUnits.current),
     kindWords(LocalResources.current, f.fabric.type, f.fabric.material, f.fabric.notionKind).takeIf { it.isNotEmpty() && f.fabric.name.isNotBlank() },
 ).joinToString(" · ")
 
-/** An amount read as [kind] counts it, metres or pieces (SPEC 4.4, 4.5), stored as in [Lengths]; blank = not known. */
+/** An amount read as [kind] counts it, metres, yards or pieces (SPEC 4.4, 4.5), stored as in [Lengths]; blank = not known. */
 @Composable
-fun rememberAmountField(amountCm: Int?, kind: NotionKind?): Field<String, Int> {
+fun rememberAmountField(amountCm: Double?, kind: NotionKind?): Field<String, Double> {
     val locale = currentLocale
+    val units = LocalUnits.current
     return rememberField(
-        amountCm?.let { amountInput(it, kind, locale) }.orEmpty(),
-        wrong = if (kind?.inPieces == true) wrongNumber(Lengths.MaxWhole, stringResource(R.string.wrong_whole)) else wrongNumber(Money.MaxWhole, stringResource(R.string.wrong_decimals)),
-    ) { Lengths.parseAmount(it, kind) }
+        amountCm?.let { amountInput(it, kind, locale, units) }.orEmpty(),
+        wrong = if (kind?.inPieces == true) wrongNumber(Lengths.MaxWhole, stringResource(R.string.wrong_whole))
+        else wrongNumber(Money.MaxWhole, stringResource(if (units == LengthUnits.INCHES) R.string.wrong_fraction else R.string.wrong_decimals)),
+        stored = amountCm,
+    ) { Lengths.parseAmount(it, kind, units) }
 }
 
-/** The input of a [rememberAmountField] with the unit of its [kind]. */
+/** The input of a [rememberAmountField] with the unit of its [kind]. Put [AmountFractions] below it, or below its row. */
 @Composable
 fun Form.AmountField(
-    amount: Field<String, Int>, label: String, kind: NotionKind?, tag: String, modifier: Modifier = Modifier.fillMaxWidth(),
+    amount: Field<String, Double>, label: String, kind: NotionKind?, tag: String, modifier: Modifier = Modifier.fillMaxWidth(),
     showLabel: Boolean = true, autoFocus: Boolean = false,
 ) = FormField(
-    amount, label, tag, modifier, suffix = stringResource(if (kind?.inPieces == true) R.string.unit_pcs else R.string.unit_m),
+    amount, label, tag, modifier, suffix = stringResource(if (kind?.inPieces == true) R.string.unit_pcs else LocalUnits.current.amountUnit),
     keyboardType = if (kind?.inPieces == true) KeyboardType.Number else KeyboardType.Decimal, showLabel = showLabel, autoFocus = autoFocus,
 )
 
-/** A whole number (width in cm, weight in g/m²); blank = not known. */
+/** The fractions for an [AmountField] that is a length. */
 @Composable
-private fun rememberWholeField(value: Int?): Field<String, Int> =
-    rememberField(value?.toString().orEmpty(), wrong = wrongNumber(Lengths.MaxWhole, stringResource(R.string.wrong_whole)), read = Lengths::parseWhole)
+fun AmountFractions(amount: Field<String, Double>, kind: NotionKind?) { if (kind?.inPieces != true) FractionChips(amount) }
+
+/** A whole number (weight in g/m²); blank = not known. */
+@Composable
+private fun rememberWholeField(value: Int?, shown: (Int) -> Int = { it }, read: (String) -> Int? = Lengths::parseWhole): Field<String, Int> =
+    rememberField(value?.let(shown)?.toString().orEmpty(), wrong = wrongNumber(Lengths.MaxWhole, stringResource(R.string.wrong_whole)), stored = value, read = read)
+
+/** A width in whole cm or inches (SPEC 4.4); blank = not known. */
+@Composable
+private fun rememberWidthField(widthCm: Int?): Field<String, Int> = LocalUnits.current.let { rememberWholeField(widthCm, it::width, it::readWidth) }
 
 /** The most photos one batch takes (SPEC 4.4). */
 private const val MaxBatch = 30
@@ -482,7 +505,7 @@ fun NewFabricDialog(
     var colour by rememberSaveable { mutableStateOf("") } // as stored, see coloursOf
     var pattern by rememberSaveable { mutableStateOf<FabricPattern?>(null) }
     val amount = rememberAmountField(null, kind)
-    val width = rememberWholeField(null)
+    val width = rememberWidthField(null)
     var priceCents by rememberSaveable { mutableStateOf<Long?>(null) }
     var shop by rememberSaveable { mutableStateOf("") }
     var boughtOn by rememberSaveable { mutableStateOf<LocalDate?>(null) }
@@ -552,6 +575,7 @@ fun NewFabricDialog(
                             Icon(Icons.Outlined.Close, stringResource(R.string.action_remove))
                         }
                     }
+                    AmountFractions(amounts.getValue(path), kind)
                 }
             }
             return@FormDialog
@@ -565,6 +589,7 @@ fun NewFabricDialog(
                 if (kind != null) AmountField(amount, stringResource(R.string.fabric_amount), kind, "field-amount", Modifier.weight(1f))
                 else Spacer(Modifier.weight(1f))
             }
+            AmountFractions(amount, kind)
         } else Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             MenuField(stringResource(R.string.fabric_type), type, type.value?.label, "fabricTypeField", Modifier.weight(1f)) { close -> FabricTypeItems(type.value) { type.value = it; close() } }
             MenuField(stringResource(R.string.fabric_material), null, material?.label, "materialField", Modifier.weight(1f)) { close -> FabricMaterialItems(material) { material = it; close() } }
@@ -577,8 +602,9 @@ fun NewFabricDialog(
             ChipChoice(stringResource(R.string.fabric_print), FabricPattern.entries, pattern, { it.label }, "pattern") { pattern = if (pattern == it) null else it }
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 AmountField(amount, stringResource(R.string.fabric_amount), null, "field-amount", Modifier.weight(1f))
-                FormField(width, stringResource(R.string.fabric_width), "field-width", Modifier.weight(1f), suffix = stringResource(R.string.unit_cm), keyboardType = KeyboardType.Number)
+                FormField(width, stringResource(R.string.fabric_width), "field-width", Modifier.weight(1f), suffix = stringResource(LocalUnits.current.unit), keyboardType = KeyboardType.Number)
             }
+            AmountFractions(amount, null)
         }
         val adds = mutableListOf<@Composable () -> Unit>()
         val cents = priceCents
@@ -619,7 +645,7 @@ fun NewFabricDialog(
             onDismiss = { editingBought = false },
         )
     }
-    if (editingWeight) WholeDialog(R.string.fabric_weight, R.string.unit_gsm, "field-weight", weight, onSave = { weight = it; editingWeight = false }, onDismiss = { editingWeight = false })
+    if (editingWeight) WholeDialog(R.string.fabric_weight, R.string.unit_gsm, "field-weight", rememberWholeField(weight), onSave = { weight = it; editingWeight = false }, onDismiss = { editingWeight = false })
 }
 
 /**
@@ -755,7 +781,7 @@ class FabricViewModel(container: AppContainer, private val id: String) : RecordV
     /** A tap on a colour (SPEC 4.4). */
     fun tapColour(colour: FabricColour) = write { repo.edit(id) { it.copy(colour = toggleColour(it.colour, colour)) } }
 
-    fun setLeft(leftCm: Int?) = write { repo.setLeft(id, leftCm) }
+    fun setLeft(leftCm: Double?) = write { repo.setLeft(id, leftCm) }
 
     /** The fabric's expense: price, where bought and date (SPEC 4.4). */
     @OptIn(ExperimentalCoroutinesApi::class)
@@ -818,7 +844,7 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
         if (f.amountCm != null) AmountBlock(item) { editing = "amount" }
         else adds += { AddChip(stringResource(R.string.fabric_amount), "add-amount") { editing = "amount" } }
         if (f.widthCm != null) {
-            EditableValue(stringResource(R.string.fabric_width), "width", "${f.widthCm} ${stringResource(R.string.unit_cm)}") { editing = "width" }
+            EditableValue(stringResource(R.string.fabric_width), "width", formatWidth(LocalResources.current, f.widthCm, LocalUnits.current)) { editing = "width" }
         } else if (f.notionKind == null) adds += { AddChip(stringResource(R.string.fabric_width), "add-width") { editing = "width" } }
         // Price, where bought and date live on the fabric's expense (SPEC 4.4).
         val bought = purchase
@@ -847,7 +873,7 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
         AddDetails(adds)
         when (editing) {
             "amount" -> LeftDialog(item, onSave = { viewModel.setLeft(it); editing = null }, onDismiss = { editing = null })
-            "width" -> WholeDialog(R.string.fabric_width, R.string.unit_cm, "field-width", f.widthCm, onSave = { w -> viewModel.edit { it.copy(widthCm = w) }; editing = null }, onDismiss = { editing = null })
+            "width" -> WholeDialog(R.string.fabric_width, LocalUnits.current.unit, "field-width", rememberWidthField(f.widthCm), onSave = { w -> viewModel.edit { it.copy(widthCm = w) }; editing = null }, onDismiss = { editing = null })
             "kind" -> if (kind != null) KindDialog(
                 // With an amount here or in a project only kinds of the same unit, so the numbers keep their meaning (SPEC 4.5).
                 kind, sameUnitOnly = f.amountCm != null || hasUsed,
@@ -876,7 +902,7 @@ fun FabricScreen(viewModel: FabricViewModel, onBack: () -> Unit, onOpenProject: 
                 },
                 onDismiss = { editing = null },
             )
-            "weight" -> WholeDialog(R.string.fabric_weight, R.string.unit_gsm, "field-weight", f.weightGsm, onSave = { g -> viewModel.edit { it.copy(weightGsm = g) }; editing = null }, onDismiss = { editing = null })
+            "weight" -> WholeDialog(R.string.fabric_weight, R.string.unit_gsm, "field-weight", rememberWholeField(f.weightGsm), onSave = { g -> viewModel.edit { it.copy(weightGsm = g) }; editing = null }, onDismiss = { editing = null })
             null -> Unit
         }
     }
@@ -916,7 +942,7 @@ private fun AmountBlock(item: FabricWithUse, onEdit: () -> Unit) {
     Column(Modifier.fillMaxWidth().clickable(onClick = onEdit).testTag("amount")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                leftLabel(LocalResources.current, item.remainingCm, kind).orEmpty(),
+                leftLabel(LocalResources.current, item.remainingCm, kind, LocalUnits.current).orEmpty(),
                 style = MaterialTheme.typography.headlineSmall, modifier = Modifier.weight(1f),
             )
             EditButton("amount", onEdit)
@@ -930,12 +956,13 @@ private fun AmountBlock(item: FabricWithUse, onEdit: () -> Unit) {
 
 /** "How much is left now?" (SPEC 4.4), after counting or buying more; empty = not known. */
 @Composable
-private fun LeftDialog(item: FabricWithUse, onSave: (leftCm: Int?) -> Unit, onDismiss: () -> Unit) {
+private fun LeftDialog(item: FabricWithUse, onSave: (leftCm: Double?) -> Unit, onDismiss: () -> Unit) {
     val kind = item.fabric.notionKind
-    val left = rememberAmountField(item.remainingCm?.let { maxOf(it, 0) }, kind)
+    val left = rememberAmountField(item.remainingCm?.let { maxOf(it, 0.0) }, kind)
     val question = stringResource(R.string.fabric_left_question)
     FormDialog(question, listOf(left), onSave = { onSave(left.read) }, onDismiss = onDismiss, backSaves = true) {
         AmountField(left, question, kind, "field-amount", showLabel = false, autoFocus = true)
+        AmountFractions(left, kind)
     }
 }
 
@@ -966,8 +993,7 @@ private fun BoughtDialog(
 
 /** One whole number of a fabric: its width or weight (SPEC 4.4). */
 @Composable
-private fun WholeDialog(@StringRes label: Int, @StringRes unit: Int, tag: String, value: Int?, onSave: (Int?) -> Unit, onDismiss: () -> Unit) {
-    val number = rememberWholeField(value)
+private fun WholeDialog(@StringRes label: Int, @StringRes unit: Int, tag: String, number: Field<String, Int>, onSave: (Int?) -> Unit, onDismiss: () -> Unit) {
     FormDialog(stringResource(label), listOf(number), onSave = { onSave(number.read) }, onDismiss = onDismiss, backSaves = true) {
         FormField(number, stringResource(label), tag, suffix = stringResource(unit), keyboardType = KeyboardType.Number, autoFocus = true)
     }

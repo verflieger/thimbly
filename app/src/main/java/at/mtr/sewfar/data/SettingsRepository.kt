@@ -11,6 +11,7 @@ import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
+import at.mtr.sewfar.domain.LengthUnits
 import at.mtr.sewfar.domain.ProjectStatus
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
@@ -71,6 +72,22 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
 
     suspend fun setCurrency(code: String) {
         store.edit { it[Currency] = code }
+    }
+
+    /** How lengths are shown and typed (SPEC 9); null = not chosen, by the phone's region. */
+    val units: Flow<LengthUnits?> = store.data.map { prefs -> LengthUnits.entries.firstOrNull { it.name == prefs[Units] } }
+
+    /** Null = back to the phone's region. */
+    suspend fun setUnits(units: LengthUnits?) {
+        store.edit { if (units == null) it.remove(Units) else it[Units] = units.name }
+    }
+
+    /**
+     * Metric for the data of an app from before the setting, also from its backup, as an update or a new phone may not change
+     * what is shown where the phone's region has inches (SPEC 8.1, 9). A choice already made stays.
+     */
+    suspend fun keepMetric() {
+        store.edit { if (Units !in it) it[Units] = LengthUnits.METRIC.name }
     }
 
     /** Back to "the phone's currency" (a restored backup that had no explicit one, SPEC 8.1). */
@@ -174,6 +191,7 @@ class SettingsRepository(private val store: DataStore<Preferences>) {
         private val LastAutoBackupError = stringPreferencesKey("last_auto_backup_error")
         private val UnfinishedBackups = stringSetPreferencesKey("unfinished_auto_backups")
         private val Currency = stringPreferencesKey("currency")
+        private val Units = stringPreferencesKey("units")
         private val AbandonedOpen = booleanPreferencesKey("abandoned_open")
         private val CollapsedSections = stringSetPreferencesKey("collapsed_sections")
         private val DynamicColor = booleanPreferencesKey("dynamic_color")

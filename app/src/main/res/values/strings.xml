@@ -177,7 +177,7 @@
     <string name="state_expanded">Expanded</string>
     <string name="not_measured">Not measured yet – add them with ✎</string>
     <string name="unit_cm">cm</string>
-    <string name="value_cm">%1$s cm</string>
+    <string name="unit_in">in</string>
     <string name="m_height">Height</string>
     <string name="m_bust">Bust / chest</string>
     <string name="m_waist">Waist</string>
@@ -271,6 +271,7 @@
     <string name="purchase_new">New expense</string>
     <string name="purchase_name">What for?</string>
     <string name="purchase_name_hint">e.g. Jersey 2 m</string>
+    <string name="purchase_name_hint_yards">e.g. Jersey 2 yd</string>
     <string name="purchase_price">Amount</string>
     <string name="purchase_category">Category</string>
     <string name="purchase_notes">Notes</string>
@@ -291,6 +292,10 @@
     <string name="pcat_machines">Machines</string>
     <string name="pcat_other">Other</string>
     <string name="settings_currency">Currency</string>
+    <string name="settings_lengths">Lengths</string>
+    <string name="settings_units">Units</string>
+    <string name="units_metric">Metric (m, cm)</string>
+    <string name="units_inches">Inches and yards</string>
     <string name="tools_title">Tools</string>
     <string name="band_line">Length of a neckband</string>
     <string name="band_title">Band calculator</string>
@@ -301,7 +306,7 @@
     <string name="band_percent_info">Rib knit 70–75 %, jersey 80–85 %. Stretchier fabric: lower value.</string>
     <string name="band_seam_allowance">Seam allowance</string>
     <string name="band_result">Cut length: %1$s</string>
-    <string name="band_formula">%1$s cm × %2$s %% + 2 × %3$s cm</string>
+    <string name="band_formula">%1$s × %2$s %% + 2 × %3$s</string>
     <string name="skirt_line">Radius for waist and hem</string>
     <string name="skirt_title">Circle skirt</string>
     <string name="skirt_waist">Waist</string>
@@ -317,16 +322,16 @@
     <string name="skirt_drawing_half">Drawing: a quarter ring on the folded fabric. The dot is at the top left, in the corner between the fold and the open edges. The waist radius goes from the dot to the inner arc, the hem radius from the dot to the outer arc.</string>
     <string name="skirt_fold_full">Fold the fabric twice and draw both arcs from the dot. Seam allowance and hem are not included.</string>
     <string name="skirt_fold_half">Fold the fabric once and draw both arcs from the dot. The open edges become the seam. Seam allowance and hem are not included.</string>
-    <string name="skirt_formula_full">%1$s cm ÷ (2 × π)</string>
-    <string name="skirt_formula_half">%1$s cm ÷ π</string>
-    <string name="skirt_formula_hem">%1$s cm + %2$s cm</string>
+    <string name="skirt_formula_full">%1$s ÷ (2 × π)</string>
+    <string name="skirt_formula_half">%1$s ÷ π</string>
+    <string name="skirt_formula_hem">%1$s + %2$s</string>
     <string name="buttons_line">Gap between buttons</string>
     <string name="buttons_title">Button spacing</string>
     <string name="buttons_distance">First to last button</string>
     <string name="buttons_hint">Measured between the middles of the two outer buttons</string>
     <string name="buttons_count">Number of buttons</string>
     <string name="buttons_result">Middle to middle: %1$s</string>
-    <string name="buttons_formula">%1$s cm ÷ (%2$d − 1)</string>
+    <string name="buttons_formula">%1$s ÷ (%2$d − 1)</string>
     <string name="room_material">Material</string>
     <string name="room_people_machines">People &amp; machines</string>
     <string name="room_costs">Costs</string>
@@ -351,6 +356,7 @@
     <string name="fabric_amount">Amount</string>
     <string name="fabric_width">Width</string>
     <string name="unit_m">m</string>
+    <string name="unit_yd">yd</string>
     <string name="unit_gsm">g/m²</string>
     <string name="fabric_left">%1$s left</string>
     <string name="fabric_wide">%1$s wide</string>
@@ -446,6 +452,7 @@
     <string name="notion_kind">Kind</string>
     <string name="notion_by_piece">By the piece</string>
     <string name="notion_by_metre">By the metre</string>
+    <string name="notion_by_yard">By the yard</string>
     <string name="notion_buttons">Buttons</string>
     <string name="notion_zipper">Zipper</string>
     <string name="notion_thread">Thread</string>
@@ -514,7 +521,9 @@
     <string name="fabric_needed">Needed to save: a photo, a type, a material or a name</string>
     <string name="measurements_needed">Needed to save: at least one measurement</string>
     <string name="wrong_decimals">A number with at most two decimals</string>
+    <string name="wrong_fraction">A number like 1 5/8 or 1.625</string>
     <string name="wrong_whole">Whole numbers only</string>
     <string name="wrong_too_large">Too large: at most %1$,d</string>
     <string name="wrong_cm">1 to 300 cm</string>
+    <string name="wrong_inches">1 to 118 in</string>
 </resources>

@@ -109,7 +109,7 @@ class BatchAddTest {
         val added = stored()
         assertEquals(9, added.size)
         assertEquals("the first photo on top", (60..67).map(::listOf), added.dropLast(1).map(::widthsOf))
-        assertEquals(listOf(100, null, 300, null, 500, null, 700, null), added.dropLast(1).map { it.amountCm })
+        assertEquals(listOf(100.0, null, 300.0, null, 500.0, null, 700.0, null), added.dropLast(1).map { it.amountCm })
         assertTrue(added.dropLast(1).all { it.type == FabricType.JERSEY && it.name.isEmpty() && it.notionKind == null })
         assertEquals(emptyList<String>(), staged())
         // Search and filter are gone, and the first photo's fabric is in sight.
@@ -132,7 +132,7 @@ class BatchAddTest {
         compose.onNodeWithTag("batchAmount-1").performScrollTo().performTextInput("8")
         compose.onNodeWithTag("dialogSave").performClick()
         compose.waitUntil(10_000) { compose.onAllNodes(hasText("2 notions added")).fetchSemanticsNodes().isNotEmpty() }
-        assertEquals(listOf(NotionKind.BUTTONS to null, NotionKind.BUTTONS to 8), stored().map { it.notionKind to it.amountCm })
+        assertEquals(listOf(NotionKind.BUTTONS to null, NotionKind.BUTTONS to 8.0), stored().map { it.notionKind to it.amountCm })
     }
 
     /** SPEC 4.4: rotating while the batch is stored loses neither Undo nor the count of failed photos. */
@@ -174,10 +174,10 @@ class BatchAddTest {
     @Test
     fun aFailedPhotoLeavesNoRecord() = runBlocking {
         val good = prepared(TestDb.jpeg(60, 40))
-        val batch = listOf(NewFabric(amountCm = 100) to "/gone.jpg", NewFabric(amountCm = 200, notionKind = NotionKind.ELASTIC) to good)
+        val batch = listOf(NewFabric(amountCm = 100.0) to "/gone.jpg", NewFabric(amountCm = 200.0, notionKind = NotionKind.ELASTIC) to good)
         val added = c.createFabrics(batch)
         assertEquals(1 to false, added.failed to added.storageFull)
-        assertEquals(listOf(200), stored().map { it.amountCm })
+        assertEquals(listOf(200.0), stored().map { it.amountCm })
         assertEquals(added.ready, stored().map { it.id })
         assertEquals(listOf(60), widthsOf(stored().single()))
     }

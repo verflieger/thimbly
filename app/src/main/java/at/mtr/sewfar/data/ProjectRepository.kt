@@ -195,7 +195,7 @@ class ProjectRepository(
     }
 
     /** How much of a linked fabric this project used (SPEC 3.2); null = not known. */
-    suspend fun setFabricUsed(linkId: String, usedCm: Int?) = db.withTransaction {
+    suspend fun setFabricUsed(linkId: String, usedCm: Double?) = db.withTransaction {
         val link = dao.getFabric(linkId) ?: return@withTransaction
         if (link.usedCm == usedCm) return@withTransaction
         val now = time.nowMillis()

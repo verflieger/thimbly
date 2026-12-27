@@ -3,6 +3,8 @@ package at.mtr.sewfar.ui.common
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,6 +18,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,6 +35,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -47,12 +51,16 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import at.mtr.sewfar.R
+import at.mtr.sewfar.domain.LengthUnits
 import kotlinx.coroutines.flow.collectLatest
 
 /** A field of a [FormDialog], from [rememberField]: [value] is what was typed or picked, [read] what it means. */
 @Stable
-class Field<T, R> internal constructor(internal val initial: T, value: T, asked: Boolean) {
+class Field<T, R> internal constructor(internal val initial: T, internal val stored: R?, value: T, asked: Boolean) {
     var value by mutableStateOf(value)
+
+    /** The keyboard types into it: only then its fractions show ([FractionChips]). */
+    internal var focused by mutableStateOf(false)
 
     /** Save was tapped while it was missing: only then it says so. */
     internal var asked by mutableStateOf(asked)
@@ -82,25 +90,26 @@ class Field<T, R> internal constructor(internal val initial: T, value: T, asked:
     internal val changed get() = if (isEmpty(value)) !isEmpty(initial) else value != initial && (read == null || read != readOf(initial))
 
     private fun isEmpty(value: T) = value == null || value is String && value.isBlank()
-    private fun readOf(value: T): R? = if (isEmpty(value)) null else reader(value)
+    private fun readOf(value: T): R? = if (isEmpty(value)) null else if (stored != null && value == initial) stored else reader(value)
 }
 
 /**
  * A field that starts with [initial] and survives rotation. [read] gives a typed value's meaning, null = wrong, which [wrong]
- * explains; [needed] is shown when Save finds a [required] field empty.
+ * explains; [needed] is shown when Save finds a [required] field empty. Where [initial] may show [stored] rounded, pass that too: an untouched
+ * field then reads as exactly this value, also if it is over a limit (SPEC 2).
  */
 @Composable
 fun <T, R> rememberField(
-    initial: T, required: Boolean = false, needed: String = stringResource(R.string.field_needed), wrong: (T) -> String, read: (T) -> R?,
+    initial: T, required: Boolean = false, needed: String = stringResource(R.string.field_needed), wrong: (T) -> String, stored: R? = null, read: (T) -> R?,
 ): Field<T, R> {
     val saver = Saver<Field<T, R>, ArrayList<Any?>>(
-        save = { arrayListOf(it.initial, it.value, it.asked) },
+        save = { arrayListOf(it.initial, it.stored, it.value, it.asked) },
         restore = {
             @Suppress("UNCHECKED_CAST")
-            Field(it[0] as T, it[1] as T, it[2] as Boolean)
+            Field(it[0] as T, it[1] as R?, it[2] as T, it[3] as Boolean)
         },
     )
-    return rememberSaveable(saver = saver) { Field(initial, initial, false) }.also {
+    return rememberSaveable(saver = saver) { Field(initial, stored, initial, false) }.also {
         it.reader = read
         it.required = required
         it.needed = needed
@@ -236,22 +245,13 @@ fun Form.FormField(
 ) {
     var focusPending by rememberSaveable { mutableStateOf(autoFocus) }
     LaunchedEffect(Unit) { if (focusPending) { focusPending = false; runCatching { field.focus.requestFocus() } } }
-    // What is wrong must not hide behind the keyboard, also when that opens only now.
-    var focused by remember { mutableStateOf(false) }
-    val explains = focused && field.message != null
-    val ime = WindowInsets.ime
-    val density = LocalDensity.current
-    LaunchedEffect(explains) {
-        if (explains) snapshotFlow { ime.getBottom(density) }.collectLatest {
-            withFrameNanos {} // laid out above the keyboard
-            field.view.bringIntoView()
-        }
-    }
+    // What is wrong must not hide behind the keyboard.
+    KeepAboveKeyboard(field.view, field.focused && field.message != null)
     val keyboard = LocalSoftwareKeyboardController.current
     val next = textAfter(field)
     LabeledTextField(
         field.value, { field.value = it }, label, modifier.bringIntoViewRequester(field.view),
-        fieldModifier = Modifier.focusRequester(field.focus).onFocusChanged { focused = it.isFocused }.testTag(tag),
+        fieldModifier = Modifier.focusRequester(field.focus).onFocusChanged { field.focused = it.isFocused }.testTag(tag),
         singleLine = singleLine, minLines = if (singleLine) 1 else 3, placeholder = placeholder,
         supportingText = field.message ?: hint, suffix = suffix, isError = field.message != null,
         keyboardOptions = KeyboardOptions(
@@ -263,6 +263,47 @@ fun Form.FormField(
         onNext = next?.let { { runCatching { it.focus.requestFocus() } } },
         onDone = { if (!waiting && (!fullScreen || field === fields.last())) save() else keyboard?.hide(); Unit }.takeIf { singleLine && next == null },
     )
+}
+
+/** While [active], keeps [view] in sight, also when the keyboard opens only now. */
+@Composable
+private fun KeepAboveKeyboard(view: BringIntoViewRequester, active: Boolean) {
+    val ime = WindowInsets.ime
+    val density = LocalDensity.current
+    LaunchedEffect(active) {
+        if (active) snapshotFlow { ime.getBottom(density) }.collectLatest {
+            withFrameNanos {} // laid out above the keyboard
+            view.bringIntoView()
+        }
+    }
+}
+
+/** [FractionChips] below a row with [fields], for the one being typed in. */
+@Composable
+fun FractionChips(vararg fields: Field<String, *>) {
+    fields.firstOrNull { it.focused }?.let { field -> FractionChips(field.value) { field.value = it } }
+}
+
+/**
+ * 1/8 to 7/8 below a length field while it is being typed in, only in inches and yards (SPEC 2): the number keypad has no "/". A tap adds
+ * the fraction to [text] or replaces the one there, a tap on the ticked one removes it.
+ */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+fun FractionChips(text: String, onChange: (String) -> Unit) {
+    if (LocalUnits.current != LengthUnits.INCHES) return
+    val view = remember { BringIntoViewRequester() }
+    KeepAboveKeyboard(view, true)
+    val chosen = LengthUnits.eighthIn(text)
+    FlowRow(Modifier.bringIntoViewRequester(view), horizontalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = 4) {
+        LengthUnits.Eighths.forEach { eighth ->
+            FilterChip(
+                eighth == chosen, { onChange(LengthUnits.tapEighth(text, eighth)) }, { Text(eighth) },
+                // Next and Tab go past them to the next field: with the focus gone from this one they would vanish under it.
+                Modifier.testTag("fraction-$eighth").focusProperties { canFocus = false },
+            )
+        }
+    }
 }
 
 /** The chips or menu ([content]) of a picked [field], with what it says below. */

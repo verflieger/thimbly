@@ -164,7 +164,7 @@ fun ProjectDetailScreen(
         title = project.name.ifBlank { stringResource(R.string.project_untitled) },
         onBack = onBack,
         onEdit = { dialog = PageDialog.RENAME },
-        deleteNote = stringResource(R.string.project_delete_used).takeIf { state.fabrics.any { !it.planned && (it.usedCm ?: 0) > 0 } },
+        deleteNote = stringResource(R.string.project_delete_used).takeIf { state.fabrics.any { !it.planned && (it.usedCm ?: 0.0) > 0 } },
         actions = {
             if (sharing) {
                 IconButton(onClick = {}, enabled = false) { CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp) }

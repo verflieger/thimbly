@@ -8,9 +8,9 @@ import org.junit.Test
 class BandsTest {
     @Test
     fun cutLengthIsNecklineTimesPercentPlusTwoSeamAllowances() {
-        assertEquals(33.5, Bands.cutLength(42.0, 75.0, 1.0), 0.0)
-        assertEquals(29.5, Bands.cutLength(40.0, 70.0, 0.75), 0.0)
-        assertEquals(31.5, Bands.cutLength(39.3, 75.0, 1.0), 0.0) // 31.475 rounds to 0.1 cm
+        assertEquals(33.5, Bands.cutLength(42.0, 75.0, 1.0, LengthUnits.METRIC), 0.0)
+        assertEquals(29.5, Bands.cutLength(40.0, 70.0, 0.75, LengthUnits.METRIC), 0.0)
+        assertEquals(31.5, Bands.cutLength(39.3, 75.0, 1.0, LengthUnits.METRIC), 0.0) // 31.475 rounds to 0.1 cm
     }
 
     @Test

@@ -38,12 +38,19 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import at.mtr.sewfar.domain.FabricType
+import at.mtr.sewfar.domain.LengthUnits
 import at.mtr.sewfar.domain.PhotoOwner
 import java.io.File
+import java.util.Optional
 import java.io.IOException
 
 /** Creates and owns long-lived objects (database, repositories, settings). */
@@ -59,7 +66,12 @@ class AppContainer(private val context: Context) {
 
     val time = TimeSource()
 
-    val database: SewFarDatabase by lazy { SewFarDatabase.create(context) }
+    val database: SewFarDatabase by lazy {
+        // Just before the update that brought the units (SPEC 9), on the thread that opens the database: a kill in between repeats both.
+        SewFarDatabase.create(context, beforeUpdate = { from ->
+            if (from < 11) runCatching { runBlocking { settings.keepMetric() } }.onFailure { Log.w("SewFar", "Units not kept", it) }
+        })
+    }
 
     private val deleter: SoftDeleter by lazy { SoftDeleter(database, time, onDelete = ::schedulePurge) }
 
@@ -86,6 +98,9 @@ class AppContainer(private val context: Context) {
     }
 
     val settings: SettingsRepository by lazy { SettingsRepository.create(context) }
+
+    /** [SettingsRepository.units], known at once after a rotation; null = not read yet, empty = not chosen (SPEC 9). */
+    val units: StateFlow<Optional<LengthUnits>?> = settings.units.map { Optional.ofNullable(it) }.stateIn(appScope, SharingStarted.Eagerly, null)
 
     val versionName: String by lazy {
         context.packageManager.getPackageInfo(context.packageName, 0).versionName.orEmpty()

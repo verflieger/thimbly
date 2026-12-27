@@ -24,7 +24,7 @@ import kotlinx.coroutines.flow.first
  */
 data class NewFabric(
     val name: String = "", val type: FabricType? = null, val material: FabricMaterial? = null, val colour: String = "", val print: String = "",
-    val amountCm: Int? = null, val widthCm: Int? = null, val priceCents: Long? = null, val shop: String = "",
+    val amountCm: Double? = null, val widthCm: Int? = null, val priceCents: Long? = null, val shop: String = "",
     /** Null = today. */
     val boughtOn: LocalDate? = null, val expenseName: String = "",
     val composition: String = "", val weightGsm: Int? = null, val location: String = "", val notes: String = "",
@@ -70,10 +70,10 @@ class FabricRepository(
         if (next != current) dao.update(next.copy(updatedAt = time.nowMillis()))
     }
 
-    /** "How much is left now?" (SPEC 4.4): stores [leftCm] plus what is used, so exactly it shows as left; null = not known. */
-    suspend fun setLeft(id: String, leftCm: Int?) = db.withTransaction {
-        val used = dao.observeOne(id).first()?.usedTotalCm ?: return@withTransaction
-        edit(id) { it.copy(amountCm = leftCm?.plus(used)) }
+    /** "How much is left now?" (SPEC 4.4): stores [leftCm] plus what is used, so exactly it shows as left; null = not known. What is left already changes nothing. */
+    suspend fun setLeft(id: String, leftCm: Double?) = db.withTransaction {
+        val now = dao.observeOne(id).first() ?: return@withTransaction
+        if (leftCm != now.remainingCm) edit(id) { it.copy(amountCm = leftCm?.plus(now.usedTotalCm)) }
     }
 
     /** The fabric whose price is expense [purchaseId], if any (SPEC 4.3). */

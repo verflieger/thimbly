@@ -121,16 +121,16 @@ class DemoDataReceiver : BroadcastReceiver() {
 
         // Notions (SPEC 4.5): one by the piece with a price and one by the metre on projects, two loose
         val buttons = c.fabrics.create(NewFabric(
-            t("Shell buttons", "Perlmuttknöpfe"), notionKind = NotionKind.BUTTONS, size = t("11.5 mm", "11,5 mm"), colour = FabricColour.WHITE.name, amountCm = 12,
+            t("Shell buttons", "Perlmuttknöpfe"), notionKind = NotionKind.BUTTONS, size = t("11.5 mm", "11,5 mm"), colour = FabricColour.WHITE.name, amountCm = 12.0,
             priceCents = 390, shop = t("Market", "Stoffmarkt"), boughtOn = today.minusMonths(6), expenseName = t("Shell buttons", "Perlmuttknöpfe"), location = t("Button tin", "Knopfdose"),
         ))
         p.addFabric(summer, buttons)
-        p.setFabricUsed(p.observeFabrics(summer).first().last().linkId, 4)
-        val elastic = c.fabrics.create(NewFabric(notionKind = NotionKind.ELASTIC, size = t("2 cm wide", "2 cm breit"), colour = FabricColour.BLACK.name, amountCm = 500))
+        p.setFabricUsed(p.observeFabrics(summer).first().last().linkId, 4.0)
+        val elastic = c.fabrics.create(NewFabric(notionKind = NotionKind.ELASTIC, size = t("2 cm wide", "2 cm breit"), colour = FabricColour.BLACK.name, amountCm = 500.0))
         p.addFabric(twirl, elastic)
-        p.setFabricUsed(p.observeFabrics(twirl).first().last().linkId, 60)
-        c.fabrics.create(NewFabric(notionKind = NotionKind.ZIPPER, size = "20 cm", colour = FabricColour.BLUE.name, amountCm = 3))
-        c.fabrics.create(NewFabric(t("Jersey thread", "Overlockgarn"), notionKind = NotionKind.THREAD, colour = FabricColour.PURPLE.name, amountCm = 4))
+        p.setFabricUsed(p.observeFabrics(twirl).first().last().linkId, 60.0)
+        c.fabrics.create(NewFabric(notionKind = NotionKind.ZIPPER, size = "20 cm", colour = FabricColour.BLUE.name, amountCm = 3.0))
+        c.fabrics.create(NewFabric(t("Jersey thread", "Overlockgarn"), notionKind = NotionKind.THREAD, colour = FabricColour.PURPLE.name, amountCm = 4.0))
 
         // Planned
         val winter = p.create(t("Winter coat for Lena", "Wintermantel für Lena"))

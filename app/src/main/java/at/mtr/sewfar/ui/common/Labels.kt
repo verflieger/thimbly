@@ -2,6 +2,7 @@ package at.mtr.sewfar.ui.common
 
 import androidx.annotation.StringRes
 import at.mtr.sewfar.R
+import at.mtr.sewfar.domain.LengthUnits
 import at.mtr.sewfar.domain.FabricColour
 import at.mtr.sewfar.domain.FabricMaterial
 import at.mtr.sewfar.domain.FabricPattern
@@ -11,6 +12,10 @@ import at.mtr.sewfar.domain.MachineType
 import at.mtr.sewfar.domain.NotionKind
 import at.mtr.sewfar.domain.ProjectStatus
 import at.mtr.sewfar.domain.PurchaseCategory
+
+/** The units of lengths in Settings (SPEC 9). */
+@get:StringRes
+val LengthUnits.label: Int get() = if (this == LengthUnits.INCHES) R.string.units_inches else R.string.units_metric
 
 @get:StringRes
 val ProjectStatus.label: Int
