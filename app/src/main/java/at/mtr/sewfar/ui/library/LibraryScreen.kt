@@ -15,6 +15,8 @@ import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Tune
 import at.mtr.sewfar.data.photos.PhotoResult
 import at.mtr.sewfar.data.photos.PickedPhoto
+import at.mtr.sewfar.ui.common.AddButtonRoom
+import at.mtr.sewfar.ui.common.SearchScaffold
 import at.mtr.sewfar.ui.photos.problem
 import at.mtr.sewfar.data.fabricCovers
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
@@ -24,7 +26,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItem
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -162,7 +163,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
     val currencyCode by viewModel.currency.collectAsStateWithLifecycle()
     val currency = currencyOf(currencyCode)
     var creatingPurchase by rememberSaveable { mutableStateOf(false) }
-    Scaffold(
+    SearchScaffold(
         topBar = {
             SearchTopBar(search, stringResource(tab.title), onBack)
         },
@@ -188,16 +189,16 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
                     FabricGrid(stash, all.filter { Stash.of(it.fabric.fabric.notionKind) == stash }, padding, query, onOpen = { id -> onOpen(tab, id) })
                 }
             }
-            return@Scaffold
+            return@SearchScaffold
         }
         if (tab == LibraryTab.PURCHASES) {
             purchases?.let { PurchaseList(it, currency, padding, query, onOpen = { p -> onOpen(LibraryTab.PURCHASES, p.id) }) }
-            return@Scaffold
+            return@SearchScaffold
         }
-        val all = items?.get(tab) ?: return@Scaffold
+        val all = items?.get(tab) ?: return@SearchScaffold
         if (all.isEmpty()) {
             EmptyState(stringResource(tab.empty), padding, tab.icon)
-            return@Scaffold
+            return@SearchScaffold
         }
         val list = SearchText.search(query, all) { item ->
             when (tab) {
@@ -207,7 +208,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
         }
         if (list.isEmpty()) {
             NothingFound(padding)
-            return@Scaffold
+            return@SearchScaffold
         }
         // Patterns are grouped by type like the home list by status, once any has a type (SPEC 4.1); untyped ones last.
         // While searching, the best match comes first in each group (SPEC 2).
@@ -215,7 +216,7 @@ fun LibraryScreen(viewModel: LibraryViewModel, tab: LibraryTab, onBack: () -> Un
             list.groupBy { it.garmentType }.entries.sortedBy { it.key?.ordinal ?: Int.MAX_VALUE }
                 .map { (type, rows) -> (type?.label ?: R.string.no_type) to rows }
         } else listOf(null to list)
-        LazyColumn(Modifier.fillMaxSize().padding(padding), rememberSearchListState(query), contentPadding = PaddingValues(bottom = 88.dp)) {
+        LazyColumn(Modifier.fillMaxSize().padding(padding), rememberSearchListState(query), contentPadding = PaddingValues(bottom = AddButtonRoom)) {
             groups.forEach { (label, rows) ->
                 if (label != null) item(key = "header-$label") { Box(Modifier.contentWidth().padding(horizontal = 16.dp)) { GroupHeader(stringResource(label), rows.size) } }
                 items(rows, key = { it.id }) { item ->

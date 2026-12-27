@@ -1,7 +1,10 @@
 package at.mtr.sewfar.ui.photos
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -16,6 +19,8 @@ import androidx.compose.ui.test.swipeDown
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import androidx.test.core.app.ApplicationProvider
 import at.mtr.sewfar.data.TestDb
 import at.mtr.sewfar.data.photos.PhotoFiles
@@ -80,6 +85,24 @@ class PhotoViewerTest {
         assertEquals(restingY + maxOf(0f, (zoomedHeight - pager.height) / 2), shown.y, 1f)
         drag { swipeLeft() }
         assertEquals(pager.width * (1 - 2.5f), photo.fetchSemanticsNode().positionInRoot.x, 1f)
+    }
+
+    /** The viewer is black in the light theme too: light status bar icons while it is open, as before once it is left. */
+    @Test
+    fun theStatusBarIconsAreLightOnlyWhileOpen() {
+        var open by mutableStateOf(false)
+        lateinit var bars: WindowInsetsControllerCompat
+        compose.setContent {
+            val window = LocalActivity.current!!.window
+            bars = remember { WindowCompat.getInsetsController(window, window.decorView).apply { isAppearanceLightStatusBars = true } }
+            CompositionLocalProvider(LocalPhotoLoader provides PhotoLoader(files)) {
+                if (open) PhotoViewerScreen(ids, null, onClose = {})
+            }
+        }
+        for (shown in listOf(true, false)) {
+            compose.runOnIdle { open = shown }
+            compose.runOnIdle { assertEquals(!shown, bars.isAppearanceLightStatusBars) }
+        }
     }
 
     @Test

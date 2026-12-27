@@ -2,11 +2,14 @@ package at.mtr.sewfar.ui.common
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
@@ -19,6 +22,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
@@ -124,6 +128,20 @@ fun SearchTopBar(search: ListSearch, title: String, onBack: (() -> Unit)?, onOpe
             actions()
         },
     )
+}
+
+/** The room a list leaves below its last row, so "+" never covers it. */
+val AddButtonRoom = 88.dp
+
+/**
+ * The page of a searchable list. Its [content] ends above the keyboard, which hides "+": the list needs no [AddButtonRoom]
+ * then, in landscape that would be all there is to see. [content] applies the padding, as in any [Scaffold].
+ */
+@Composable
+fun SearchScaffold(topBar: @Composable () -> Unit, floatingActionButton: @Composable () -> Unit, content: @Composable (PaddingValues) -> Unit) {
+    Scaffold(topBar = topBar, floatingActionButton = floatingActionButton) { padding ->
+        Box(Modifier.fillMaxSize().consumeWindowInsets(padding).consumeWindowInsets(PaddingValues(bottom = AddButtonRoom)).imePadding()) { content(padding) }
+    }
 }
 
 /**

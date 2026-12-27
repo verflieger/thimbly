@@ -6,6 +6,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.imePadding
@@ -118,7 +119,7 @@ private fun ToolsScaffold(@StringRes title: Int, onBack: () -> Unit, content: @C
                 },
             )
         },
-    ) { padding -> content(Modifier.padding(padding).imePadding().verticalScroll(rememberScrollState()).contentWidth()) }
+    ) { padding -> content(Modifier.padding(padding).consumeWindowInsets(padding).imePadding().verticalScroll(rememberScrollState()).contentWidth()) }
 }
 
 /** SPEC 11.1: neckline × percentage + 2 × seam allowance, updated while typing; nothing is remembered. */

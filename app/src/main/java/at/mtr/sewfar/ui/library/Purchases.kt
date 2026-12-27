@@ -2,6 +2,7 @@ package at.mtr.sewfar.ui.library
 
 import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.ListItemDefaults
+import at.mtr.sewfar.ui.common.AddButtonRoom
 import at.mtr.sewfar.ui.photos.CoverThumbnail
 import at.mtr.sewfar.data.fabricCovers
 import at.mtr.sewfar.domain.PhotoOwner
@@ -91,7 +92,7 @@ fun PurchaseList(purchases: List<PurchaseEntity>, currency: Currency, padding: P
     fun money(cents: Long) = formatMoney(cents, currency, locale)
     // The totals follow the category chips and the Sewing room's search (SPEC 2, 4.3).
     val shown = purchases.filter { (filter == null || it.category == filter) && SearchText.matches(query, listOf(it.name)) }
-    LazyColumn(Modifier.fillMaxSize().padding(padding), rememberSearchListState(query), contentPadding = PaddingValues(bottom = 88.dp)) {
+    LazyColumn(Modifier.fillMaxSize().padding(padding), rememberSearchListState(query), contentPadding = PaddingValues(bottom = AddButtonRoom)) {
         item(key = "filter") {
             Row(
                 Modifier.contentWidth().horizontalScroll(rememberScrollState()).padding(horizontal = 16.dp),

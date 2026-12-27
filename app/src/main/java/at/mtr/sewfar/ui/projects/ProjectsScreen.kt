@@ -17,7 +17,9 @@ import androidx.compose.foundation.lazy.grid.LazyGridItemSpanScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import at.mtr.sewfar.domain.ProjectStatus
+import at.mtr.sewfar.ui.common.AddButtonRoom
 import at.mtr.sewfar.ui.common.PhotoGridCells
+import at.mtr.sewfar.ui.common.SearchScaffold
 import at.mtr.sewfar.ui.common.contentSidePadding
 import at.mtr.sewfar.ui.common.PhotoTile
 import at.mtr.sewfar.ui.common.currentLocale
@@ -35,7 +37,6 @@ import androidx.compose.material3.ExtendedFloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -126,7 +127,7 @@ fun ProjectsScreen(
         if (uri != null) viewModel.useBackupFolder(uri) { on -> messages.show(if (on) backupOnText else backupFailedText) }
     }
 
-    Scaffold(
+    SearchScaffold(
         topBar = {
             SearchTopBar(
                 search, stringResource(R.string.app_name), onBack = null,
@@ -170,11 +171,11 @@ fun ProjectsScreen(
     ) { padding ->
         if (state.loaded && state.isEmpty) {
             EmptyState(stringResource(R.string.projects_empty), padding, Icons.Outlined.Checkroom)
-            return@Scaffold
+            return@SearchScaffold
         }
         if (search.query.isNotBlank() && state.sections.values.all { it.isEmpty() }) {
             NothingFound(padding)
-            return@Scaffold
+            return@SearchScaffold
         }
         // Done is a photo grid (SPEC 3.1); everything else spans the full width.
         val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
@@ -187,7 +188,7 @@ fun ProjectsScreen(
                 start = maxOf(side, padding.calculateStartPadding(direction)) + 16.dp,
                 end = maxOf(side, padding.calculateEndPadding(direction)) + 16.dp,
                 top = padding.calculateTopPadding(),
-                bottom = padding.calculateBottomPadding() + 88.dp, // room for "New project" (above the nav bar)
+                bottom = padding.calculateBottomPadding() + AddButtonRoom, // above the nav bar
             ),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),

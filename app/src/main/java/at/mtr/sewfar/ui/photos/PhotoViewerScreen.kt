@@ -1,5 +1,6 @@
 package at.mtr.sewfar.ui.photos
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -30,6 +31,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -51,6 +53,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.core.view.WindowCompat
 import at.mtr.sewfar.R
 import at.mtr.sewfar.ui.common.bottomBarPadding
 
@@ -86,7 +89,14 @@ fun PhotoViewerScreen(
     }
     val pager = rememberPagerState(initialPage = photoIds.indexOf(initialPhotoId).coerceAtLeast(0)) { photoIds.size }
     var zoomed by remember { mutableStateOf(false) }
-    // Always dark, like a photo app, regardless of the theme.
+    // Always dark, like a photo app, regardless of the theme; so the status bar's icons are light until the viewer is left.
+    val window = LocalActivity.current?.window
+    DisposableEffect(window) {
+        val bars = window?.let { WindowCompat.getInsetsController(it, it.decorView) }
+        val before = bars?.isAppearanceLightStatusBars
+        bars?.isAppearanceLightStatusBars = false
+        onDispose { if (before != null) bars.isAppearanceLightStatusBars = before }
+    }
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         HorizontalPager(pager, modifier = Modifier.fillMaxSize().testTag("photoPager"), key = { photoIds[it] }) { page ->
             ZoomablePhoto(photoIds[page], active = pager.currentPage == page, onZoomed = { zoomed = it })

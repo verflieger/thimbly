@@ -6,7 +6,10 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -228,7 +231,8 @@ fun SewFarRoot(container: AppContainer) {
         // Insets are 0 on purpose: each screen has its own Scaffold that handles them.
         @Suppress("UnusedMaterial3ScaffoldPaddingParameter")
         Scaffold(contentWindowInsets = WindowInsets(0), snackbarHost = {
-            SnackbarHost(messages.host, Modifier.bottomBarPadding().padding(bottom = if (hasAdd) 72.dp else 0.dp)) // "+" is 56 dp, 16 dp from the edge
+            val add = PaddingValues(bottom = if (hasAdd) 72.dp else 0.dp) // "+" is 56 dp, 16 dp from the edge
+            SnackbarHost(messages.host, Modifier.bottomBarPadding().padding(add).consumeWindowInsets(add).imePadding()) // above the keyboard, which hides "+"
         }) { _ ->
             NavHost(
                 nav,

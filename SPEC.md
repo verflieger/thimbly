@@ -775,7 +775,7 @@ stays open). Deleting a machine deletes its settings and their project links (wi
   exactly the rows of that deletion.
   The Undo snackbar shows for 6 s (longer with an accessibility timeout, at most 50 s, before the purge); a new one
   replaces the one on screen instead of queueing behind it. It stands above Android's navigation buttons and above "+" on
-  the project list and the Sewing room's lists (2026-12-23). It also appears if the phone is turned
+  the project list and the Sewing room's lists (2026-12-23), and above the keyboard while that is open (2026-12-27). It also appears if the phone is turned
   or the page left while the deletion is being stored (2026-12-24). Other messages wait until it is gone, and one already on
   screen or waiting is not repeated, so failed saves (§2) never hide it (2026-12-24). "Photo added" (§3.5) is left out while it shows (2026-12-24). If the deletion fails there is no Undo, only the message (§2).
   The Undo after adding several fabrics or notions at once (§4.4) deletes all of them the same way.
