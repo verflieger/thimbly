@@ -24,7 +24,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.union
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
@@ -113,6 +120,11 @@ fun contentSidePadding(): Dp {
     val window = with(LocalDensity.current) { LocalWindowInfo.current.containerSize.width.toDp() }
     return ((window - MaxContentWidth) / 2).coerceAtLeast(0.dp)
 }
+
+/** Keeps a bar at the bottom clear of the nav bar and, in landscape, of a display cutout at the side. */
+@Composable
+fun Modifier.bottomBarPadding(): Modifier =
+    windowInsetsPadding(WindowInsets.navigationBars.union(WindowInsets.displayCutout).only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
 
 @Composable
 fun SectionLabel(text: String, modifier: Modifier = Modifier) {

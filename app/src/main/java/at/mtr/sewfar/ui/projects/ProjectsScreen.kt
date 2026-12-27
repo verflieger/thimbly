@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.calculateEndPadding
+import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -58,6 +60,7 @@ import androidx.compose.material3.TooltipDefaults
 import androidx.compose.material3.rememberTooltipState
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -175,10 +178,17 @@ fun ProjectsScreen(
         }
         // Done is a photo grid (SPEC 3.1); everything else spans the full width.
         val full: LazyGridItemSpanScope.() -> GridItemSpan = { GridItemSpan(maxLineSpan) }
-        val side = contentSidePadding() + 16.dp
+        val side = contentSidePadding()
+        val direction = LocalLayoutDirection.current
         LazyVerticalGrid(
             columns = PhotoGridCells,
-            contentPadding = PaddingValues(start = side, end = side, top = padding.calculateTopPadding(), bottom = padding.calculateBottomPadding() + 88.dp), // room for "New project" (above the nav bar)
+            contentPadding = PaddingValues(
+                // In landscape the nav bar or a display cutout is at the side; the centred margin only clears it on wide screens.
+                start = maxOf(side, padding.calculateStartPadding(direction)) + 16.dp,
+                end = maxOf(side, padding.calculateEndPadding(direction)) + 16.dp,
+                top = padding.calculateTopPadding(),
+                bottom = padding.calculateBottomPadding() + 88.dp, // room for "New project" (above the nav bar)
+            ),
             verticalArrangement = Arrangement.spacedBy(8.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             state = gridState,

@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
@@ -53,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import at.mtr.sewfar.R
+import at.mtr.sewfar.ui.common.bottomBarPadding
 
 private const val MaxZoom = 5f
 private const val DoubleTapZoom = 2.5f
@@ -98,7 +98,7 @@ fun PhotoViewerScreen(
                 Modifier.align(Alignment.BottomCenter).fillMaxWidth()
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.5f), Color.Black.copy(alpha = 0.75f))))
                     .clickable(onClickLabel = captionHint ?: caption, role = Role.Button) { onCaption(current) }
-                    .navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)
+                    .bottomBarPadding().padding(horizontal = 16.dp, vertical = 12.dp)
                     .testTag("photoCaption"),
             ) {
                 if (caption.isNotBlank() || captionHint == null) {

@@ -7,7 +7,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
@@ -49,6 +48,7 @@ import at.mtr.sewfar.data.db.TimeEntryEntity
 import at.mtr.sewfar.domain.PhotoOwner
 import at.mtr.sewfar.ui.common.LocalMessages
 import at.mtr.sewfar.ui.common.Messages
+import at.mtr.sewfar.ui.common.bottomBarPadding
 import at.mtr.sewfar.ui.common.formatDuration
 import at.mtr.sewfar.ui.common.shareFile
 import at.mtr.sewfar.ui.library.LibraryScreen
@@ -228,7 +228,7 @@ fun SewFarRoot(container: AppContainer) {
         // Insets are 0 on purpose: each screen has its own Scaffold that handles them.
         @Suppress("UnusedMaterial3ScaffoldPaddingParameter")
         Scaffold(contentWindowInsets = WindowInsets(0), snackbarHost = {
-            SnackbarHost(messages.host, Modifier.navigationBarsPadding().padding(bottom = if (hasAdd) 72.dp else 0.dp)) // "+" is 56 dp, 16 dp from the edge
+            SnackbarHost(messages.host, Modifier.bottomBarPadding().padding(bottom = if (hasAdd) 72.dp else 0.dp)) // "+" is 56 dp, 16 dp from the edge
         }) { _ ->
             NavHost(
                 nav,
