@@ -221,7 +221,7 @@ class BackupRepository(
             ?: throw BackupException(BackupException.Reason.NOT_A_BACKUP, "No format")
         if (format > FORMAT) throw BackupException(BackupException.Reason.NEWER_FORMAT, "Format $format is newer than $FORMAT")
         val tables = backup["tables"] as? JsonObject ?: throw BackupException(BackupException.Reason.NOT_A_BACKUP, "No tables")
-        // Backups of the 1.0 prototype also say format 1 but have other tables; they can't be restored (SPEC 8.1).
+        // Backups of the first prototype also say format 1 but have other tables; they can't be restored (SPEC 8.1).
         if (!BackupTables.containsAll(tables.keys)) {
             throw BackupException(BackupException.Reason.PROTOTYPE, "Unknown tables ${tables.keys - BackupTables.toSet()}")
         }

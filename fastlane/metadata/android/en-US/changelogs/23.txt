@@ -1,0 +1,5 @@
+New: Abandon a project in progress that you will not finish: ⋮ > "Abandon project". The project keeps its photos, time and notes. Tap "Resume" to continue it.
+New: Inches and yards. Choose them in Settings > Units. Buttons add fractions such as 5/8. If you used Thimbly before, it stays metric until you change it.
+On small phones in landscape, the navigation buttons no longer cover text.
+The keyboard no longer covers search results.
+The app keeps all your data.

@@ -63,8 +63,8 @@ There are no instrumented (`androidTest`) tests; UI tests use Compose test + Rob
   fields are edited alone; only a group of values (measurements, a setting's values, a fabric's "Bought") opens one
   full-screen `FormDialog` (back saves via `backSaves`). A form lists its fields (`rememberField`: required, how it is read, why it is wrong) in the order shown; Save, its reasons, back, Next/Done
   and saving only once follow from that (`ui/common/Form.kt`), so never check them in the caller. Show them with `FormField`/`FormChoice`; a button that saves and does more calls `save { … }`; state changes (status, timer, links, photos) are written at once.
-- **Frozen formats** (SPEC 7, 8): database schemas 1–10 and backup formats 1–12 are released (v0.1, v0.1.3, v0.2.0, v0.3.0,
-  v0.4.0, v0.6.0, v0.7.0, v0.8.0, v0.9.0, v0.13.0; testers use real data); schema 11 (amounts with decimals) and format 13 (status Abandoned, decimals, `units`) come with the next release. A schema change needs a new `SewFarDatabase.VERSION`, a migration in `SewFarDatabase.MIGRATIONS` and
+- **Frozen formats** (SPEC 7, 8): database schemas 1–11 and backup formats 1–13 are released (v0.1, v0.1.3, v0.2.0, v0.3.0,
+  v0.4.0, v0.6.0, v0.7.0, v0.8.0, v0.9.0, v0.13.0, v1.0.0; users have real data). A schema change needs a new `SewFarDatabase.VERSION`, a migration in `SewFarDatabase.MIGRATIONS` and
   a case in `MigrationTest` (`SchemaFreezeTest` pins the v1 hash and requires an exported schema and a migration for
   every step); never edit a released schema or drop the database. A backup format change needs a new `BackupRepository.FORMAT`, reading
   of all older formats, and a new fixture. A new enum entry (stored by name) is a backup format change too: an

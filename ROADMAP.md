@@ -1,7 +1,7 @@
 # Thimbly roadmap
 
 The current app is specified in [SPEC.md](SPEC.md). This file collects what may come after; there are no
-version targets (hobby project, used by family). Every addition must keep the project page simple (SPEC, guiding rule).
+version targets (hobby project). Every addition must keep the project page simple (SPEC, guiding rule).
 
 ## Principles
 
@@ -173,5 +173,5 @@ Size where noted: S = a small change, M = a feature of its own, L = several feat
 
 ## Distribution
 
-- Google Play: closed test, then the first public release as 1.0.0. GitHub Releases (APKs signed with the same key)
+- Google Play: first public release is 1.0.0 (a closed test before). GitHub Releases (APKs signed with the same key)
   and F-Droid (reproducible, same signature) stay alongside.

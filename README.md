@@ -18,7 +18,7 @@ are in [ROADMAP.md](ROADMAP.md).
 
 ## Features
 
-- **One page for each project:** status (planned, in progress, done), a timer, time you add or correct later,
+- **One page for each project:** status (planned, in progress, done, abandoned), a timer, time you add or correct later,
   photos, patterns with size and fabric, who it is for with their measurements at that time, machine settings,
   labels and notes.
 - **Find your settings again:** found the right tension for that slippery jersey? Save it as a setting and link it
@@ -28,8 +28,9 @@ are in [ROADMAP.md](ROADMAP.md).
   page by typing its name. "Sew again" on a finished project plans the next one with the same pattern, size and
   settings.
 - **Your sewing room** (dress-form icon on the project list): all your patterns, with photos of everything you
-  sewed from them. Your fabrics and notions, with what is left. The people you sew for, with their measurements
-  over time. Your machines and their settings. And an expenses log that shows what the hobby costs each year.
+  sewed from them. Your fabrics and notions, with what is left, in metres or yards. The people you sew for, with
+  their measurements over time, in centimetres or inches. Your machines and their settings. And an expenses log that
+  shows what the hobby costs each year.
 - **Tools:** calculators for neckbands, circle skirts and button spacing.
 - **Search** in names, people, patterns, labels, size, fabric and notes.
 - **Backup:** save or share a backup at any time, or let Thimbly make one each week in a folder you choose.

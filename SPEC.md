@@ -826,7 +826,7 @@ Exception: `deletion_log` (rowId, tableName, deletedAt), see §6.
   is rounded to 0.01 cm in one place, and up to 0.5 cm around nothing is 0 (`Lengths.left`, §4.4), so "used up", the hints and the totals agree.
 - `project_fabric` (projectId, fabricId, sortOrder, usedCm? — decimals since schema 11; unique pair — schema 7)
 
-The database file is `sewfar2.db` and never renamed (`sewfar.db` was the incompatible 1.0 prototype's).
+The database file is `sewfar2.db` and never renamed (`sewfar.db` was the incompatible first prototype's).
 Enums are stored by name; never rename an entry. An entry may be removed only if the migration and every restore replace
 its stored name in the same transaction (2026-12-23: the six fabric types in §4.4). A new entry raises the backup format (§8.1), so an
 older app rejects a backup that holds it instead of crashing on the unknown name (2026-12-02). Schema version 1 is frozen since v0.1
@@ -875,7 +875,7 @@ home section collapsed; an older app rejects the backup instead of crashing on i
 from an app that was metric only, so they set metric, unless units were already chosen on this phone); `fabric.colour` may hold several names (§4.4; one in older backups). After every restore, whatever its format, the old fabric types are converted (§4.4) in
 the same transaction; it changes nothing in a backup that has none;
 every app version reads every older format; each format has a fixture in
-`src/test/resources/backup/format<n>.zip`. Backups of the discarded 1.0 prototype (also "format 1", but other tables)
+`src/test/resources/backup/format<n>.zip`. Backups of the discarded first prototype (also "format 1", but other tables)
 are rejected with their own message.
 
 ### 8.2 Export, import, automatic backup

@@ -1,7 +1,7 @@
 <b>Your sewing notebook for the phone.</b> Thimbly keeps a record of each project: the machine settings that worked, the pattern and size, the fabric, the time it took, and the measurements of the person you sewed it for. When you sew the pattern again, everything is on one page.
 
 <b>One page for each project</b>
-• Status: planned, in progress, done
+• Status: planned, in progress, done, abandoned
 • Start the timer with one tap, or add time later
 • Photos from the camera or the gallery
 • Patterns with size and fabric
@@ -15,7 +15,7 @@ Found the right tension for that slippery jersey? Save it as a setting and link 
 "New project" opens the project at once. Add a pattern, a person or a machine on the project page by typing its name. "Sew again" on a finished project plans the next one with the same pattern, size and settings.
 
 <b>Your sewing room</b>
-All your patterns, with photos of everything you sewed from them. Your fabrics and notions, with what is left. The people you sew for, with their measurements over time. Your machines and their settings. And an expenses log that shows what the hobby costs each year.
+All your patterns, with photos of everything you sewed from them. Your fabrics and notions, with what is left, in metres or yards. The people you sew for, with their measurements over time, in centimetres or inches. Your machines and their settings. And an expenses log that shows what the hobby costs each year.
 
 <b>Tools</b>
 Calculators for neckbands, circle skirts and button spacing.

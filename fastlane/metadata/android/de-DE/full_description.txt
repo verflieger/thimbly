@@ -1,7 +1,7 @@
 <b>Dein Nähbuch fürs Handy.</b> Thimbly hält zu jedem Projekt fest: die Maschineneinstellungen, die funktioniert haben, Schnitt und Größe, den Stoff, die Nähzeit und die Maße der Person, für die du genäht hast. Wenn du den Schnitt wieder nähst, steht alles auf einer Seite.
 
 <b>Eine Seite pro Projekt</b>
-• Status: geplant, in Arbeit, fertig
+• Status: geplant, in Arbeit, fertig, abgebrochen
 • Zeitmessung mit einem Tipp, oder Zeit später nachtragen
 • Fotos von der Kamera oder aus der Galerie
 • Schnittmuster mit Größe und Stoff
@@ -15,7 +15,7 @@ Endlich die richtige Spannung für den rutschigen Jersey gefunden? Speichere sie
 „Neues Projekt“ öffnet das Projekt sofort. Schnittmuster, Personen und Maschinen legst du direkt auf der Projektseite an, indem du einen Namen tippst. „Nochmal nähen“ bei einem fertigen Projekt plant das nächste mit gleichem Schnittmuster, gleicher Größe und gleichen Einstellungen.
 
 <b>Dein Nähzimmer</b>
-Alle Schnittmuster, mit Fotos von allem, was du daraus genäht hast. Deine Stoffe und Kurzwaren, mit dem, was noch da ist. Die Menschen, für die du nähst, mit ihren Maßen über die Zeit. Deine Maschinen und ihre Einstellungen. Und eine Liste der Ausgaben, die zeigt, was das Hobby pro Jahr kostet.
+Alle Schnittmuster, mit Fotos von allem, was du daraus genäht hast. Deine Stoffe und Kurzwaren, mit dem, was noch da ist, in Metern oder Yards. Die Menschen, für die du nähst, mit ihren Maßen über die Zeit, in Zentimetern oder Inch. Deine Maschinen und ihre Einstellungen. Und eine Liste der Ausgaben, die zeigt, was das Hobby pro Jahr kostet.
 
 <b>Werkzeuge</b>
 Rechner für Halsbündchen, Tellerröcke und Knopfabstände.
